@@ -29,6 +29,18 @@ try{
    return {entries:developerGiftEntries().map(g=>g.id),before:{coins:save.coins,items:{...save.items}}};
   });
   assert.deepEqual(shipped.entries,['20261102-present-box-open']);
+  if(viewport.width===360){
+   const coin=page.locator('[data-gift-detail="developer:20261102-present-box-open"] .gift-thumbs > span[title="コイン"]');
+   assert.equal(await coin.locator('.gift-reward-text').innerText(),'コイン');
+   assert.equal(await coin.locator('small').innerText(),'×5,000');
+   assert(await coin.evaluate(el=>[...el.children].every(child=>{
+    const text=document.createRange();text.selectNodeContents(child);
+    return [...text.getClientRects()].filter(b=>b.width&&b.height).length===1 &&
+      child.getBoundingClientRect().width<=el.clientWidth+1 &&
+      (child.tagName!=='SMALL'||parseFloat(getComputedStyle(child).fontSize)>=10);
+   })),'360px: reward name and ×5,000 fit on one line each; quantity is readable');
+   await page.screenshot({path:out+'/coin-360.png',animations:'disabled'});
+  }
   await page.locator('[data-gift-detail="developer:20261102-present-box-open"]').click();
   assert.equal(await page.locator('.gift-letter').innerText(),'プレゼントBOXを開きました。ちゃんと届いていますか？');
   assert.equal(await page.locator('#giftDialog .gift-reward-card').count(),5);

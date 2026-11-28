@@ -40,7 +40,11 @@ try{
      const text=button.querySelector('div:first-child'), title=text.querySelector('strong'), caption=text.querySelector('small'), arrow=button.querySelector('b');
      const canvas=document.createElement('canvas').getContext('2d'), style=getComputedStyle(title);
      canvas.font=[style.fontWeight,style.fontSize,style.fontFamily].join(' ');
-     const range=document.createRange();range.selectNodeContents(title);const titleLines=new Set([...range.getClientRects()].filter(r=>r.width&&r.height).map(r=>Math.round(r.top/3)));
+     const range=document.createRange();
+     const titleLines=new Set([...title.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim()).flatMap(node=>{
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].filter(r=>r.width&&r.height).map(r=>Math.round(r.top/3));
+     }));
      return {name:title.textContent.trim(),lines:titleLines.size,textWidth:text.clientWidth,captionWidth:caption.clientWidth,buttonWidth:button.clientWidth,arrowX:arrow.getBoundingClientRect().left,captionRight:caption.getBoundingClientRect().right,fourChars:canvas.measureText('契約者ラ').width};
     }));
     assert(metrics.length>=12,'all returning-player menu entries are present');

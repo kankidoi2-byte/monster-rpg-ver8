@@ -16,7 +16,7 @@ function setup(route,second=false){
  if(route.special)save.items[route.item]=route.count*2;
  currentEvolution={uid:ins.uid,from:ins.id,choices:[route.to]};pendingEvolutions=[];
  renderFusion=()=>{};renderPartySetup=()=>{};`);
- r.context.gameConfirm=async ()=>true;r.context.showUiNotice=()=>{};r.context.prompt=()=>'1';
+ r.context.gameConfirm=async ()=>true;r.context.showUiNotice=()=>{};r.context.chooseFusionInstance=async (_mon,candidates)=>candidates[0];
 }
 function evolve(route){return r.run(route.special?'tryFusion(route.index)':'confirmEvolution(route.to)');}
 for(const route of routes){
@@ -60,7 +60,7 @@ for(const route of routes){
    r.context.gameConfirm=async ()=>true;r.context.showUiNotice=()=>{};r.run('save.items[route.item]=0');const noItems=json(r.run(fields));await evolve(route);assert.deepEqual(json(r.run(fields)),noItems);
    setup(route);r.run('save.instances=[]');const missing=json(r.run(fields));await evolve(route);assert.deepEqual(json(r.run(fields)),missing);
    if(!route.repeatable){setup(route);r.run('save.caught.push(route.to)');const done=json(r.run(fields));await evolve(route);assert.deepEqual(json(r.run(fields)),done);}
-   setup(route,true);r.context.prompt=()=>null;const cancelled=json(r.run(fields));await evolve(route);assert.deepEqual(json(r.run(fields)),cancelled);
+   setup(route,true);r.context.chooseFusionInstance=async()=>null;const cancelled=json(r.run(fields));await evolve(route);assert.deepEqual(json(r.run(fields)),cancelled);
  }else{
    r.run("confirmEvolution('missing');confirmEvolution(ins.id)");assert.deepEqual(json(r.run(fields)),untouched);
    r.run('cancelEvolution();confirmEvolution(route.to)');assert.deepEqual(json(r.run(fields)),untouched);
