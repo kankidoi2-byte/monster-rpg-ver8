@@ -114,7 +114,7 @@ body[data-nonbattle-theme]:not(.title-mode)>.app-topbar :is(.contractor-rank spa
 @media(max-width:360px){
   .nonbattle-screen:not(#skillGachaPresentation, #skillGachaPresentation *){padding-left:10px;padding-right:10px;}
   .nonbattle-screen .grid:not(#skillGachaPresentation, #skillGachaPresentation *){grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));}
-  .nonbattle-screen .ui-menu-list button:not(#skillGachaPresentation, #skillGachaPresentation *){grid-template-columns:34px minmax(0,1fr) auto;gap:7px;}
+  .nonbattle-screen .ui-menu-list button:not(#skillGachaPresentation, #skillGachaPresentation *){grid-template-columns:minmax(0,1fr) auto;gap:7px;}
   .nonbattle-screen .ui-menu-list button>span:not(#skillGachaPresentation, #skillGachaPresentation *){width:32px;height:32px;}
   #home.nonbattle-screen.active .home-favorite-stage{min-height:270px;height:38dvh;}
 }
