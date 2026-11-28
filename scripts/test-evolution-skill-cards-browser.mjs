@@ -17,6 +17,9 @@ try{
   // This regression covers evolution rewards/save behavior for a returning
   // player. First-visit dialogue pagination has dedicated tutorial coverage.
   Object.keys(save.progress.tutorial.guides).forEach(id=>{save.progress.tutorial.guides[id]=true;});
+  // A returning player at max rank does not queue an unrelated mid-flow rank-up overlay.
+  save.contractor.exp=1000000;save.contractor.pendingRankUps=[];
+  clearTimeout(contractorRankUpTimer);document.getElementById('contractorRankUpOverlay').classList.add('hidden');
   save.instances=[];save.party=[];save.equippedSkills={};
   const ins=addInstance('spaquinn',30,0,{evolutionOffset:0});save.party=[ins.uid];
   save.skillCards=Object.fromEntries(MOVE_CARDS.map(sk=>[sk.id,7]));show('home');
