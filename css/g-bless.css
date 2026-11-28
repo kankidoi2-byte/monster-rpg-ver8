@@ -44,11 +44,11 @@
 @keyframes gb-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @media(max-width:480px){
   body .app-topbar:has(#gBlessChip:not([hidden])){
-    display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;
+    display:flex!important;flex-wrap:wrap;justify-content:space-between;
     height:auto!important;gap:4px;padding-left:10px;padding-right:10px;
   }
   body:has(#battleChoices.active .world-map-root) .app-topbar:has(#gBlessChip:not([hidden])){
-    grid-template-columns:minmax(0,1fr) max-content!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) max-content!important;
   }
   body .app-topbar:has(#gBlessChip:not([hidden]))>.app-brand{display:none}
   body .app-topbar #gBlessChip{padding-inline:5px;font-size:9px}

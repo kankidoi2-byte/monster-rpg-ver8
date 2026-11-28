@@ -40,18 +40,26 @@ try {
             const range=document.createRange();range.selectNodeContents(el);
             const line=[...range.getClientRects()].filter(r=>r.width&&r.height);
             const box=el.getBoundingClientRect();
-            return line.length===1&&line[0].left>=box.left-1&&line[0].right<=box.right+1&&el.scrollWidth<=el.clientWidth+1;
+            return {
+              ok:line.length===1&&line[0].left>=box.left-1&&line[0].right<=box.right+1&&el.scrollWidth<=el.clientWidth+1,
+              lines:line.map(rect=>Math.round(rect.width*100)/100),
+              width:Math.round(box.width*100)/100,scroll:el.scrollWidth,client:el.clientWidth
+            };
           };
           const [r,g,c]=[rank,chip,resource].map(el=>el.getBoundingClientRect());
           const separated=(a,b)=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1;
           return {
             coin:coin.textContent,full:coin.title,accessible:resource.getAttribute('aria-label'),
-            bless:bless.textContent,fit:cleanText(coin)&&cleanText(bless),
+            bless:bless.textContent,coinFit:cleanText(coin),blessFit:cleanText(bless),
             noOverlap:separated(r,g)&&separated(g,c)&&separated(r,c)&&[r,g,c].every(box=>box.left>=0&&box.right<=innerWidth+1)
           };
         },coins);
         const full=coins.toLocaleString('ja-JP');
-        assert.deepEqual(actual,{coin:expected,full,accessible:'所持コイン '+full,bless:'G-BLESS 100',fit:true,noOverlap:true},`${width}px ${screen} ${coins}`);
+        const {coinFit,blessFit,...value}=actual;
+        const label=`${width}px ${screen} ${coins}`;
+        assert.deepEqual(value,{coin:expected,full,accessible:'所持コイン '+full,bless:'G-BLESS 100',noOverlap:true},label);
+        assert(coinFit.ok,`${label} coin fit: ${JSON.stringify(coinFit)}`);
+        assert(blessFit.ok,`${label} G-BLESS fit: ${JSON.stringify(blessFit)}`);
         if(width===360&&coins===99999)await page.screenshot({path:`${evidence}/${screen}-360.png`,animations:'disabled'});
       }
     }
