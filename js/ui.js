@@ -210,7 +210,7 @@ function openHomeAdventure(){
   }
   if(typeof openStoryMode==='function')openStoryMode();
 }
-function compactHomeCoinText(coins){
+function compactAppCoinText(coins){
   for(const [unit,label] of [[1e16,'京'],[1e12,'兆'],[1e8,'億'],[1e4,'万']]){
     if(coins>=unit)return Math.floor(coins/unit).toLocaleString('ja-JP')+label;
   }
@@ -220,12 +220,12 @@ function updateAppCoinBalance(coins=Number(save?.coins||0)){
   const coinView = document.getElementById('appCoinView');
   if(coinView){
     const full=coins.toLocaleString('ja-JP');
-    const compact=document.getElementById('home')?.classList.contains('active')&&coins>=1000000;
-    coinView.textContent=compact?compactHomeCoinText(coins):full;
-    // The full balance remains available to assistive technology and on other screens.
+    const compact=coins>=100000;
+    coinView.textContent=compact?compactAppCoinText(coins):full;
+    // Keep the full balance available to assistive technology and on hover.
     const resource=coinView.closest?.('.app-resource');
     resource?.setAttribute('aria-label',`所持コイン ${full}`);
-    if(compact)coinView.title=full;else coinView.removeAttribute?.('title');
+    coinView.title=full;
   }
 }
 function updateAppResourceBar(){

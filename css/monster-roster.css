@@ -104,6 +104,7 @@ body:has(#party.active #rosterSheetHost .roster-sheet-backdrop)>:is(.app-topbar,
   background:#232535;color:#fff7e5;border-color:var(--game-sheet-brass);
 }
 .game-confirm-sheet button:disabled,.item-quantity-sheet button:disabled{opacity:.42;cursor:default}
+#fusionChoiceTitle{color:var(--game-sheet-ink);background:none;-webkit-text-fill-color:currentColor}
 .fusion-choice-list{display:grid;gap:7px;margin:0 0 12px}
 .game-confirm-sheet .fusion-choice-option{
   display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere;

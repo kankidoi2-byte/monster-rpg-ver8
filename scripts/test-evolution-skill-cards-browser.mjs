@@ -33,6 +33,7 @@ try{
  const result=await page.evaluate(()=>({id:save.instances[0].id,cards:{...save.skillCards},ids:evolutionSkillCardIdsForMonster(by('voltax')),equipped:getEquippedSkillIds(save.instances[0])}));
  assert.equal(result.id,'voltax');assert(result.ids.length>=1);assert(result.ids.every(id=>/^s110_/.test(id)&&Number(id.slice(5))<=106));
  for(const id of result.ids)assert.equal(result.cards[id],before[id]+1);assert(result.equipped.length<=3);
+ await page.evaluate(()=>dismissUiNotice());
  await page.setViewportSize({width:360,height:800});
  const fixture=await page.evaluate(()=>{
   const a=addInstance('elna_advanced',3),b=addInstance('elna_advanced',8),c=addInstance('elna_advanced',12);
