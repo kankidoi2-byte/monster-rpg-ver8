@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261128-rank-alchemy-copy',date:'2026-11-28',category:'fix',title:'ランク報酬と錬成確認の説明を整理しました',body:'ランク報酬の空表示を1か所にし、錬成の最終確認から重複する説明を省きました。'},
   {id:'20261128-home-favorite-evolution',date:'2026-11-28',category:'fix',title:'お気に入りの仲間が進化後にホームから消える不具合を修正しました',body:'お気に入りの仲間がレベル進化すると、ホームにも進化後の姿が表示されます。進化前の姿の仲間がほかにいる場合は、その姿のまま表示します。'},
   {id:'20261128-interface-terminology',date:'2026-11-28',category:'fix',title:'図鑑とランク報酬の表記をそろえました',body:'画面やお知らせで使う「キャラクター」「契約者ランク」などの呼び方をそろえました。'},
   {id:'20261127-battle-status-names',date:'2026-11-28',category:'fix',title:'状態異常の名前を「ねむり」「こんらん」に統一しました',body:'戦闘の札・通知・履歴と技の説明で、同じ状態異常を同じ名前で表示します。'},

@@ -536,7 +536,7 @@ function openAlchemyConfirmation(){
     <h2>錬成の最終確認</h2>
     <p><b>${plan.tutorialLesson?'錬成核':'触媒'}：</b>${plan.tutorialLesson?'ルミナの練習用錬成核（仲間の消費なし）':escapeGameHtml(alchemyInstanceLabel(plan.instance))}</p>
     <p>${plan.selection.materialIds.map((id,index)=>`${ITEM_DEX_BY_ID[id].name} ×${plan.selection.materialCounts[index]}`).join(' / ')}</p>
-    <p><b>投入コイン：</b>${plan.coinCost}枚</p><p><b>成功率：</b>${plan.rate}%</p><p><b>錬成傾向：</b>${alchemyTendency(plan)}</p><p class="alchemy-guarantee"><b>${plan.tutorialLesson?'入門錬成は初回100％成功します。':'結果は錬成完了まで不明です。'}</b></p>
+    <p><b>投入コイン：</b>${plan.coinCost}枚</p><p><b>成功率：</b>${plan.rate}%</p><p><b>錬成傾向：</b>${alchemyTendency(plan)}</p>${plan.tutorialLesson?'<p class="alchemy-guarantee"><b>入門錬成は初回100％成功します。</b></p>':''}
     <p class="alchemy-warning">この操作を確定すると、素材・コイン${plan.tutorialLesson?'':'・触媒契約体1体'}を消費します。元には戻せません。</p>
     ${plan.tutorialLesson?'<div class="tutorial-alchemy-confirm-actions">':''}
     <button id="alchemyExecuteButton" onclick="executeAlchemyConfirmed()">消費して錬成を実行</button>

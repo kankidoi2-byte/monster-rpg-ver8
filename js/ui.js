@@ -334,7 +334,7 @@ function renderContractorRankRewards(){
   const pendingRewards=pendingRanks.map(contractorRankReward).filter(Boolean);
   const nextRewards=CONTRACTOR_RANK_REWARD_CATALOG.filter(reward=>reward.rank>progress.rank).slice(0,5);
   content.innerHTML=`<section class="contractor-reward-summary">
-      <div><span class="ui-eyebrow">CURRENT RANK</span><strong>Rank ${progress.rank}</strong><small>${pendingRanks.length?`未受取 ${pendingRanks.length}件`:'受け取れる報酬はありません'}</small></div>
+      <div><span class="ui-eyebrow">CURRENT RANK</span><strong>Rank ${progress.rank}</strong>${pendingRanks.length?`<small>未受取 ${pendingRanks.length}件</small>`:''}</div>
       <button type="button" onclick="claimAllContractorRewardsUi()" ${pendingRanks.length?'':'disabled'}>すべて受け取る</button>
     </section>
     <section class="contractor-reward-section"><div class="contractor-rank-card-heading"><div><span class="ui-eyebrow">AVAILABLE</span><h2>受取可能な報酬</h2></div></div>
