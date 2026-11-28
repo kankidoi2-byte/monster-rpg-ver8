@@ -32,6 +32,30 @@ try{
   await page.evaluate(()=>show('notices'));
   assert(await page.locator('#noticeList').getByText('図鑑とランク報酬の表記をそろえました',{exact:true}).isVisible());
   const before=await page.evaluate(()=>{clearTimeout(contractorRankUpTimer);document.getElementById('contractorRankUpOverlay').classList.add('hidden');show('moreMenu');clearTimeout(contractorRankUpTimer);save.contractor.pendingRankUps=[];document.getElementById('contractorRankUpOverlay').classList.add('hidden');saveGame();window.roadmapWrites=[];const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(!k.startsWith('mb_analytics_'))roadmapWrites.push(k);return set.call(this,k,v);};return {save:JSON.stringify(save),storage:JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k])=>!k.startsWith('mb_analytics_')).sort(([a],[b])=>a.localeCompare(b))))};});
+  if(width===360){
+   for(const menuWidth of [320,360,384]){
+    await page.setViewportSize({width:menuWidth,height:800});
+    await page.locator('#moreMenu.active .ui-menu-list > button:visible').first().waitFor({state:'visible'});
+    const metrics=await page.locator('#moreMenu.active .ui-menu-list > button:visible').evaluateAll(buttons=>buttons.map(button=>{
+     const text=button.querySelector('div:first-child'), title=text.querySelector('strong'), caption=text.querySelector('small'), arrow=button.querySelector('b');
+     const canvas=document.createElement('canvas').getContext('2d'), style=getComputedStyle(title);
+     canvas.font=[style.fontWeight,style.fontSize,style.fontFamily].join(' ');
+     const range=document.createRange();
+     const titleLines=new Set([...title.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim()).flatMap(node=>{
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].filter(r=>r.width&&r.height).map(r=>Math.round(r.top/3));
+     }));
+     return {name:title.textContent.trim(),lines:titleLines.size,textWidth:text.clientWidth,captionWidth:caption.clientWidth,buttonWidth:button.clientWidth,arrowX:arrow.getBoundingClientRect().left,captionRight:caption.getBoundingClientRect().right,fourChars:canvas.measureText('契約者ラ').width};
+    }));
+    assert(metrics.length>=12,'all returning-player menu entries are present');
+    for(const row of metrics){
+     assert.equal(row.lines,1,`${menuWidth}px: one line for ${row.name}`);
+     assert(row.textWidth>=row.fourChars&&row.captionWidth>=row.buttonWidth*0.65&&row.captionRight<=row.arrowX+1,`${menuWidth}px: wide description for ${row.name}`);
+    }
+    await page.screenshot({path:`${out}/menu-${menuWidth}.png`,animations:'disabled'});
+   }
+   await page.setViewportSize({width,height:800});
+  }
   assert.equal(await page.locator('#feedbackMenuButton + #roadmapMenuButton').count(),1);
   await page.locator('#roadmapMenuButton').click();assert(await page.locator('#roadmap.active').isVisible());
   assert(await page.locator('#roadmap [data-id="evo"]').getByText('キャラクターも個体ごとに進化',{exact:true}).isVisible());

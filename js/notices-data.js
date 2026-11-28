@@ -6,6 +6,11 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261129-menu-label-width',date:'2026-11-29',category:'fix',title:'メニューの項目名を小さな画面でも読みやすくしました',body:'幅の狭い画面でも項目名が1行で表示され、説明文に行の幅を使えるようになりました。'},
+  {id:'20261129-resource-bar-balances',date:'2026-11-29',category:'fix',title:'上部バーの所持コインとG-BLESSの表示を修正しました',body:'世界地図や育成画面でも残高を1行で確認できます。所持コインは10万枚から短く表示します。'},
+  {id:'20261129-fusion-instance-choice',date:'2026-11-29',category:'fix',title:'特殊進化させる個体をゲーム内で選べるようにしました',body:'同じ仲間が複数いるときは、姿やレベル、ロック・編成などの状態を確認して選べます。'},
+  {id:'20261129-gift-reward-layout',date:'2026-11-29',category:'fix',title:'プレゼントBOXの報酬名と個数を読みやすくしました',body:'小さな画面でも「コイン」が1行に収まり、報酬の個数が大きく表示されます。'},
+  {id:'20261129-gift-developer-sender',date:'2026-11-29',category:'fix',title:'プレゼントの送り主を「開発者」に統一しました',body:'開発者から届いたプレゼントでは、一覧と詳細の送り主に「開発者」と表示します。'},
   {id:'20261128-rank-alchemy-copy',date:'2026-11-29',category:'fix',title:'ランク報酬と錬成確認の説明を整理しました',body:'ランク報酬の空表示を1か所にし、錬成の最終確認から重複する説明を省きました。'},
   {id:'20261128-home-favorite-evolution',date:'2026-11-28',category:'fix',title:'お気に入りの仲間が進化後にホームから消える不具合を修正しました',body:'お気に入りの仲間がレベル進化すると、ホームにも進化後の姿が表示されます。進化前の姿の仲間がほかにいる場合は、その姿のまま表示します。'},
   {id:'20261128-interface-terminology',date:'2026-11-28',category:'fix',title:'図鑑とランク報酬の表記をそろえました',body:'画面やお知らせで使う「キャラクター」「契約者ランク」などの呼び方をそろえました。'},

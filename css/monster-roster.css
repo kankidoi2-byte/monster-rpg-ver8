@@ -104,6 +104,14 @@ body:has(#party.active #rosterSheetHost .roster-sheet-backdrop)>:is(.app-topbar,
   background:#232535;color:#fff7e5;border-color:var(--game-sheet-brass);
 }
 .game-confirm-sheet button:disabled,.item-quantity-sheet button:disabled{opacity:.42;cursor:default}
+#fusionChoiceTitle{color:var(--game-sheet-ink);background:none;-webkit-text-fill-color:currentColor}
+.fusion-choice-list{display:grid;gap:7px;margin:0 0 12px}
+.game-confirm-sheet .fusion-choice-option{
+  display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere;
+}
+.fusion-choice-option strong,.fusion-choice-option small,.fusion-choice-option strong+span{display:block}
+.fusion-choice-visual{display:grid;width:48px;height:48px;place-items:center}
+.fusion-choice-visual img{width:100%;height:100%;object-fit:contain}
 .item-quantity-preview{margin:12px 0;padding:9px;background:#f3ead9;border-radius:11px}
 .item-quantity-footer{display:flex;gap:8px;margin-top:12px}
 .item-quantity-footer button{flex:1}

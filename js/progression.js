@@ -20,6 +20,89 @@ function renderFusion() {
       </div></div>`;
   }).join('');
 }
+function chooseFusionInstance(mon, candidates) {
+  if (gameConfirmSession || document.getElementById('itemQuantityDialog')?.open) return Promise.resolve(null);
+  const dialog = document.createElement('dialog');
+  if (typeof dialog.showModal !== 'function') return Promise.resolve(null);
+  dialog.id = 'fusionChoiceDialog';
+  dialog.className = 'game-confirm-dialog';
+  dialog.setAttribute('aria-labelledby','fusionChoiceTitle');
+  const sheet = document.createElement('section');
+  sheet.className = 'game-confirm-sheet roster-sheet';
+  const heading = document.createElement('h2');
+  heading.id = 'fusionChoiceTitle';
+  heading.textContent = '進化させる個体を選ぶ';
+  const list = document.createElement('div');
+  list.className = 'fusion-choice-list';
+  const actions = document.createElement('div');
+  actions.className = 'roster-sheet-buttons';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'キャンセル';
+  cancel.autofocus = true;
+  actions.append(cancel);
+  sheet.append(heading,list,actions);
+  dialog.append(sheet);
+  const previousFocus = document.activeElement;
+  return new Promise(resolve => {
+    const session = {finish};
+    function onNavigation() { finish(null,{restoreFocus:false}); }
+    function finish(selected,{restoreFocus=true}={}) {
+      if (gameConfirmSession !== session) return;
+      gameConfirmSession = null;
+      window.removeEventListener('pagehide',onNavigation);
+      window.removeEventListener('popstate',onNavigation);
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      if (restoreFocus && previousFocus?.isConnected) previousFocus.focus?.({preventScroll:true});
+      resolve(selected || null);
+    }
+    for (const ins of candidates) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'fusion-choice-option';
+      option.dataset.fusionUid = ins.uid;
+      const visual = document.createElement('span');
+      visual.className = 'fusion-choice-visual';
+      visual.setAttribute('aria-hidden','true');
+      if (mon.imgKey && IMG[mon.imgKey]) {
+        const image = document.createElement('img');
+        image.src = IMG[mon.imgKey];
+        image.alt = '';
+        visual.append(image);
+      } else {
+        visual.textContent = '画像準備中';
+      }
+      const copy = document.createElement('span');
+      const name = document.createElement('strong');
+      name.textContent = mon.name;
+      const details = document.createElement('span');
+      details.textContent = `${mon.rarity} / Lv.${ins.level} / EXP ${ins.exp}`;
+      const badges = [ins.locked && 'ロック',save.homeFavoriteId === ins.id && 'ホームのお気に入り',save.party.includes(ins.uid) && '編成中'].filter(Boolean);
+      copy.append(name,details);
+      if (badges.length) {
+        const status = document.createElement('small');
+        status.textContent = badges.join(' / ');
+        copy.append(status);
+      }
+      option.append(visual,copy);
+      option.addEventListener('click',() => finish(ins));
+      list.append(option);
+    }
+    gameConfirmSession = session;
+    cancel.addEventListener('click',() => finish(null));
+    dialog.addEventListener('click',event => { if (event.target === dialog) finish(null); });
+    dialog.addEventListener('cancel',event => { event.preventDefault(); event.stopPropagation(); finish(null); });
+    dialog.addEventListener('close',() => finish(null));
+    dialog.addEventListener('keydown',event => { if (event.key === 'Escape') event.stopPropagation(); });
+    try {
+      document.body.append(dialog);
+      dialog.showModal();
+      window.addEventListener('pagehide',onNavigation);
+      window.addEventListener('popstate',onNavigation);
+    } catch (_error) { finish(null); }
+  });
+}
 let fusionConfirmBusy=false;
 async function tryFusion(idx) {
   if(fusionConfirmBusy||!FUSIONS[idx])return;
@@ -31,22 +114,14 @@ async function tryFusion(idx) {
   if ((save.items[r.item]||0) < r.count) { log.innerHTML = `${r.itemName}が足りない！`; return; }
   if (!r.repeatable && caughtHas(r.to)) { log.innerHTML = `${to.name}はすでに合成済み！`; return; }
 
-  let ins = candidates[0];
-  if (candidates.length > 1) {
-    const options = candidates.map((x,i) => `${i+1}: Lv.${x.level} EXP ${x.exp}`).join('\n');
-    const selected = prompt(`進化させる${from.name}を選んでください。\n${options}`, '1');
-    if (selected === null) return;
-    const choice = Number(selected) - 1;
-    if (!Number.isInteger(choice) || !candidates[choice]) {
-      log.innerHTML = '進化させる個体の選択が正しくありません。';
-      return;
-    }
-    ins = candidates[choice];
-  }
-
-  const owner=save, sourceUid=ins.uid, sourceLevel=ins.level, sourceExp=ins.exp;
+  const owner = save;
   fusionConfirmBusy=true;
   try{
+  const ins = candidates.length > 1 ? await chooseFusionInstance(from,candidates) : candidates[0];
+  if (!ins || save !== owner || !candidates.includes(ins) || !save.instances.includes(ins) || ins.id !== r.from ||
+      (typeof isInstanceOnExpedition==='function'&&isInstanceOnExpedition(ins.uid)) ||
+      (save.items[r.item]||0)<r.count || (!r.repeatable&&caughtHas(r.to))) return;
+  const sourceUid=ins.uid, sourceLevel=ins.level, sourceExp=ins.exp;
   if(!await gameConfirm({title:'素材で進化',body:`${from.name}と${r.itemName} × ${r.count}を合成して${to.name}に進化させますか？`,okLabel:'進化させる'}))return;
   if(save!==owner||!save.instances.includes(ins)||ins.uid!==sourceUid||ins.id!==r.from||
       ins.level!==sourceLevel||ins.exp!==sourceExp||(typeof isInstanceOnExpedition==='function'&&isInstanceOnExpedition(sourceUid))||

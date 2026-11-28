@@ -165,7 +165,7 @@ function giftDisplayTitle(g){
   const version=g.key.startsWith('update:')?g.key.slice('update:'.length):g.id;
   return (typeof UpdateReleases!=='undefined'&&UpdateReleases.giftTitle?.(version,g.createdAt))||'アップデート報酬';
 }
-function giftSender(g){return {developer:'開発者（土井さん）',lifequest:'Life Quest',update:'アップデート',unknown:'不明'}[giftSource(g)];}
+function giftSender(g){return {developer:'開発者',lifequest:'Life Quest',update:'アップデート',unknown:'不明'}[giftSource(g)];}
 function giftRewardName(r){return r.kind==='bless'?'G-BLESS 予備の加護':r.kind==='coins'?'コイン':r.kind==='item'?ITEM_DEX_BY_ID[r.id]?.name:r.kind==='skill'?SKILL_BY_ID[r.id]?.name:by(r.id)?.name;}
 function giftRewardArt(r){
   if(r.kind==='bless')return '<span aria-hidden="true">加護</span>';
