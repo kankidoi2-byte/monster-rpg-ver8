@@ -32,7 +32,7 @@ try {
       assert(await page.locator('#'+screen+'.active').isVisible());
       assert(await page.locator('#gBlessChip').isVisible());
       for(const [coins,expected] of amounts){
-        const actual=await page.evaluate(coins=>{
+        const actual=await page.evaluate(({coins,screen})=>{
           save.coins=coins;updateAppResourceBar();
           const coin=document.getElementById('appCoinView'),bless=document.getElementById('gBlessChipText');
           const resource=coin.closest('.app-resource'),chip=bless.closest('button'),rank=document.querySelector('.app-topbar .contractor-rank');
@@ -46,18 +46,21 @@ try {
               width:Math.round(box.width*100)/100,scroll:el.scrollWidth,client:el.clientWidth
             };
           };
+          const list=screen==='battleChoices'?document.querySelector('.wm-list-toggle')?.getBoundingClientRect():null;
           const [r,g,c]=[rank,chip,resource].map(el=>el.getBoundingClientRect());
+          const boxes=Object.fromEntries([['rank',r],['bless',g],['coin',c],...(list?[['mapList',list]]:[])].map(([name,box])=>[name,[box.left,box.top,box.right,box.bottom].map(v=>Math.round(v*100)/100)]));
           const separated=(a,b)=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1;
           return {
             coin:coin.textContent,full:coin.title,accessible:resource.getAttribute('aria-label'),
             bless:bless.textContent,coinFit:cleanText(coin),blessFit:cleanText(bless),
-            noOverlap:separated(r,g)&&separated(g,c)&&separated(r,c)&&[r,g,c].every(box=>box.left>=0&&box.right<=innerWidth+1)
+            boxes,noOverlap:separated(r,g)&&separated(g,c)&&separated(r,c)&&[r,g,c].every(box=>box.left>=0&&box.right<=innerWidth+1&&(!list||separated(box,list)))
           };
-        },coins);
+        },{coins,screen});
         const full=coins.toLocaleString('ja-JP');
-        const {coinFit,blessFit,...value}=actual;
+        const {coinFit,blessFit,boxes,noOverlap,...value}=actual;
         const label=`${width}px ${screen} ${coins}`;
-        assert.deepEqual(value,{coin:expected,full,accessible:'所持コイン '+full,bless:'G-BLESS 100',noOverlap:true},label);
+        assert(noOverlap,`${label} rank and resource positioning: ${JSON.stringify(boxes)}`);
+        assert.deepEqual(value,{coin:expected,full,accessible:'所持コイン '+full,bless:'G-BLESS 100'},label);
         assert(coinFit.ok,`${label} coin fit: ${JSON.stringify(coinFit)}`);
         assert(blessFit.ok,`${label} G-BLESS fit: ${JSON.stringify(blessFit)}`);
         if(width===360&&coins===99999)await page.screenshot({path:`${evidence}/${screen}-360.png`,animations:'disabled'});

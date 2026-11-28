@@ -47,8 +47,10 @@
     display:flex!important;flex-wrap:wrap;justify-content:space-between;
     height:auto!important;gap:4px;padding-left:10px;padding-right:10px;
   }
-  body:has(#battleChoices.active .world-map-root) .app-topbar:has(#gBlessChip:not([hidden])){
-    display:grid!important;grid-template-columns:minmax(0,1fr) max-content!important;
+  /* The map leaves room at the right for its list button. Give both header
+     items a natural width and wrap before the rank and the chips can collide. */
+  body:has(#battleChoices.active .world-map-root) .app-topbar:has(#gBlessChip:not([hidden])) .contractor-rank{
+    min-width:0;
   }
   body .app-topbar:has(#gBlessChip:not([hidden]))>.app-brand{display:none}
   body .app-topbar #gBlessChip{padding-inline:5px;font-size:9px}
