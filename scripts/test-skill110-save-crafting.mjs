@@ -136,7 +136,7 @@ assert.equal(durable.run('save.coins'),123,'failed import restores original live
 assert.equal(durable.run('JSON.stringify(saveRecoveryReport)'),JSON.stringify(['existing report']));
 assert.equal(durable.run('localStorage.getItem(SAVE_KEY)'),durable.run('originalImportDisk'));
 assert.equal(durable.context.reloadCount||0,0);
-durable.run('localStorage.setItem=realSetItem;downloadTextFile=()=>{};exportReplacementRecovery();acknowledgeReplacementRecovery();');
+durable.run('localStorage.setItem=realSetItem;');
 await durable.run('importSaveData(importFile)');
 assert.equal(durable.run('save.coins'),999);
 assert.equal(durable.context.reloadCount,1);
@@ -145,9 +145,13 @@ const importedCards=durable.run('JSON.stringify(save.skillCards)');
 durable.run('save=loadSave();migrateSkillSystem();');
 assert.equal(durable.run('JSON.stringify(save.skillCards)'),importedCards);
 // Failed restoration also keeps current memory/report and does not reload.
-durable.run('save=initSave();save.coins=123;saveRecoveryReport=["restore report"];saveGame();realSetItem(SAVE_BACKUP_KEY,incomingRaw);localStorage.setItem=(key,value)=>{if(key===SAVE_KEY)throw Error("restore quota");return realSetItem(key,value);};restoreLastKnownGood();');
+durable.run('save=initSave();save.coins=123;saveRecoveryReport=["restore report"];saveGame();realSetItem(SAVE_BACKUP_KEY,incomingRaw);var priorRestoreJournal=localStorage.getItem(SAVE_REPLACEMENT_RECOVERY_KEY);localStorage.setItem=(key,value)=>{if(key===SAVE_KEY)throw Error("restore quota");return realSetItem(key,value);};restoreLastKnownGood();');
 assert.equal(durable.run('save.coins'),123);
 assert.equal(durable.run('JSON.stringify(saveRecoveryReport)'),JSON.stringify(['restore report']));
 assert.equal(durable.context.reloadCount,1);
-assert.equal(durable.run('JSON.parse(localStorage.getItem(SAVE_REPLACEMENT_RECOVERY_KEY)).backupBefore'),durable.run('incomingRaw'),'failed restore retains exact recovery candidate in durable sidecar');
-console.log('PASS actual import/restore handlers: cancellation, quota failure rollback of live state/report, successful110 migration commit, reload stability, failed restore never reloads.');
+assert.equal(durable.run('localStorage.getItem(SAVE_BACKUP_KEY)'),durable.run('incomingRaw'),'rollback preserves the exact backup for retry');
+assert.equal(durable.run('localStorage.getItem(SAVE_REPLACEMENT_RECOVERY_KEY)'),durable.run('priorRestoreJournal'),'known failure restores the previous recovery journal');
+durable.run('localStorage.setItem=realSetItem;restoreLastKnownGood();');
+assert.equal(durable.run('save.coins'),999);
+assert.equal(durable.context.reloadCount,2,'successful retry reloads once');
+console.log('PASS actual import/restore handlers: cancellation, quota rollback, migration, reload stability and direct retry with the exact backup.');
