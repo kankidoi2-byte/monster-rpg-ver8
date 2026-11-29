@@ -141,3 +141,14 @@ body[data-nonbattle-theme]:not(.title-mode) #tutorialOverlay #tutorialBubble .tu
 
 /* Speaker labels are decorative; they never consume a target tap. */
 #tutorialBubble .story-scene-nameplate{pointer-events:none}
+
+/* Leave scroll room for the guide while the claim action is active. */
+#tutorialRequestReport:has(#tutorialRequestClaimButton.tutorial-target-active){padding-bottom:max(180px,32svh)}
+@media(max-height:700px){
+  #tutorialRequestRewardList{display:grid;grid-template-columns:1fr;gap:3px}
+  #tutorialRequestRewardList>span{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:0;padding:3px 8px}
+  #tutorialRequestRewardList strong{line-height:1.25}
+  #tutorialRequestReportCard #tutorialRequestRewardStatus{margin:6px 0;line-height:1.3}
+  #tutorialRequestReportCard #tutorialRequestClaimButton{margin:4px 0}
+  body:has(#tutorialRequestClaimButton.tutorial-target-active) #tutorialBubble{padding:19px 14px 8px;gap:3px}
+}

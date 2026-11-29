@@ -51,7 +51,7 @@
     "check:golden-land": "node scripts/test-golden-land.mjs",
     "check:save": "node scripts/test-soul-contract-replacement.mjs && node scripts/test-soul-contract-replacement-resume.mjs && node scripts/test-soul-contract-replacement-resume-browser.mjs && node scripts/test-save-read-failure.mjs && node scripts/test-renamed-monster-ids.mjs && node scripts/test-save-migrations.mjs && node scripts/test-evolution-native-card-migration.mjs && node scripts/test-save-transactions.mjs && node scripts/test-hunt-victory-save.mjs && node scripts/test-evolution-battle-item-save.mjs",
     "check:tutorial": "node scripts/test-tutorial.mjs",
-    "check:tutorial-ui": "node scripts/test-tutorial-ui.mjs",
+    "check:tutorial-ui": "node scripts/test-tutorial-ui.mjs && node scripts/test-rescue-reward-layout-browser.mjs",
     "check:tutorial-phase4a": "node scripts/test-tutorial-phase4a.mjs",
     "check:tutorial-phase4b": "node scripts/test-tutorial-phase4b.mjs",
     "check:tutorial-phase4c": "node scripts/test-tutorial-phase4c.mjs",
