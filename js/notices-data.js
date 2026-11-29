@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261129-gacha-rates-touch',date:'2026-11-29',category:'fix',title:'ガチャの切替直後も提供割合を開けるようにしました',body:'バナーを横にスワイプした直後でも、「提供割合」を1回タップすると切替先の割合表が開きます。'},
   {id:'20261129-menu-label-width',date:'2026-11-29',category:'fix',title:'メニューの項目名を小さな画面でも読みやすくしました',body:'幅の狭い画面でも項目名が1行で表示され、説明文に行の幅を使えるようになりました。'},
   {id:'20261129-resource-bar-balances',date:'2026-11-29',category:'fix',title:'上部バーの所持コインとG-BLESSの表示を修正しました',body:'世界地図や育成画面でも残高を1行で確認できます。所持コインは10万枚から短く表示します。'},
   {id:'20261129-fusion-instance-choice',date:'2026-11-29',category:'fix',title:'特殊進化させる個体をゲーム内で選べるようにしました',body:'同じ仲間が複数いるときは、姿やレベル、ロック・編成などの状態を確認して選べます。'},

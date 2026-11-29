@@ -88,6 +88,8 @@ async function closeGachaResult(){
 async function repeatGachaResult(){const s=gachaResultSession;if(!s||!await closeGachaResult())return;gachaTab=s.kind;drawGacha(s.entries.length);}
 function gachaResultBlocksRank(){return !!gachaResultSession||!!gachaCinema||!!document.getElementById('soulContractPresentation');}
 function initGachaUI(){
+ const rates=document.querySelector('.gacha-rates-link');
+ bindTouchTapFallback(rates,target=>rates.contains(target)?rates:null,openGachaRates);
  const banner=document.getElementById('gachaBanner');let start=null;
  banner.addEventListener('pointerdown',e=>{if(e.isPrimary)start={x:e.clientX,y:e.clientY};});
  banner.addEventListener('pointerup',e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)openGachaTab(GACHA_TABS[(GACHA_TABS.indexOf(gachaTab)+(dx<0?1:2))%3]);});

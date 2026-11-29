@@ -128,7 +128,7 @@
     "check:save-failure-actions": "node scripts/test-save-failure-actions.mjs",
     "check:tutorial-evolution": "node scripts/test-tutorial-evolution.mjs && node scripts/test-tutorial-evolved-companions.cjs",
     "check:expedition-party-guide": "node scripts/test-expedition-party-guide.mjs && node scripts/test-expedition-party-guide-browser.cjs",
-    "check:gacha-adopted": "node scripts/test-gacha-adopted.mjs && node scripts/test-skill-silhouettes.mjs",
+    "check:gacha-adopted": "node scripts/test-gacha-rates-touch-browser.mjs && node scripts/test-gacha-adopted.mjs && node scripts/test-skill-silhouettes.mjs",
     "check:tutorial-targets": "node scripts/test-tutorial-target-visibility.mjs && node scripts/test-prologue-chapter-flow.mjs && node scripts/test-tutorial-expedition-stability-browser.mjs",
     "check:prologue-taps": "node scripts/test-prologue-tap-through-browser.mjs",
     "check:feedback": "node scripts/test-feedback.mjs && node scripts/test-personal-gifts.mjs && node scripts/test-personal-gifts-browser.mjs",
