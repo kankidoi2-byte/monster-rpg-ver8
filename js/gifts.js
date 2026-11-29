@@ -189,7 +189,7 @@ function giftRow(g,history=false){
   return `<article class="gift-row${tier}"><button type="button" class="gift-row-details" data-gift-detail="${giftEscape(g.key)}" aria-label="${title}の詳細"><span class="gift-row-copy"><small>${giftEscape(giftSender(g))} ・ ${giftDateLabel(g.createdAt)}</small><small class="${soon?'gift-soon':''}">${history?'受け取り日 '+giftDateLabel(g.receivedAt):g.until?'期限 '+giftEscape(g.until):'期限なし'}</small><strong>${title}</strong><span class="gift-thumbs">${g.rewards.slice(0,5).map(r=>`<span title="${giftEscape(giftRewardName(r))}">${giftRewardArt(r)}<small>${giftRewardQuantity(r)}</small></span>`).join('')}${g.rewards.length>5?'<small>+'+(g.rewards.length-5)+'</small>':''}</span></span></button>${history?'':`<button type="button" class="gift-claim" data-gift-claim="${giftEscape(g.key)}" ${giftClaimBusy||!giftReceivingUnlocked()?'disabled':''}>受け取る</button>`}</article>`;
 }
 function refreshGiftUi(){
-  const badge=document.getElementById('giftUnreadCount');if(!badge)return;
+  const badge=globalThis.document?.getElementById('giftUnreadCount');if(!badge)return;
   try{
     const entries=pendingGifts();badge.hidden=!entries.length;badge.textContent=entries.length>99?'99+':String(entries.length);
     badge.parentElement.parentElement.setAttribute('aria-label','プレゼントBOX 未受け取り'+entries.length+'件');
