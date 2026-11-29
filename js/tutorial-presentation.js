@@ -151,7 +151,10 @@ function tutorialPresentationPosition(){
     text.style.maxHeight=Math.max(40,Math.min(innerHeight*.45,room-overhead))+'px';
   }
   const portrait=document.getElementById('tutorialGuidePortrait');if(!portrait)return;
-  const b=bubble.getBoundingClientRect(),target=tutorialUiState.target?.getBoundingClientRect();
+  const b=bubble.getBoundingClientRect(),action=tutorialUiState.target;
+  const step=tutorialUiState.steps[tutorialUiState.index];
+  const companion=step?.keepVisible&&document.querySelector(step.keepVisible);
+  const target=action&&companion?tutorialProtectedRect(action,companion):action?.getBoundingClientRect();
   const height=Math.min(innerWidth*.30,160),width=height*.75;
   let x=b.right-width-12,y=b.top-height+10;
   const overlaps=(x,y)=>target&&x<target.right+8&&x+width>target.left-8&&y<target.bottom+8&&y+height>target.top-8;

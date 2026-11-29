@@ -149,6 +149,7 @@ function normalizeTutorialStep(step,index){
     text:typeof step.text==='string'?step.text:'',
     screenId:typeof step.screenId==='string'&&step.screenId?step.screenId:null,
     target,
+    keepVisible:typeof step.keepVisible==='string'?step.keepVisible:null,
     advanceOnTarget:mode===TUTORIAL_STEP_MODE.TARGET_ACTION,
     nextStepId:typeof step.nextStepId==='string'&&step.nextStepId?step.nextStepId:null,
     replayNextStepId:typeof step.replayNextStepId==='string'&&step.replayNextStepId?step.replayNextStepId:null,
@@ -355,6 +356,33 @@ function ensureTutorialTargetVisible(target){
     scrollTutorialTargetBy(target,delta);
   }
 }
+function tutorialProtectedRect(target,companion){
+  const a=target.getBoundingClientRect(),b=companion.getBoundingClientRect();
+  return DOMRect.fromRect({x:Math.min(a.left,b.left),y:Math.min(a.top,b.top),
+    width:Math.max(a.right,b.right)-Math.min(a.left,b.left),
+    height:Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top)});
+}
+function placeProtectedGuide(target,companion,bubble,overlay){
+  const tools=overlay.querySelector('.tutorial-tools');
+  tools.style.top='';
+  const bounds=tutorialVisibleBounds(target,false);
+  const top=Math.max(bounds.top,tools.getBoundingClientRect().bottom+8);
+  const bottom=bounds.bottom;
+  const box=bubble.getBoundingClientRect(),name=bubble.querySelector('.story-scene-nameplate');
+  const rise=name&&!name.hidden?Math.max(0,box.top-name.getBoundingClientRect().top):0;
+  const gap=12;
+  let rect=tutorialProtectedRect(target,companion);
+  const needed=box.height+rise+gap;
+  if(rect.top<top||rect.bottom>bottom||
+     (rect.top-top<needed&&bottom-rect.bottom<needed)){
+    scrollTutorialTargetBy(target,rect.top-top);
+    rect=tutorialProtectedRect(target,companion);
+  }
+  const above=rect.top-top,below=bottom-rect.bottom;
+  const useAbove=above>=needed||(below<needed&&above>below);
+  return {rect,top:useAbove?Math.max(top+rise,rect.top-gap-box.height):rect.bottom+gap+rise,
+    side:useAbove?'above':'below',maxHeight:Math.max(0,(useAbove?above:below)-gap-rise)};
+}
 function positionTutorialUi(){
   if(!tutorialUiState.active)return;
   if(tutorialUiState.target?.isConnected===false){
@@ -373,13 +401,17 @@ function positionTutorialUi(){
   const rightShade=document.querySelector('.tutorial-shade-right');
   const bottomShade=document.querySelector('.tutorial-shade-bottom');
   if(!bubble)return;
-  ensureTutorialTargetVisible(tutorialUiState.target);
+  const step=tutorialUiState.steps[tutorialUiState.index];
+  const companion=step?.keepVisible&&document.querySelector(step.keepVisible);
+  if(!companion)ensureTutorialTargetVisible(tutorialUiState.target);
   const viewport={width:window.innerWidth,height:window.innerHeight};
   bubble.style.visibility='hidden';
   bubble.style.maxHeight='calc(100svh - 20px)';
   const naturalBubbleHeight=bubble.getBoundingClientRect().height;
   let rect=tutorialUiState.target?.getBoundingClientRect?.()||null;
-  if(rect&&rect.width>0&&rect.height>0){
+  const protectedGuide=companion&&rect&&placeProtectedGuide(tutorialUiState.target,companion,bubble,overlay);
+  if(protectedGuide)rect=protectedGuide.rect;
+  else if(rect&&rect.width>0&&rect.height>0){
     const bounds=tutorialVisibleBounds(tutorialUiState.target,false);
     const center=rect.top+rect.height/2;
     const above=center-bounds.top-16,below=bounds.bottom-center-16;
@@ -446,7 +478,7 @@ function positionTutorialUi(){
     const safePlacement=calculateTutorialPlacement(safeHole,bubble.getBoundingClientRect(),{width:viewport.width,height:Math.max(0,safeBottom-safeTop)},{avoidTarget:true});
     Object.assign(placement,safePlacement,{top:safePlacement.top+safeTop});
   }
-  if(rect){
+  if(rect&&!protectedGuide){
     const center={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
     const height=bubble.getBoundingClientRect().height;
     if(center.x>=placement.left&&center.x<=placement.left+bubble.getBoundingClientRect().width&&center.y>=placement.top&&center.y<=placement.top+height){
@@ -464,7 +496,8 @@ function positionTutorialUi(){
   // Reserve the guide toolbar before applying the final bubble geometry. Its
   // right-top buttons are real controls, not empty overlay space: neither the
   // nameplate nor text may be placed under them. Narrative layout is unchanged.
-  if(overlay?.classList.contains('is-ui-guide-step')){
+  if(protectedGuide)Object.assign(placement,protectedGuide);
+  else if(overlay?.classList.contains('is-ui-guide-step')){
     const tools=overlay.querySelector('.tutorial-tools');
     if(tools){
       tools.style.top='';
@@ -797,7 +830,7 @@ function renderTutorialStep(){
   clearTutorialTarget();
   tutorialUiState.target=resolveTutorialTarget(step,partyGuide);
   tutorialUiState.target?.classList.add('tutorial-target-active');
-  ensureTutorialTargetVisible(tutorialUiState.target);
+  if(!step.keepVisible)ensureTutorialTargetVisible(tutorialUiState.target);
   document.getElementById('tutorialProgressLabel').textContent=step.progressLabel;
   document.getElementById('tutorialProgressBar').style.width=`${(tutorialUiState.index+1)/tutorialUiState.steps.length*100}%`;
   document.getElementById('tutorialTitle').textContent=tutorialResolvedText({text:view.speaker||partyGuide?.title||step.title});
@@ -2154,7 +2187,7 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'growth_evolution',screenId:'growthHub',target:'#growthEvolutionButton',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'進化',text:'レベル条件を満たすと進化できる。特殊な進化はここから条件を確認できるぞ！',progressLabel:'EVOLUTION',nextStepId:'home_requests'},
   {id:'home_requests',screenId:'home',target:'#homeAdventureButton',persistAs:'home_requests',advanceOnTarget:true,title:'救援を報告しよう',text:'エルナを助けたことを報告しに行こう！ ここを押すと、報告と報酬の受け取りへ進めるぞ！',progressLabel:'REQUEST'},
   {id:'request_accept',screenId:'battleChoices',target:'[data-tutorial-request-open]',externalAdvance:true,persistAs:'request_accept',title:'エルナ救援を報告',text:'救援が依頼として認められたぞ！ このボタンを押して、報告と報酬の確認へ進もう！',progressLabel:'REQUEST'},
-  {id:'request_reward_claim',screenId:'tutorialRequestReport',target:'#tutorialRequestClaimButton',externalAdvance:true,persistAs:'request_reward_claim',disableBack:true,title:'報酬を受け取ろう',text:'報酬はコイン250枚とアイテム4種類だ。内容を確認して、このボタンで受け取ろう！',progressLabel:'REWARD'},
+  {id:'request_reward_claim',screenId:'tutorialRequestReport',target:'#tutorialRequestClaimButton',keepVisible:'#tutorialRequestRewardList',externalAdvance:true,persistAs:'request_reward_claim',disableBack:true,title:'報酬を受け取ろう',text:'内容を確かめたら、このボタンで受け取ろう！',progressLabel:'REWARD'},
   {id:'request_reward_received',screenId:'tutorialRequestReport',target:'#tutorialRequestRewardStatus',persistAs:'stella_intro',nextStepId:'stella_intro',chapterBreak:true,disableBack:true,speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'報酬受領完了',text:'よし、受け取れた！ やったな！',progressLabel:'REWARD',nextLabel:'第3話を終える'},
   {id:'stella_intro',screenId:'home',persistAs:'stella_intro',nextStepId:'stella_road_response',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'王都へ',text:'準備はできたな！ そしたら、とりあえず人の多い\n｢王都｣に行こう！',dialogue:[{"text": "準備はできたな！ そしたら、とりあえず人の多い\n｢王都｣に行こう！"}, {"text": "{{playerName}}にはやってほしいことがあるんだけど…ボクを元の姿に戻してほしいんだ。…いいかな？"}],choices:[{id:"accept",label:"うん、いいよ"},{id:"reluctant",label:"しょうがないな"}],progressLabel:'PROLOGUE'},
   {id:'stella_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'stella_intro',disableBack:true,title:'世界地図を開こう',text:'下の「バトル」を押して世界地図を開こう。ステラは王都の魔導学園にいるぞ！',progressLabel:'WORLD MAP'},

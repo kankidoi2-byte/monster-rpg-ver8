@@ -547,3 +547,55 @@ function showTypeChart() {
     `<div id="typeSpecialChart" class="chart-group"><h2>特殊3属性</h2><div class="type-wheel">${special3.map(row).join('')}</div></div>` +
     `<div id="typeDragonChart" class="chart-group"><h2><span class="dragon">竜</span>属性</h2><p style="text-align:left">竜は独立属性。竜同士の攻撃で少し有利（×1.2）。</p></div>`;
 }
+
+function bindTouchTapFallback(container,buttonAt,activate){
+  let press=null,legacyClick=null;
+  const clicks=new Map();
+  const observe={capture:true,passive:true};
+  const moved=(event,p)=>Math.hypot(event.clientX-p.x,event.clientY-p.y)>=8;
+  document.addEventListener('pointerdown',event=>{
+    if(!event.isTrusted)return;
+    const now=performance.now();
+    for(const [id,p] of clicks)if(p.until<now||id===event.pointerId)clicks.delete(id);
+    legacyClick=null;
+    if(press&&event.pointerType==='touch'){press.valid=false;return;}
+    if(event.pointerType!=='touch'||!event.isPrimary||event.button!==0)return;
+    const button=buttonAt(event.target);
+    if(button)press={button,id:event.pointerId,x:event.clientX,y:event.clientY,scrollX,scrollY,valid:true};
+  },observe);
+  document.addEventListener('scroll',()=>{if(press)press.valid=false;},observe);
+  document.addEventListener('pointermove',event=>{
+    if(press?.id===event.pointerId&&moved(event,press))press.valid=false;
+  },observe);
+  const cancel=event=>{if(press?.id===event.pointerId)press=null;};
+  document.addEventListener('pointercancel',cancel,observe);
+  document.addEventListener('lostpointercapture',cancel,observe);
+  document.addEventListener('pointerup',event=>{
+    if(!event.isTrusted||press?.id!==event.pointerId)return;
+    const p=press;press=null;
+    // Implicit capture can still produce click on the original button after
+    // the finger has left it. Match only this touch and its original button,
+    // regardless of whether the release completes a valid tap.
+    legacyClick={button:p.button,id:p.id,until:performance.now()+700};
+    clicks.set(p.id,legacyClick);
+    if(!p.valid||!event.isPrimary||moved(event,p)||scrollX!==p.scrollX||scrollY!==p.scrollY
+      ||buttonAt(document.elementFromPoint(event.clientX,event.clientY))!==p.button)return;
+    // A rapid tap after a swipe can reach pointerup without a native click.
+    activate(p.button);
+  },observe);
+  container.addEventListener('click',event=>{
+    const button=buttonAt(event.target);
+    if(!button)return;
+    if(event.isTrusted&&event.detail>0){
+      const touchClick=event.pointerType==='touch';
+      const legacy=!event.pointerType&&event.sourceCapabilities?.firesTouchEvents!==false;
+      const completed=touchClick?clicks.get(event.pointerId):legacy?legacyClick:null;
+      if(completed?.button===button&&completed.until>=performance.now()){
+        clicks.delete(completed.id);
+        if(legacyClick===completed)legacyClick=null;
+        return;
+      }
+    }
+    activate(button);
+  });
+}
