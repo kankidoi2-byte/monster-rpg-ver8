@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261129-save-replacement-undo',date:'2026-11-29',category:'fix',title:'セーブを読み込む前の状態に戻せるようにしました',body:'セーブ管理から読込や削除を取り消せます。読込・復旧の記録を直近2件まで保管し、読み込み直後のバックアップも保護します。'},
   {id:'20261129-menu-label-width',date:'2026-11-29',category:'fix',title:'メニューの項目名を小さな画面でも読みやすくしました',body:'幅の狭い画面でも項目名が1行で表示され、説明文に行の幅を使えるようになりました。'},
   {id:'20261129-resource-bar-balances',date:'2026-11-29',category:'fix',title:'上部バーの所持コインとG-BLESSの表示を修正しました',body:'世界地図や育成画面でも残高を1行で確認できます。所持コインは10万枚から短く表示します。'},
   {id:'20261129-fusion-instance-choice',date:'2026-11-29',category:'fix',title:'特殊進化させる個体をゲーム内で選べるようにしました',body:'同じ仲間が複数いるときは、姿やレベル、ロック・編成などの状態を確認して選べます。'},

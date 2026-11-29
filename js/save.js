@@ -930,13 +930,41 @@ function readReplacementRecovery(){
   if(record.version!==1||record.identity!==saveTransactionIdentity()||typeof record.before!=='string'||typeof record.after!=='string'||!(record.backupBefore===null||typeof record.backupBefore==='string')||!['pending','completed','acknowledged'].includes(record.status))throw new Error('復旧記録を確認できません。書き出して保管してください。');
   return {raw,record};
 }
-function stageReplacementRecovery(before,after){
+function stageReplacementRecovery(before,after,kind){
   const existing=readReplacementRecovery();
   if(existing.record?.status==='pending')throw new Error('未完了の復旧記録があります。セーブ管理から書き出して確認してください。');
   lastSaveError=null;const backupBefore=safeStorageGet(SAVE_BACKUP_KEY);if(lastSaveError)throw new Error('現在のバックアップを読み取れません。');
-  const raw=JSON.stringify({version:1,identity:saveTransactionIdentity(),status:'pending',createdAt:new Date().toISOString(),before:before||'',backupBefore,after});
+  const history=[];
+  if(existing.record){
+    const {history:older,...last}=existing.record;
+    history.push(last);
+  }
+  const raw=JSON.stringify({version:1,identity:saveTransactionIdentity(),status:'pending',kind,history,createdAt:new Date().toISOString(),before:before||'',backupBefore,after});
   if(!safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,raw)||safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==raw)throw new Error('復旧用データを保管できないため、置換を中止しました。');
-  refreshReplacementRecoveryStatus();return raw;
+  refreshReplacementRecoveryStatus();
+  return {raw,prior:existing.raw,before,backupBefore};
+}
+function rollBackReplacementRecord(stage){
+  // Leave the journal intact unless this profile still holds our uncommitted write.
+  lastSaveError=null;
+  if(safeStorageGet(SAVE_KEY)!==stage.before||lastSaveError||
+     safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==stage.raw||lastSaveError)return;
+  const backup=safeStorageGet(SAVE_BACKUP_KEY);
+  if(lastSaveError)return;
+  if(backup!==stage.backupBefore){
+    if(backup!==stage.before)return;
+    const restored=stage.backupBefore===null?safeStorageRemove(SAVE_BACKUP_KEY):safeStorageSet(SAVE_BACKUP_KEY,stage.backupBefore);
+    if(!restored)return;
+  }
+  if(stage.prior===null)safeStorageRemove(SAVE_REPLACEMENT_RECOVERY_KEY);
+  else safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,stage.prior);
+  refreshReplacementRecoveryStatus();
+}
+function justReplacedPrimary(previous){
+  try{
+    const {record}=readReplacementRecovery();
+    return record?.status==='completed'&&record.after===previous;
+  }catch(_error){return false;}
 }
 function completeReplacementRecovery(raw){
   if(safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==raw)return;
@@ -949,10 +977,28 @@ function replacementRecoveryStatusText(){
   try{const {record}=readReplacementRecovery();return !record?'読込・復旧用の保管記録はありません。':record.status==='pending'?'途中で止まった読込があります。セーブ管理で書き出してください。':'読込・復旧記録があります。書き出すとセーブ読込で使えます。';}
   catch(_error){return '読込・復旧記録を確認できません。記録全体を書き出してください。';}
 }
+function recoveryActionName(kind){
+  return ({import:'読込',reset:'削除',restore:'復旧',undo:'取り消し'})[kind]||'置換';
+}
 function refreshReplacementRecoveryStatus(){
+  const undo=document.getElementById('undoSaveReplacement');
+  const older=document.getElementById('exportPreviousReplacement');
+  if(undo&&older){
+    undo.hidden=older.hidden=true;
+    try{
+      const {record}=readReplacementRecovery();
+      older.hidden=!record?.history?.[0]?.before;
+      if(!soulContractReplacementBlocked&&record?.status==='completed'&&record.before){
+        const action=recoveryActionName(record.kind);
+        const date=new Date(record.createdAt).toLocaleString('ja-JP',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+        undo.textContent=`${action}前の状態に戻す（${date}の${action}）`;
+        undo.hidden=false;
+      }
+    }catch(_error){/* The status and raw export remain available. */}
+  }
   try{const el=document.getElementById('replacementRecoveryStatus');if(el)el.textContent=replacementRecoveryStatusText();const button=document.getElementById('resumeSoulContractReplacement');if(button){button.hidden=!soulContractReplacementBlocked;button.disabled=!soulContractReplacementExported;}}catch(error){console.error(error);}
 }
-function exportReplacementRecovery(kind='all'){
+function exportReplacementRecovery(kind='all',previous=false){
   try{
     const raw=safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY);
     if(kind==='all'){
@@ -972,7 +1018,7 @@ function exportReplacementRecovery(kind='all'){
     }
     if(!raw){saveTransactionNotice('保管された読込・復旧記録はありません。');return false;}
     if(!['before','after','backupBefore'].includes(kind))return false;
-    const {record}=readReplacementRecovery(),candidate=record[kind];
+    const {record}=readReplacementRecovery(),candidate=(previous?record.history?.[0]:record)?.[kind];
     if(!candidate){saveTransactionNotice('この候補のセーブデータはありません。');return false;}
     downloadTextFile(`monster-battle-recovery-${kind}.json`,candidate);return true;
   }catch(error){saveTransactionNotice(error.message);return false;}
@@ -981,7 +1027,7 @@ function acknowledgeReplacementRecovery(){
   try{
     const {raw,record}=readReplacementRecovery();if(!record)return;
     if(replacementRecoveryExportedRaw!==raw){saveTransactionNotice('先に「読込・復旧データを書き出す」で記録を保管してください。');return;}
-    if(!confirm('書き出したファイルを保管しましたか？ 現在のセーブは変更せず、次の読込・復旧を許可します。次回の読込・復旧時にこの記録は置き換わります。'))return;
+    if(!confirm('書き出したファイルを保管しましたか？ 現在のセーブは変更せず、次の読込・復旧を許可します。読込・復旧の記録は最新2件まで保管します。'))return;
     if(safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==raw)throw new Error('記録が更新されました。もう一度確認してください。');
     record.status='acknowledged';if(!safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,JSON.stringify(record)))throw new Error('確認状態を保存できませんでした。');
     refreshReplacementRecoveryStatus();
@@ -996,7 +1042,7 @@ function saveStartupState(){
   save.updateRewards=previous;
   return false;
 }
-function saveGame({requireBackup=false,requireReadable=false}={}) {
+function saveGame({requireBackup=false,requireReadable=false,replacementKind}={}) {
   if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null)return false;
   if(typeof MonsterProfiles!=='undefined'&&!MonsterProfiles.beforeSave())return false;
   ensureContractScrollItem();
@@ -1011,15 +1057,16 @@ function saveGame({requireBackup=false,requireReadable=false}={}) {
   const previous=safeStorageGet(SAVE_KEY);
   if(lastSaveError){saveTransactionNotice('現在のセーブを読み取れないため中止しました。');return false;}
   let replacementRecord=null;
-  if(requireBackup){try{replacementRecord=stageReplacementRecovery(previous,raw);}catch(error){saveTransactionNotice(error.message);return false;}}
-  if(previous&&previous!==rejectedPrimaryRaw){const backedUp=safeStorageSet(SAVE_BACKUP_KEY,previous);if(requireBackup&&!backedUp){saveTransactionNotice('バックアップを保存できないため、データの置換を中止しました。');return false;}}
+  if(requireBackup){try{replacementRecord=stageReplacementRecovery(previous,raw,replacementKind);}catch(error){saveTransactionNotice(error.message);return false;}}
+  if(previous&&previous!==rejectedPrimaryRaw&&(requireBackup||!justReplacedPrimary(previous))){const backedUp=safeStorageSet(SAVE_BACKUP_KEY,previous);if(requireBackup&&!backedUp){rollBackReplacementRecord(replacementRecord);saveTransactionNotice('バックアップを保存できないため、データの置換を中止しました。');return false;}}
   if(!safeStorageSet(SAVE_KEY,raw)){
+    if(replacementRecord)rollBackReplacementRecord(replacementRecord);
     const message='セーブの保存に失敗しました。端末の空き容量やブラウザ設定を確認し、セーブ管理からデータを書き出してください。';
     saveTransactionNotice(message);
     return false;
   }
   rejectedPrimaryRaw=null;
-  if(replacementRecord)completeReplacementRecovery(replacementRecord);
+  if(replacementRecord)completeReplacementRecovery(replacementRecord.raw);
   if(!previous)safeStorageSet(SAVE_BACKUP_KEY,raw);
   if(typeof MonsterProfiles!=='undefined')MonsterProfiles.afterSave(raw);
   if(typeof gameAudioPlay==='function')gameAudioPlay('save');
@@ -1039,13 +1086,13 @@ function exportSaveData(){
   }
   /* save-result-allow: export-current-save */saveGame();const date=new Date().toISOString().slice(0,10);downloadTextFile(`monster-battle-save-${date}.json`,JSON.stringify(save,null,2));}
 function openSaveImport(){document.getElementById('saveImportInput')?.click();}
-function replaceSaveExplicitly(replacement,report){
+function replaceSaveExplicitly(replacement,report,kind){
   if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null)return false;
   const commit=()=>{
     const snapshot=captureSaveTransaction();
     save=replacement;saveRecoveryReport=report;
     let saved=false;
-    try{saved=saveGame({requireBackup:true});}
+    try{saved=saveGame({requireBackup:true,replacementKind:kind});}
     catch(error){lastSaveError=error;}
     // Storage can have committed before a profile/UI notification throws.
     if(!saved){
@@ -1067,7 +1114,7 @@ async function importSaveData(input){
     if(identity!==saveTransactionIdentity())throw new Error('読み込み中にアカウントが変わったため中止しました。');
     if(!confirm(`セーブデータを読み込みますか？\n個体 ${imported.instances.length}体／コイン ${imported.coins}\n現在のデータはバックアップされます。`))return;
     if(identity!==saveTransactionIdentity())throw new Error('アカウントが変わったため中止しました。');
-    if(!await replaceSaveExplicitly(imported,report.concat('ファイルからセーブデータを読込み')))return;
+    if(!await replaceSaveExplicitly(imported,report.concat('ファイルからセーブデータを読込み'),'import'))return;
     persisted=true;location.reload();
   }catch(error){saveTransactionNotice(persisted?'読込結果は保存済みです。画面を再読み込みしてください。':`セーブデータを読み込めませんでした。\n${error.message}`);}finally{input.value='';}
 }
@@ -1076,14 +1123,39 @@ async function copySaveText(kind='current'){
   if(!raw){alert('コピーできるデータがありません。');return;}
   try{await navigator.clipboard.writeText(raw);alert('セーブデータをクリップボードへコピーしました。');}catch(_error){prompt('下の内容を長押ししてコピーしてください。',raw);}
 }
+function comparableSave(raw){
+  const data=JSON.parse(raw);
+  if(data?.saveMeta){
+    delete data.saveMeta.lastSavedAt;
+    delete data.saveMeta.integrityHash;
+  }
+  return JSON.stringify(data,(_key,value)=>isSaveObject(value)
+    ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value);
+}
+async function undoSaveReplacement(){
+  try{
+    const {raw,record}=readReplacementRecovery();
+    if(record?.status!=='completed'||!record.before||soulContractReplacementBlocked)return false;
+    const report=[],restored=parseAndPrepareSave(record.before,report);
+    const summary=data=>`個体 ${data.instances.length}体／コイン ${data.coins}`;
+    if(!confirm(`${recoveryActionName(record.kind)}前の状態に戻しますか？\n戻す前：${summary(save)}\n戻した後：${summary(restored)}`))return false;
+    if(readReplacementRecovery().raw!==raw)throw new Error('記録が更新されました。もう一度確認してください。');
+    if(!await replaceSaveExplicitly(restored,report,'undo'))return false;
+    location.reload();return true;
+  }catch(error){saveTransactionNotice(error.message);return false;}
+}
 function restoreLastKnownGood(){
   const identity=saveTransactionIdentity(),backup=safeStorageGet(SAVE_BACKUP_KEY);if(!backup){alert('復旧できるバックアップがありません。');return;}
   try{
+    const current=safeStorageGet(SAVE_KEY);
+    if(current&&current!==rejectedPrimaryRaw&&comparableSave(current)===comparableSave(backup)){
+      saveTransactionNotice('バックアップは現在のデータと同じです。読込を取り消すときは「読込前の状態に戻す」を使ってください。');return false;
+    }
     const report=[];const restored=parseAndPrepareSave(backup,report);
     if(!confirm('直前の正常なバックアップへ戻しますか？'))return;
     if(identity!==saveTransactionIdentity())throw new Error('アカウントが変わったため中止しました。');
     const finish=saved=>{if(saved){try{location.reload();}catch(_error){saveTransactionNotice('復旧結果は保存済みです。画面を再読み込みしてください。');}}return saved;};
-    const result=replaceSaveExplicitly(restored,report.concat('lastKnownGoodから手動復旧'));
+    const result=replaceSaveExplicitly(restored,report.concat('lastKnownGoodから手動復旧'),'restore');
     return result?.then?result.then(finish):finish(result);
   }catch(error){saveTransactionNotice(`バックアップを復旧できませんでした。\n${error.message}`);return false;}
 }
@@ -1230,7 +1302,7 @@ function resetSave() {
   if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||typeof MonsterProfiles!=='undefined'&&MonsterProfiles.available?.()===false)return;
   if (confirm('セーブデータを削除しますか？\n序章の最初から再スタートします。')) {
     const finish=saved=>{if(saved)location.reload();return saved;};
-    const result=replaceSaveExplicitly(initSave(),[]);
+    const result=replaceSaveExplicitly(initSave(),[],'reset');
     return result?.then?result.then(finish):finish(result);
   }
 }
