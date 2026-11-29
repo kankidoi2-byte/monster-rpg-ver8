@@ -42,6 +42,8 @@
 .tutorial-name-form[hidden]{display:none}.tutorial-name-form label{grid-column:1/-1;color:#37647a;font-size:12px;font-weight:900}.tutorial-name-form input{min-width:0;min-height:42px;margin:0;padding:9px 11px;border:1px solid #9fc5d5;border-radius:10px;background:#fff;color:#17364a;font-size:16px}.tutorial-name-form button{min-height:42px;margin:0;padding:9px 12px}
 .tutorial-actions{display:grid;grid-template-columns:auto auto auto minmax(92px,1fr);gap:7px}.tutorial-actions button{min-height:42px;margin:0;padding:9px 12px}.tutorial-back{border:1px solid #c9dfe8;background:#fff;color:#37647a}.tutorial-back:disabled{opacity:.45;cursor:default}.tutorial-back:disabled:hover{transform:none}.tutorial-dialogue-skip{border:1px solid #bfdbe6;background:#edf9fd;color:#28728f}.tutorial-dialogue-skip[hidden]{display:none}.tutorial-skip{background:transparent;color:#8b5f51}.tutorial-next{background:linear-gradient(135deg,#2eb7d8,#1677ad)}
 .tutorial-actions.is-target-action{grid-template-columns:1fr 1fr}.tutorial-next[hidden]{display:none}
+/* Keep the six-type chart clear of the guide after the legend wraps on phones. */
+#typeChart:has(#typeBasicChart.tutorial-target-active)>:is(h1,.small){margin-block:0}
 .tutorial-target-active{outline:4px solid #ffe175!important;outline-offset:5px!important}
 
 .tutorial-stella-card-screen{background:radial-gradient(circle at 50% 8%,rgba(159,111,255,.18),transparent 34%)}

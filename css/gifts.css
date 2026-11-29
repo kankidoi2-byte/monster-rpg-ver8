@@ -18,6 +18,8 @@ body:has(#giftBox#giftBox#giftBox.active){overflow:hidden;padding-bottom:0}
 #giftBox#giftBox#giftBox .gift-filters [aria-pressed="true"]{background:#252b3b!important;color:#fff!important;border-color:#252b3b}
 #giftBox#giftBox#giftBox .gift-filters span{opacity:.7;margin-left:4px}
 #giftBox#giftBox#giftBox .gift-hint{flex:none;margin:0 0 8px;font-size:11px;color:#795e30}
+#personalGiftWarning{display:flex;align-items:center;gap:8px}
+#giftBox #personalGiftRetry{width:auto;flex:none;min-height:44px;padding:4px 8px;font-size:12px}
 #giftBox#giftBox#giftBox .gift-hint[hidden]{display:none}
 #giftBox#giftBox#giftBox .gift-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:10px}
 #giftBox#giftBox#giftBox .gift-row{display:flex;align-items:center;gap:7px;padding:13px 0;border-bottom:1px solid #e6e2dc;min-width:0}
