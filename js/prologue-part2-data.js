@@ -870,6 +870,7 @@
         },
         {
           "id": "pb_09_pre_03",
+          "face": "panic",
           "kind": "dialogue",
           "speaker": "エルナ",
           "text": "こっちです！ 歩ける人は、前の人を押さずについてきて！",
@@ -890,6 +891,7 @@
         },
         {
           "id": "pb_09_pre_05",
+          "face": "surprise",
           "kind": "dialogue",
           "speaker": "エルナ",
           "text": "あ、皆さん！ あの荷車の陰に、まだ人が！",
@@ -1009,6 +1011,7 @@
         },
         {
           "id": "pb_09_post_02",
+          "face": "panic",
           "kind": "dialogue",
           "speaker": "エルナ",
           "text": "モンスターが退いた…。けど、まだ残ってます！",
@@ -1093,6 +1096,7 @@
         },
         {
           "id": "pb_09_post_10",
+          "face": "wry",
           "kind": "dialogue",
           "speaker": "エルナ",
           "text": "実は、襲われたのは人だけじゃなくて、モンスターもなんです。",
@@ -1198,6 +1202,7 @@
         },
         {
           "id": "pb_10_pre_08",
+          "face": "wry",
           "kind": "dialogue",
           "speaker": "エルナ",
           "text": "襲いに来たんじゃなくて……逃げてきたんでしょうか。",
@@ -1336,6 +1341,7 @@
         },
         {
           "id": "pb_10_post_10",
+          "face": "normal",
           "kind": "dialogue",
           "speaker": "エルナ",
           "text": "私はここで手伝います。帰ったら、何があったか教えてください。",
@@ -2843,6 +2849,7 @@
         },
         {
           "id": "pb_16_pre_05",
+          "face": "smile",
           "kind": "dialogue",
           "speaker": "エルナ",
           "text": "あっ、お帰りなさい！ 怪我はありませんか？",

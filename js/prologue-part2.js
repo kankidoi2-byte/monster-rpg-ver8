@@ -355,17 +355,23 @@ function prologuePart2Cast(episode,step,index,portraits){
   return names.filter(name=>name===step.speaker||name===partner);
 }
 function prologuePart2Presentation(episode,step,index){
-  if(prologuePart2Ui?.tutorialReplay)return {
-    background:step.background,
-    portraits:step.portrait?`<img class="map-story-speaker story-scene-portrait is-speaking" style="left:50%" src="${prologuePart2Escape(dialoguePortraitUrl(step.portrait))}" alt="${prologuePart2Escape(step.speaker)}">`:''
-  };
-  const portraits=prologuePart2Data().portraits;
+  const replay=prologuePart2Ui?.tutorialReplay;
+  const registry=prologuePart2Data().portraits;
   const background=step.background||episode.background||'images/maps/world_between.webp';
-  const shown=prologuePart2Cast(episode,step,index,portraits);
-  return {background,portraits:shown.map((name,i)=>{
-    const x=shown.length===1?50:shown.length===2?(i===0?27:73):[20,50,80][i];
-    return `<img class="map-story-speaker story-scene-portrait${name===step.speaker?' is-speaking':''}" style="left:${x}%" src="${prologuePart2Escape(dialoguePortraitUrl(portraits[name]))}" alt="${prologuePart2Escape(name)}">`;
-  }).join('')};
+  const scene=storyFaceScene(episode.steps,index,p=>p.background||episode.background);
+  let cast;
+  if(replay){
+    // Preserve the original single-portrait reader in scenes without face artwork.
+    cast=[...scene.cast].some(([src,name])=>storyFaceSet(name,src))
+      ? [...scene.cast] : (step.portrait?[[step.portrait,step.speaker]]:[]);
+  }else{
+    cast=prologuePart2Cast(episode,step,index,registry).map(name=>[registry[name],name]);
+  }
+  const portraits=cast.map(([src,name],i)=>{
+    const x=cast.length===1?50:cast.length===2?(i===0?27:73):[20,50,80][i];
+    return `<img class="map-story-speaker story-scene-portrait${name===step.speaker?' is-speaking':''}" style="left:${x}%" data-portrait="${prologuePart2Escape(dialoguePortraitUrl(src))}" alt="${prologuePart2Escape(name)}">`;
+  }).join('');
+  return {background:replay?step.background:background,portraits,faces:scene.faces};
 }
 function prologuePart2BattlePreparationText(battle){
   if(!battle)return '';
@@ -387,7 +393,8 @@ function renderProloguePart2(){
   if(!step)return;
   if(!prologuePart2Conditional(step))return prologuePart2AdvanceEvent(step.id);
   if(step.kind==='battle'&&ui.replay)return prologuePart2AdvanceEvent(step.id);
-  const {background,portraits}=prologuePart2Presentation(episode,step,index);
+  const previous=new Map([...root.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')].map(img=>[img.alt,img]));
+  const {background,portraits,faces}=prologuePart2Presentation(episode,step,index);
   const textKind=['dialogue','narration','system'].includes(step.kind);
   const production=step.kind==='production';
   const effect=step.effect||(['pb_15_post_05','pb_18_post_01'].includes(step.id)?'closeRift':'');
@@ -421,6 +428,9 @@ function renderProloguePart2(){
     </section>
     <section id="prologuePart2Log" class="story-scene-log" role="dialog" aria-modal="true" aria-label="会話ログ" hidden><header><strong>会話ログ</strong><button type="button" onclick="prologuePart2Log()">閉じる</button></header><div class="map-story-log-lines">${log}</div></section>
   </div>`;
+  for(const img of root.querySelectorAll('[data-portrait]')){
+    showStoryFace(img,img.dataset.portrait,faces.get(img.alt),previous.get(img.alt));
+  }
   const element=document.getElementById('prologuePart2Text');
   if(!conversation){element.textContent=text;return;}
   const animateDone=()=>{

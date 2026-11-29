@@ -15,7 +15,8 @@ export async function readDialoguePortraits(page) {
         renderProloguePart2();
         const scene = document.querySelector('#prologuePart2.active [data-card]');
         if (scene?.dataset.card !== step.id) throw new Error('Wrong scene for ' + step.id);
-        const images = [...scene.querySelectorAll('.map-story-character-stage img')];
+        const images = [...scene.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')];
+        await Promise.all(images.map(image => image.storyFaceReady));
         await Promise.all(images.map(image => image.decode()));
         const stage = scene.querySelector('.map-story-character-stage').getBoundingClientRect();
         const drawn = images.map(image => {
@@ -25,7 +26,16 @@ export async function readDialoguePortraits(page) {
               Math.min(rect.bottom, stage.bottom, innerHeight) <= Math.max(rect.top, stage.top, 0)) {
             throw new Error('Invisible portrait on ' + step.id + ': ' + image.alt);
           }
-          if (image.currentSrc !== new URL(dialoguePortraitUrl(portraits[image.alt]), document.baseURI).href) {
+          let expected = dialoguePortraitUrl(portraits[image.alt]);
+          if (image.alt === 'エルナ') {
+            let face = 'normal';
+            for (let i=index; i>=0 && episode.steps[i].background===step.background; i--) {
+              const line=episode.steps[i];
+              if (line.speaker===image.alt && line.face) {face=line.face;break;}
+            }
+            expected = 'images/story/faces/elna/erna_'+face+'.webp';
+          }
+          if (image.currentSrc !== new URL(expected, document.baseURI).href) {
             throw new Error('Incorrect image for ' + image.alt + ' on ' + step.id);
           }
           return image.alt;
