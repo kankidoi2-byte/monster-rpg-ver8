@@ -200,13 +200,22 @@ function renderGiftBox(entries){
   try{
     entries=entries||pendingGifts();const history=giftTab==='history',all=history?giftHistoryEntries():entries;
     document.getElementById('giftSourceWarning').hidden=!lifeGiftReadFailed;
+    const lookup=globalThis.PersonalGifts?.status?.();
+    const warning=!history&&['all','developer'].includes(giftFilter)&&lookup?.error;
+    document.getElementById('personalGiftWarning').hidden=!warning;
+    if(warning){
+      document.getElementById('personalGiftMessage').textContent=warning==='network'
+        ?'通信できないため、開発者からのプレゼントを確認できませんでした。通信できる場所で「もう一度確認」を押してください。'
+        :'開発者からのプレゼントを確認できませんでした。時間をおいて「もう一度確認」を押してください。続く場合は意見箱でお知らせください。';
+      document.getElementById('personalGiftRetry').disabled=lookup.busy;
+    }
     const filtered=all.filter(g=>giftFilter==='all'||g.source===giftFilter);
     document.getElementById('giftPendingTab').innerHTML='受け取れる <b'+(entries.length?'':' hidden')+'>'+entries.length+'</b>';
     for(const [id,active] of [['giftPendingTab',!history],['giftHistoryTab',history]])document.getElementById(id).setAttribute('aria-selected',String(active));
     document.getElementById('giftFilters').innerHTML=[['all','すべて'],['developer','開発者'],['lifequest','Life Quest'],...(all.some(g=>g.source==='update')||giftFilter==='update'?[['update','アップデート']]:[])].map(([id,label])=>`<button type="button" data-gift-filter="${id}" aria-pressed="${id===giftFilter}">${label} <span>${all.filter(g=>id==='all'||g.source===id).length}</span></button>`).join('');
-    document.getElementById('giftList').innerHTML=filtered.length?filtered.map(g=>giftRow(g,history)).join(''):'<p class="gift-empty">'+(history?'受け取り履歴はありません。':'受け取れるプレゼントはありません。')+'</p>';
+    document.getElementById('giftList').innerHTML=filtered.length?filtered.map(g=>giftRow(g,history)).join(''):warning?'':'<p class="gift-empty">'+(history?'受け取り履歴はありません。':'受け取れるプレゼントはありません。')+'</p>';
     document.getElementById('giftClaimHint').hidden=giftReceivingUnlocked();
-    document.getElementById('giftCount').textContent=filtered.length+'件';
+    document.getElementById('giftCount').textContent=(warning?'確認済み ':'')+filtered.length+'件';
     const button=document.getElementById('giftClaimAll');button.hidden=history;button.disabled=giftClaimBusy||!giftReceivingUnlocked()||!filtered.length;
   }catch(error){document.getElementById('giftList').textContent='プレゼントを読み込めません。開き直してください。';document.getElementById('giftClaimAll').disabled=true;}
 }
