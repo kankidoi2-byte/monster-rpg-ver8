@@ -26,7 +26,7 @@ assert.match(main,/id:'request_reward_claim'[^\n]+target:'#tutorialRequestClaimB
 assert.match(main,/id:'request_reward_received'[^\n]+persistAs:'stella_intro'[^\n]+nextStepId:'stella_intro'/);
 assert.ok(main.includes("title:'救援を報告しよう',text:'エルナを助けたことを報告しに行こう！ ここを押すと、報告と報酬の受け取りへ進めるぞ！'"));
 assert.ok(main.includes('このボタンを押して、報告と報酬の確認へ進もう！'));
-assert.ok(main.includes('報酬はコイン250枚とアイテム4種類だ'));
+assert.ok(main.includes('内容を確かめたら、このボタンで受け取ろう！'));
 assert.ok(!main.includes('カナタ'),'Kanata must not appear in the prologue');
 
 for(const token of [

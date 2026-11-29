@@ -118,7 +118,7 @@ for(const slot of [1,2])for(const fault of ['stage','backup','primary','completi
  if(fault==='completion')r.run(`localStorage.setItem=(k,v)=>{if(k===rk&&stages++>0)throw Error('marker quota');return set(k,v)}`);
  r.run('restoreLastKnownGood()');
  if(fault!=='completion')assert.equal(r.run('localStorage.getItem(key)'),r.run('disk'));
- if(['stage','malformed','pending'].includes(fault))assert.equal(r.run('localStorage.getItem(rk)'),r.run('previousRecord'));
+ if(['stage','backup','malformed','pending'].includes(fault))assert.equal(r.run('localStorage.getItem(rk)'),r.run('previousRecord'));
  else{
   assert.equal(r.run('JSON.parse(localStorage.getItem(rk)).before'),r.run('disk'));assert.equal(r.run('JSON.parse(localStorage.getItem(rk)).backupBefore'),r.run('backup'));
   assert.equal(r.run('JSON.parse(JSON.parse(localStorage.getItem(rk)).after).coins'),7);

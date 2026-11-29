@@ -143,7 +143,9 @@ for(const malformed of [false,true]){
 }
 // Browser replacement operations without Web Locks use replacement-specific guidance.
 for(const operation of ['reset','import','restore']){
-  const h=harness();h.seed();h.context.confirm=()=>true;h.context.navigator={};const before=new Map(h.storage);
+  const h=harness();h.seed();h.context.confirm=()=>true;h.context.navigator={};
+  if(operation==='restore')h.run('save.coins+=1;if(!saveGame())throw Error("fixture save failed")');
+  const before=new Map(h.storage);
   if(operation==='reset')await h.run('resetSave()');
   else if(operation==='import')await importRaw(h,h.snapshot());
   else await h.run('restoreLastKnownGood()');
