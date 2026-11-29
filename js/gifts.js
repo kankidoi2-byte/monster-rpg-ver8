@@ -189,7 +189,7 @@ function giftRow(g,history=false){
   return `<article class="gift-row${tier}"><button type="button" class="gift-row-details" data-gift-detail="${giftEscape(g.key)}" aria-label="${title}の詳細"><span class="gift-row-copy"><small>${giftEscape(giftSender(g))} ・ ${giftDateLabel(g.createdAt)}</small><small class="${soon?'gift-soon':''}">${history?'受け取り日 '+giftDateLabel(g.receivedAt):g.until?'期限 '+giftEscape(g.until):'期限なし'}</small><strong>${title}</strong><span class="gift-thumbs">${g.rewards.slice(0,5).map(r=>`<span title="${giftEscape(giftRewardName(r))}">${giftRewardArt(r)}<small>${giftRewardQuantity(r)}</small></span>`).join('')}${g.rewards.length>5?'<small>+'+(g.rewards.length-5)+'</small>':''}</span></span></button>${history?'':`<button type="button" class="gift-claim" data-gift-claim="${giftEscape(g.key)}" ${giftClaimBusy||!giftReceivingUnlocked()?'disabled':''}>受け取る</button>`}</article>`;
 }
 function refreshGiftUi(){
-  const badge=document.getElementById('giftUnreadCount');if(!badge)return;
+  const badge=globalThis.document?.getElementById('giftUnreadCount');if(!badge)return;
   try{
     const entries=pendingGifts();badge.hidden=!entries.length;badge.textContent=entries.length>99?'99+':String(entries.length);
     badge.parentElement.parentElement.setAttribute('aria-label','プレゼントBOX 未受け取り'+entries.length+'件');
@@ -200,13 +200,22 @@ function renderGiftBox(entries){
   try{
     entries=entries||pendingGifts();const history=giftTab==='history',all=history?giftHistoryEntries():entries;
     document.getElementById('giftSourceWarning').hidden=!lifeGiftReadFailed;
+    const lookup=globalThis.PersonalGifts?.status?.();
+    const warning=!history&&['all','developer'].includes(giftFilter)&&lookup?.error;
+    document.getElementById('personalGiftWarning').hidden=!warning;
+    if(warning){
+      document.getElementById('personalGiftMessage').textContent=warning==='network'
+        ?'通信できないため、開発者からのプレゼントを確認できませんでした。通信できる場所で「もう一度確認」を押してください。'
+        :'開発者からのプレゼントを確認できませんでした。時間をおいて「もう一度確認」を押してください。続く場合は意見箱でお知らせください。';
+      document.getElementById('personalGiftRetry').disabled=lookup.busy;
+    }
     const filtered=all.filter(g=>giftFilter==='all'||g.source===giftFilter);
     document.getElementById('giftPendingTab').innerHTML='受け取れる <b'+(entries.length?'':' hidden')+'>'+entries.length+'</b>';
     for(const [id,active] of [['giftPendingTab',!history],['giftHistoryTab',history]])document.getElementById(id).setAttribute('aria-selected',String(active));
     document.getElementById('giftFilters').innerHTML=[['all','すべて'],['developer','開発者'],['lifequest','Life Quest'],...(all.some(g=>g.source==='update')||giftFilter==='update'?[['update','アップデート']]:[])].map(([id,label])=>`<button type="button" data-gift-filter="${id}" aria-pressed="${id===giftFilter}">${label} <span>${all.filter(g=>id==='all'||g.source===id).length}</span></button>`).join('');
-    document.getElementById('giftList').innerHTML=filtered.length?filtered.map(g=>giftRow(g,history)).join(''):'<p class="gift-empty">'+(history?'受け取り履歴はありません。':'受け取れるプレゼントはありません。')+'</p>';
+    document.getElementById('giftList').innerHTML=filtered.length?filtered.map(g=>giftRow(g,history)).join(''):warning?'':'<p class="gift-empty">'+(history?'受け取り履歴はありません。':'受け取れるプレゼントはありません。')+'</p>';
     document.getElementById('giftClaimHint').hidden=giftReceivingUnlocked();
-    document.getElementById('giftCount').textContent=filtered.length+'件';
+    document.getElementById('giftCount').textContent=(warning?'確認済み ':'')+filtered.length+'件';
     const button=document.getElementById('giftClaimAll');button.hidden=history;button.disabled=giftClaimBusy||!giftReceivingUnlocked()||!filtered.length;
   }catch(error){document.getElementById('giftList').textContent='プレゼントを読み込めません。開き直してください。';document.getElementById('giftClaimAll').disabled=true;}
 }

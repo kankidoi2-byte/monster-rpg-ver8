@@ -6,6 +6,9 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261129-neutral-chart',date:'2026-11-29',category:'update',title:'属性相性表に等倍の説明を追加しました',body:'表に載っていない組み合わせの倍率と、無属性で攻撃・防御したときの相性を確認できます。'},
+  {id:'20261129-personal-gift-retry',date:'2026-11-29',category:'fix',title:'開発者からのプレゼントを再確認できるようにしました',body:'通信や受付の問題で確認できなかったときは、プレゼントBOXの「もう一度確認」で再試行できます。'},
+  {id:'20261129-play-record-settings',date:'2026-11-29',category:'update',title:'設定でプレイ記録の送信を選べるようになりました',body:'プロフィールごとに送信を切り替えられます。自動送信にはプロフィール名を含めず、送信を止めると未送信の記録を消去します。'},
   {id:'20261129-rescue-reward-guide',date:'2026-11-29',category:'fix',title:'救援報告の報酬を受け取り前に確認しやすくしました',body:'操作案内の位置を調整し、小さな画面でも素材の名前と数を確認しながら受け取れるようにしました。'},
   {id:'20261129-gacha-rates-touch',date:'2026-11-29',category:'fix',title:'ガチャの切替直後も提供割合を開けるようにしました',body:'バナーを横にスワイプした直後でも、「提供割合」を1回タップすると切替先の割合表が開きます。'},
   {id:'20261129-save-replacement-undo',date:'2026-11-29',category:'fix',title:'セーブを読み込む前の状態に戻せるようにしました',body:'セーブ管理から読込や削除を取り消せます。読込・復旧の記録を直近2件まで保管し、読み込み直後のバックアップも保護します。'},

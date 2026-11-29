@@ -10,7 +10,7 @@ vm.runInContext(fs.readFileSync(new URL('../js/analytics.js',import.meta.url),'u
 ctx.MonsterAnalytics.start();await new Promise(r=>setImmediate(r));
 assert.equal(requests.length,1,'startup reports even with legacy consent=false');
 assert.equal(JSON.parse(requests[0].options.body).events[0].type,'session_start');
-assert.equal(typeof ctx.MonsterAnalytics.consentChanged,'undefined','no reporting off API');
+assert(!Object.hasOwn(JSON.parse(requests[0].options.body),'name'));
 now=10000;ctx.show('home');ctx.showBattleOutcome({kind:'victory'});await new Promise(r=>setImmediate(r));
 const batch=JSON.parse(requests.at(-1).options.body);
 const battle=batch.events.find(e=>e.type==='battle_result');
@@ -22,8 +22,15 @@ now=20000;ctx.fetch=async()=>{throw Error('offline');};ctx.show('party');tick();
 const pending=JSON.parse(store.get(`mb_analytics_queue_${p.id}`));assert(pending.some(e=>e.type==='screen'&&e.data.screen==='party'),'offline queue retains activity');
 ctx.fetch=async(url,options)=>{requests.push({url,options});return {ok:true};};now+=30000;tick();await new Promise(r=>setImmediate(r));
 assert.equal(JSON.parse(store.get(`mb_analytics_queue_${p.id}`)).length,0,'successful retry drains queue');
+const countBeforeOff=requests.length;
+ctx.show('party');ctx.MonsterAnalytics.setEnabled(false);
+ctx.showBattleOutcome({kind:'victory'});ctx.show('home');now+=30000;tick();callbacks.pagehide();
+await new Promise(r=>setImmediate(r));
+assert.equal(requests.length,countBeforeOff);assert(!store.has(`mb_analytics_queue_${p.id}`));
+ctx.MonsterAnalytics.setEnabled(true);await new Promise(r=>setImmediate(r));
+assert.deepEqual(JSON.parse(requests.at(-1).options.body).events.map(e=>e.type),['session_start']);
 const count=requests.length;ctx.MonsterProfiles.current=()=>null;tick();assert.equal(requests.length,count,'no upload without valid profile');
-console.log('Automatic analytics: startup, legacy OFF, payload bounds, no off API, offline queue and retry PASS');
+console.log('Automatic analytics: startup, legacy OFF, payload bounds, unnamed payload, offline queue and retry PASS');
 
 // Deterministic time, network and shared-storage regressions. No external requests.
 const source=fs.readFileSync(new URL('../js/analytics.js',import.meta.url),'utf8');
