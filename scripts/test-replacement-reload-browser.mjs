@@ -95,6 +95,7 @@ try{
     });
     const played=await state();assert.notEqual(played[0],seed.b.coins);
     await reloadAction(()=>press('undoSaveReplacement'));assert.deepEqual(await state(),fields(seed.a));
+    assert.match(await page.locator('#undoSaveReplacement').textContent(),/読込後の状態に戻す/);
     await reloadAction(()=>press('undoSaveReplacement'));assert.deepEqual(await state(),played);
     const record=JSON.parse((await rows())[2]);assert.equal(record.history.length,1);assert.equal(record.history[0].history,undefined);
     await page.evaluate(()=>{save.coins=1444;if(!saveGame())throw Error('first save');save.coins=1555;if(!saveGame())throw Error('second save');});

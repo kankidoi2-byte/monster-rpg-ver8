@@ -980,7 +980,13 @@ function replacementRecoveryStatusText(){
 function recoveryActionName(kind){
   return ({import:'読込',reset:'削除',restore:'復旧',undo:'取り消し'})[kind]||'置換';
 }
+function recoveryUndoLabel(record){
+  const priorKind=record.history?.[0]?.kind;
+  if(record.kind==='undo'&&priorKind&&priorKind!=='undo')return recoveryActionName(priorKind)+'後の状態に戻す';
+  return recoveryActionName(record.kind)+'前の状態に戻す';
+}
 function refreshReplacementRecoveryStatus(){
+  if(typeof document==='undefined')return;
   const undo=document.getElementById('undoSaveReplacement');
   const older=document.getElementById('exportPreviousReplacement');
   if(undo&&older){
@@ -991,7 +997,7 @@ function refreshReplacementRecoveryStatus(){
       if(!soulContractReplacementBlocked&&record?.status==='completed'&&record.before){
         const action=recoveryActionName(record.kind);
         const date=new Date(record.createdAt).toLocaleString('ja-JP',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
-        undo.textContent=`${action}前の状態に戻す（${date}の${action}）`;
+        undo.textContent=`${recoveryUndoLabel(record)}（${date}の${action}）`;
         undo.hidden=false;
       }
     }catch(_error){/* The status and raw export remain available. */}
@@ -1138,7 +1144,7 @@ async function undoSaveReplacement(){
     if(record?.status!=='completed'||!record.before||soulContractReplacementBlocked)return false;
     const report=[],restored=parseAndPrepareSave(record.before,report);
     const summary=data=>`個体 ${data.instances.length}体／コイン ${data.coins}`;
-    if(!confirm(`${recoveryActionName(record.kind)}前の状態に戻しますか？\n戻す前：${summary(save)}\n戻した後：${summary(restored)}`))return false;
+    if(!confirm(`${recoveryUndoLabel(record)}操作を行いますか？\n戻す前：${summary(save)}\n戻した後：${summary(restored)}`))return false;
     if(readReplacementRecovery().raw!==raw)throw new Error('記録が更新されました。もう一度確認してください。');
     if(!await replaceSaveExplicitly(restored,report,'undo'))return false;
     location.reload();return true;
