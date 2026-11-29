@@ -91,6 +91,20 @@ try{
     assert.equal(await page.locator('#pInfo .type-chip--ice').textContent(),'氷');
     assert.match(await page.locator('#pBattleStatus .status-chip--freeze').textContent(),/^凍結 1$/);
     assert.match(await page.evaluate(()=>statusHtml(null,0,0,0,0,false,false,1)),/凍結 1/);
+    if(width===360||width===412){
+      await page.setViewportSize({width,height:width===360?640:780});
+      await page.evaluate(()=>{
+        clearTutorialUi();showTypeChart();
+        startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:'stella_type_basic',persist:true});
+        tutorialPresentation.writer?.finish();
+      });
+      await page.waitForFunction(()=>{
+        const el=document.querySelector('#typeBasicChart.tutorial-target-active');
+        if(!el)return false;
+        const r=el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      },null,{timeout:4500});
+    }
     assert.deepEqual(errors,[]);
     await ctx.close();
     console.log(`Ice UI ${width}px: six matchup rows, portrait fit, Ice Golem dex/status/battle, skill filters/card/effect and freeze badge passed.`);
