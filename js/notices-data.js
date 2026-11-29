@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261130-elna-story-faces',date:'2026-11-30',category:'update',title:'序章の会話でエルナの表情が変わるようになりました',body:'草原での出会いや王都の救助で、エルナが台詞に合わせて驚いたり、笑ったりします。読み返しでも同じ表情を見られます。'},
   {id:'20261129-neutral-chart',date:'2026-11-29',category:'update',title:'属性相性表に等倍の説明を追加しました',body:'表に載っていない組み合わせの倍率と、無属性で攻撃・防御したときの相性を確認できます。'},
   {id:'20261129-personal-gift-retry',date:'2026-11-29',category:'fix',title:'開発者からのプレゼントを再確認できるようにしました',body:'通信や受付の問題で確認できなかったときは、プレゼントBOXの「もう一度確認」で再試行できます。'},
   {id:'20261129-play-record-settings',date:'2026-11-29',category:'update',title:'設定でプレイ記録の送信を選べるようになりました',body:'プロフィールごとに送信を切り替えられます。自動送信にはプロフィール名を含めず、送信を止めると未送信の記録を消去します。'},

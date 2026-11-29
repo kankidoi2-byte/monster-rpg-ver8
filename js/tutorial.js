@@ -99,7 +99,7 @@ function normalizeTutorialDialogue(step){
   let inherited={speaker:step.speaker||null,portrait:step.portrait||null,scene:step.scene||null};
   for(const entry of step.dialogue){
     if(!entry||typeof entry!=='object'||typeof entry.text!=='string'||!entry.text.trim())return null;
-    if(Object.keys(entry).some(key=>!['text','speaker','portrait','scene','storyEffect','storyMotion'].includes(key)))return null;
+    if(Object.keys(entry).some(key=>!['text','speaker','portrait','scene','face','storyEffect','storyMotion'].includes(key)))return null;
     const page={text:entry.text};
     for(const key of ['speaker','portrait','scene']){
       if(entry[key]!==undefined&&entry[key]!==null&&typeof entry[key]!=='string')return null;
@@ -107,6 +107,7 @@ function normalizeTutorialDialogue(step){
     }
     if(entry.storyEffect!==undefined&&entry.storyEffect!==null&&typeof entry.storyEffect!=='string')return null;
     if(entry.storyMotion!==undefined&&!['appear','fly','bite'].includes(entry.storyMotion))return null;
+    if(typeof entry.face==='string')page.face=entry.face;
     page.storyEffect=entry.storyEffect||null;
     page.storyMotion=entry.storyMotion||null;
     inherited=page;
@@ -140,6 +141,7 @@ function normalizeTutorialStep(step,index){
     previousStepId:typeof step.previousStepId==='string'&&step.previousStepId?step.previousStepId:null,
     speaker:typeof step.speaker==='string'&&step.speaker?step.speaker:null,
     portrait:typeof step.portrait==='string'&&step.portrait?step.portrait:null,
+    face:typeof step.face==='string'?step.face:null,
     scene:typeof step.scene==='string'&&step.scene?step.scene:null,
     storyEffect:typeof step.storyEffect==='string'&&step.storyEffect?step.storyEffect:null,
     storyMotion:['appear','fly','bite'].includes(step.storyMotion)?step.storyMotion:null,
@@ -555,6 +557,7 @@ function tutorialDialogueView(step){
     tutorialDialogueState.step=step;tutorialDialogueState.page=0;
     tutorialDialogueState.renderToken+=1;
   }
+  tutorialFaceBookmark(step);
   const page=step?.dialogue?.[tutorialDialogueState.page];
   const view=page?{...step,...page}:step;
   const portrait=dialoguePortraitUrl(view?.portrait);
@@ -891,6 +894,7 @@ function startTutorialFlow(flowId,{stepId=null,persist=false,returnScreen=null,c
   if(tutorialUiState.index<0){clearTutorialUi();return false;}
   tutorialUiState.replay=false;tutorialUiState.returnScreen=returnScreen;
   tutorialUiState.previousFocus=document.activeElement;tutorialUiState.lastFocusedStep=null;
+  if(persist && stepId) tutorialFaceBookmark(steps[tutorialUiState.index],true);
   if(persist&&!checkpointSaved){
     const persistedStepId=persistedTutorialStepId(steps[tutorialUiState.index]);
     setTutorialStep(persistedStepId);
@@ -901,6 +905,23 @@ function startTutorialFlow(flowId,{stepId=null,persist=false,returnScreen=null,c
   renderTutorialStep();
   updateTutorialMenuSummary();
   return true;
+}
+// A presentation bookmark for multipage conversations. Only an already saved
+// checkpoint can use it. Never move the progression cursor or replay an action.
+function tutorialFaceBookmark(step, restore=false){
+  if(!tutorialUiState.persist || typeof saveTransactionIdentity!=='function' || !step?.dialogue?.some(page=>page.face) ||
+      currentTutorialState().stepId!==step.id)return;
+  const key='story-face-page:'+saveTransactionIdentity();
+  try{
+    if(restore){
+      const mark=JSON.parse(localStorage.getItem(key));
+      if(mark?.id===step.id && Number.isInteger(mark.page) && step.dialogue[mark.page]){
+        tutorialDialogueState.step=step;tutorialDialogueState.page=mark.page;
+      }
+    }else{
+      localStorage.setItem(key,JSON.stringify({id:step.id,page:tutorialDialogueState.page}));
+    }
+  }catch(_error){/* A blocked storage area leaves the normal checkpoint usable. */}
 }
 function tutorialPrevious(){
   if(tutorialElnaContractBusy||!tutorialUiState.active||Date.now()<tutorialDialogueState.lockedUntil)return;
@@ -2144,11 +2165,11 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'gnosis_name',screenId:'home',mode:'external_action',input:'player_name',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'void',title:'名前を教えて！',text:'君の名前は？ 呼びやすい名前にしてくれ！',progressLabel:'GNOSIS'},
   {id:'gnosis_contract_power',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'void',title:'契約の力',text:'よし、{{playerName}}だな！ この世界で君にやってもらいたいことがあるんだ。あ、大丈夫！ そのための力はボクが少し貸すから！',progressLabel:'CONTRACT'},
   {id:'gnosis_descent',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'world_descent',persistAs:'elna_encounter',nextStepId:'elna_encounter',chapterBreak:true,title:'世界へ降りよう',text:'準備はいいな？ いいって顔だ！ それじゃあ、世界へ降りよう！',progressLabel:'PROLOGUE',nextLabel:'第1話を終える'},
-  {id:'elna_encounter',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'スライムに囲まれた少女',text:'えいっ、やぁっ！ くっ……数が多い。いつの間にか囲まれちゃった……！',dialogue:[{"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "よし、着いたぞ。ここが君の冒険の舞台だ！ えっと、まずは……"}, {"text": "ん？ 何か音が聞こえるな。"}, {"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "text": "えいっ、やぁっ！ くっ……数が多い。いつの間にか囲まれちゃった……！"}],progressLabel:'ENCOUNTER'},
+  {id:'elna_encounter',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'スライムに囲まれた少女',text:'えいっ、やぁっ！ くっ……数が多い。いつの間にか囲まれちゃった……！',dialogue:[{"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "よし、着いたぞ。ここが君の冒険の舞台だ！ えっと、まずは……"}, {"text": "ん？ 何か音が聞こえるな。"}, {"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "face": "panic", "text": "えいっ、やぁっ！ くっ……数が多い。いつの間にか囲まれちゃった……！"}],progressLabel:'ENCOUNTER'},
   {id:'gnosis_rescue_alert',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'助けに入ろう！',text:'まずいぞ！ あの子、スライムに囲まれてる！ 助けに入った方がいいみたいだ！',progressLabel:'RESCUE'},
   {id:'gnosis_starter_contracts',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'契約体を貸すぞ！',text:'さっそくボクの力を使って！ 大丈夫、君になら出来る！',progressLabel:'CONTRACT'},
   {id:'starter_contracts_received',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'2体の契約体',text:'よし、呼び出せた！ 炎のフレイガルと、水のアクアロンだ！ この力で彼女を助けよう！',progressLabel:'CONTRACT'},
-  {id:'elna_guest_join',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'本人エルナが共闘',text:'誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！',dialogue:[{"text": "誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "君とボク、それにあの子の3人で行くぞ！ 呼び出した契約体の力で、彼女を助けよう！"}],progressLabel:'GUEST'},
+  {id:'elna_guest_join',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'本人エルナが共闘',text:'誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！',dialogue:[{"face": "surprise", "text": "誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "君とボク、それにあの子の3人で行くぞ！ 呼び出した契約体の力で、彼女を助けよう！"}],progressLabel:'GUEST'},
   {id:'rescue_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'世界地図を開こう',text:'下の「バトル」を押すと世界地図が開くぞ。まずはエルナがいる草原へ向かおう！',progressLabel:'WORLD MAP'},
   {id:'rescue_world_map_grassland',screenId:'battleChoices',target:'[data-wm-place="grassland"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'草原を選ぼう',text:'世界地図では行き先を選べる。中央の「草原」を押して、出発の準備をしよう！',progressLabel:'WORLD MAP'},
   {id:'rescue_world_map_depart',screenId:'battleChoices',target:'[data-wm-depart]',externalAdvance:true,transition:'start_elna_rescue',nextStepId:'battle_enemy',persistAs:'elna_guest_join',disableBack:true,title:'草原へ出発',text:`最初は${TUTORIAL_FIRST_HUNT_DIFFICULTY_LABEL}で進もう。「出発」を押したら、エルナの救援戦が始まるぞ！`,progressLabel:'WORLD MAP'},
@@ -2163,11 +2184,11 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'battle_choose_skill',screenId:'battle',target:'[data-tutorial-skill]',externalAdvance:true,persistAs:'elna_rescue_start',title:'技を使おう',text:'COSTは装備に必要な値だ。好きな技を1つ押して、実際に使ってみよう！ 詳しい効果は「技の効果・対象・装備コスト」から見られるぞ。',progressLabel:'BATTLE'},
   {id:'battle_free',screenId:'battle',target:'.battle-command-pad',persistAs:'elna_rescue_start',waitForEvent:'battle_outcome',title:'ここからは自由戦闘',text:'よし！ 交代や技を使って、残りのスライムを倒そう！',progressLabel:'BATTLE',nextLabel:'戦闘を続ける'},
   {id:'elna_rescue_retry',screenId:'battle',target:'#next',advanceOnTarget:true,nextStepId:'elna_rescue_start',persistAs:'elna_rescue_start',title:'エルナを助けに戻ろう',text:'進行は失われていません。「依頼を選び直す」を押して、救援戦をもう一度始めよう。',progressLabel:'RETRY'},
-  {id:'elna_rescue_complete',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',persistAs:'elna_rescue_complete',nextStepId:'elna_contract_intro',disableBack:true,title:'救援成功',text:'ふぅ……。ありがとう！ あなたたちが来てくれなかったら危なかった！\n\n\nあ、そうだ。私の名前はエルナ。大きな借りが出来ちゃったね。いつか恩返ししないと。困ったことがあったら、何でも言ってね。力になるから！',dialogue:[{"text": "ふぅ……。ありがとう！ あなたたちが来てくれなかったら危なかった！"}, {"text": "あ、そうだ。私の名前はエルナ。大きな借りが出来ちゃったね。いつか恩返ししないと。困ったことがあったら、何でも言ってね。力になるから！"}],progressLabel:'RESCUE',nextLabel:'エルナと話す'},
+  {id:'elna_rescue_complete',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',persistAs:'elna_rescue_complete',nextStepId:'elna_contract_intro',disableBack:true,title:'救援成功',text:'ふぅ……。ありがとう！ あなたたちが来てくれなかったら危なかった！\n\n\nあ、そうだ。私の名前はエルナ。大きな借りが出来ちゃったね。いつか恩返ししないと。困ったことがあったら、何でも言ってね。力になるから！',dialogue:[{"face": "wry", "text": "ふぅ……。ありがとう！ あなたたちが来てくれなかったら危なかった！"}, {"face": "smile", "text": "あ、そうだ。私の名前はエルナ。大きな借りが出来ちゃったね。いつか恩返ししないと。困ったことがあったら、何でも言ってね。力になるから！"}],progressLabel:'RESCUE',nextLabel:'エルナと話す'},
   {id:'elna_contract_intro',screenId:'battle',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',disableBack:true,title:'エルナの力を借りよう！',text:'え、だったら、契約！ {{playerName}}とエルナで契約をして！',progressLabel:'CONTRACT'},
-  {id:'elna_contract_consent',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'契約への疑問',text:'契約？',dialogue:[{"text": "契約？"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "そう！ボクの力で、契約をすれば、{{playerName}}がいつでもエルナの力を使えるようになるってわけ！"}],progressLabel:'CONTRACT'},
-  {id:'elna_contract_execute',screenId:'battle',input:'elna_contract',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'契約を結ぼう！',text:'ふぅん。不思議な力を持っているのね。そんなの聞いたことがないわ。でも、いいよ！その契約っていうの、してあげる！あなた達は悪い人達でも無さそうだし！',progressLabel:'CONTRACT',nextLabel:'契約する'},
-  {id:'elna_contract_departure',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'本人エルナとの別れ',text:'はい、これでいいのかな？そしたら、寂しいけど私とは、ここでお別れだね。あ、最後に名前を教えて。',dialogue:[{"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "text": "はい、これでいいのかな？そしたら、寂しいけど私とは、ここでお別れだね。あ、最後に名前を教えて。"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "ボクはグノーシス！こっちは相棒の{{playerName}}！"}, {"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "text": "そっか！じゃあ、またね！グノーシス！{{playerName}}！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "行っちゃったな…。でも人助けってなんだかいいな！"}, {"text": "あ、そうだ！さっき契約したエルナの力を確認してみて！"}],progressLabel:'CONTRACT'},
+  {id:'elna_contract_consent',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'契約への疑問',text:'契約？',dialogue:[{"face": "surprise", "text": "契約？"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "そう！ボクの力で、契約をすれば、{{playerName}}がいつでもエルナの力を使えるようになるってわけ！"}],progressLabel:'CONTRACT'},
+  {id:'elna_contract_execute',screenId:'battle',input:'elna_contract',face:'smile',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'契約を結ぼう！',text:'ふぅん。不思議な力を持っているのね。そんなの聞いたことがないわ。でも、いいよ！その契約っていうの、してあげる！あなた達は悪い人達でも無さそうだし！',progressLabel:'CONTRACT',nextLabel:'契約する'},
+  {id:'elna_contract_departure',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'本人エルナとの別れ',text:'はい、これでいいのかな？そしたら、寂しいけど私とは、ここでお別れだね。あ、最後に名前を教えて。',dialogue:[{"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "face": "wry", "text": "はい、これでいいのかな？そしたら、寂しいけど私とは、ここでお別れだね。あ、最後に名前を教えて。"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "ボクはグノーシス！こっちは相棒の{{playerName}}！"}, {"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "face": "smile", "text": "そっか！じゃあ、またね！グノーシス！{{playerName}}！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "行っちゃったな…。でも人助けってなんだかいいな！"}, {"text": "あ、そうだ！さっき契約したエルナの力を確認してみて！"}],progressLabel:'CONTRACT'},
   {id:'elna_contract_body',screenId:'battle',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',persistAs:'home_party',nextStepId:'home_party',chapterBreak:true,disableBack:true,title:'エルナの契約体',text:'これがエルナの契約体だ！ フレイガル、アクアロンと一緒に編成しておいたぞ！',progressLabel:'NEW ALLY',nextLabel:'第2話を終える'},
   {id:'home_party',screenId:'home',target:'#homePartyEditButton',advanceOnTarget:true,title:'編成を確認しよう',text:'ここを押すと、冒険へ連れていく仲間を編成できるぞ！',progressLabel:'HOME'},
   {id:'party_save',screenId:'partySet',target:'#partySetupSaveButton',externalAdvance:true,disableBack:true,title:'3体の編成を保存',text:'フレイガル、アクアロン、エルナを確認したら「決定」を押そう！ 先頭がリーダーだぞ！',progressLabel:'PARTY'},

@@ -53,7 +53,7 @@ function storyPrologueReplayEpisode(id){
       if(end<=0)return;
       if(Object.hasOwn(PROLOGUE_REPLAY_BACKGROUNDS,page.scene))background=PROLOGUE_REPLAY_BACKGROUNDS[page.scene];
       steps.push({id:step.dialogue?`${step.id}:${i+1}`:step.id,sourceId:step.id,
-        kind:page.speaker?'dialogue':'narration',speaker:page.speaker,portrait:page.portrait,text:page.text.slice(0,end),background});
+        kind:page.speaker?'dialogue':'narration',speaker:page.speaker,portrait:page.portrait,face:page.face,text:page.text.slice(0,end),background});
     });
   }
   if(!steps.length)return null;

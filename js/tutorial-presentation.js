@@ -112,12 +112,28 @@ function tutorialPresentationRender(step,view){
   if(state.scene!==view.scene){state.scene=view.scene;state.portraits.clear();backdrop.classList.remove('scene-enter');void backdrop.offsetWidth;backdrop.classList.add('scene-enter');}
   if(story&&view.portrait)state.portraits.set(view.portrait,speaker);
   while(state.portraits.size>2)state.portraits.delete(state.portraits.keys().next().value);
-  const cast=document.getElementById('tutorialCast');cast.replaceChildren();cast.hidden=!story;
+  const cast=document.getElementById('tutorialCast');
+  const previous=new Map([...cast.querySelectorAll('img:not([data-face-underlay])')].map(img=>[img.alt,img]));
+  let faces=new Map();
+  if(story && episode){
+    const steps=tutorialUiState.steps;
+    const start=steps.findIndex(s=>s.id===episode.startStepId);
+    const end=steps.findIndex(s=>s.id===episode.endStepId);
+    const pages=steps.slice(start,end+1).flatMap(s=>s.dialogue||[s]);
+    const index=pages.indexOf(step.dialogue?.[tutorialDialogueState.page]||step);
+    if(index>=0){
+      const scene=storyFaceScene(pages,index,p=>p.scene);
+      faces=scene.faces;
+      if(scene.hasFaceArtwork)state.portraits=scene.cast;
+    }
+  }
+  cast.replaceChildren();cast.hidden=!story;
   [...state.portraits].forEach(([src,name],i)=>{
-    const image=document.createElement('img');image.src=src;image.alt=name;image.className='story-scene-portrait'+(src===view.portrait?' is-speaking':'');
+    const image=document.createElement('img');image.alt=name;image.className='story-scene-portrait'+(src===view.portrait?' is-speaking':'');
     const kind=src.includes('gnosis')?'gnosis':src.includes('galdra')?'galdra':'human';image.dataset.character=kind;
     image.style.height=TUTORIAL_PORTRAIT_LAYOUT[kind].height;image.style.bottom=TUTORIAL_PORTRAIT_LAYOUT[kind].bottom;
     image.style.left=state.portraits.size===1?'50%':i===0?'26%':'74%';cast.append(image);
+    showStoryFace(image,src,faces.get(name),previous.get(name));
   });
   const guidePortrait=document.getElementById('tutorialGuidePortrait');guidePortrait.hidden=story;
   document.getElementById('tutorialCharacterLayer').hidden=true;
