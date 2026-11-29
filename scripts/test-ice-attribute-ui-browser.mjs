@@ -43,6 +43,27 @@ try{
             (!i||rows[i-1].getBoundingClientRect().bottom<=bounds.top);
         });
     }),`${width}px six-row chart fits portrait width`);
+    const note=page.locator('#typeNeutralNote');
+    assert.equal(await note.textContent(),'表にない組み合わせは等倍（×1.0）。無属性は、攻撃でも防御でも有利・不利がありません。');
+    if(width>=360){
+      const lines=await note.evaluate(el=>{
+        const range=document.createRange();range.selectNodeContents(el);
+        const rects=[...range.getClientRects()];
+        return rects.every(r=>r.left>=0&&r.right<=innerWidth&&r.bottom<=el.getBoundingClientRect().bottom+1)
+          ? new Set(rects.map(r=>r.top)).size : Infinity;
+      });
+      assert(lines>0&&lines<=2,`${width}px neutral legend: ${lines} lines`);
+    }
+    const mismatches=await page.evaluate(()=>{
+      const pairs=new Map([['dragon/dragon',1.2]]);
+      for(const row of document.querySelectorAll('#typeChartList .tw-item')){
+        const [attack,strong,weak]=[...row.querySelectorAll('.tw-type')].map(el=>el.classList[1]);
+        pairs.set(attack+'/'+strong,1.5);pairs.set(attack+'/'+weak,0.7);
+      }
+      const types=['fire','ice','grass','wind','thunder','water','light','dark','star','dragon','normal'];
+      return types.flatMap(a=>types.filter(b=>typeEff(a,[b])!==(pairs.get(a+'/'+b)??1)).map(b=>[a,b]));
+    });
+    assert.deepEqual(mismatches,[],'all 121 displayed or implicit matchups agree with combat');
     if(evidence)await page.screenshot({path:`${evidence}/chart-${width}.png`});
     await page.evaluate(()=>{show('dex');showDexDetail('icegolem');});
     assert.equal(await page.locator('#dexDetail .type-chip--ice').first().textContent(),'氷');
