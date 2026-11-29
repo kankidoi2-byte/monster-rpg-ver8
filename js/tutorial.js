@@ -552,23 +552,6 @@ function tutorialResolvedText(step){
   const playerName=typeof currentTutorialState==='function'?currentTutorialState().playerName:null;
   return String(step?.text||'').replaceAll('{{playerName}}',playerName||'契約者');
 }
-// A presentation bookmark for multipage conversations. Only an already saved
-// checkpoint can use it. Never move the progression cursor or replay an action.
-function tutorialFaceBookmark(step, restore=false){
-  if(!tutorialUiState.persist || !step?.dialogue?.some(page=>page.face) ||
-      currentTutorialState().stepId!==step.id)return;
-  const key='story-face-page:'+saveTransactionIdentity();
-  try{
-    if(restore){
-      const mark=JSON.parse(localStorage.getItem(key));
-      if(mark?.id===step.id && Number.isInteger(mark.page) && step.dialogue[mark.page]){
-        tutorialDialogueState.step=step;tutorialDialogueState.page=mark.page;
-      }
-    }else{
-      localStorage.setItem(key,JSON.stringify({id:step.id,page:tutorialDialogueState.page}));
-    }
-  }catch(_error){/* A blocked storage area leaves the normal checkpoint usable. */}
-}
 function tutorialDialogueView(step){
   if(tutorialDialogueState.step!==step){
     tutorialDialogueState.step=step;tutorialDialogueState.page=0;
@@ -922,6 +905,23 @@ function startTutorialFlow(flowId,{stepId=null,persist=false,returnScreen=null,c
   renderTutorialStep();
   updateTutorialMenuSummary();
   return true;
+}
+// A presentation bookmark for multipage conversations. Only an already saved
+// checkpoint can use it. Never move the progression cursor or replay an action.
+function tutorialFaceBookmark(step, restore=false){
+  if(!tutorialUiState.persist || typeof saveTransactionIdentity!=='function' || !step?.dialogue?.some(page=>page.face) ||
+      currentTutorialState().stepId!==step.id)return;
+  const key='story-face-page:'+saveTransactionIdentity();
+  try{
+    if(restore){
+      const mark=JSON.parse(localStorage.getItem(key));
+      if(mark?.id===step.id && Number.isInteger(mark.page) && step.dialogue[mark.page]){
+        tutorialDialogueState.step=step;tutorialDialogueState.page=mark.page;
+      }
+    }else{
+      localStorage.setItem(key,JSON.stringify({id:step.id,page:tutorialDialogueState.page}));
+    }
+  }catch(_error){/* A blocked storage area leaves the normal checkpoint usable. */}
 }
 function tutorialPrevious(){
   if(tutorialElnaContractBusy||!tutorialUiState.active||Date.now()<tutorialDialogueState.lockedUntil)return;
