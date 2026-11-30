@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261201-material-quest-cyber-corridor',date:'2026-12-01',category:'update',title:'素材クエスト「電脳回廊」を追加しました',body:'序章の終幕をクリアすると、世界地図から経験値データを集められる電脳回廊に出発できます。'},
   {id:'20261201-named-skill-wielders',date:'2026-12-01',category:'update',title:'一部の技カードに、名を持つ使い手のための効果を追加しました',body:'エリクシオン・ノヴァ、終焉竜波、終焉の一斉射撃のカードに、特定の名前の仲間が使ったときの効果を追加しました。技カードで確かめてみてください。'},
   {id:'20261201-world-map-close-center',date:'2026-12-01',category:'fix',title:'世界地図の閉じるボタンの「×」を中央にそろえました',body:'フィールド詳細や一覧を開いたとき、右上の丸いボタンの中央に「×」が表示されます。'},
   {id:'20261130-vera-fullbody',date:'2026-11-30',category:'update',title:'ヴェーラの3形態に立ち絵を追加しました',body:'ホームと戦闘に、人間兵器ヴェーラ、黒炎戦姫ヴェーラ、終焉の殲滅姫ヴェーラの立ち絵を追加しました。'},

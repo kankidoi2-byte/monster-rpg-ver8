@@ -53,6 +53,7 @@ function showBattleChoices() {
   resetHuntRequestChoices();
   resetBattleTurnCounter();
   show('battleChoices');
+  if(typeof materialQuestRenderEntry==='function')materialQuestRenderEntry(false);
   const list = document.getElementById('battleChoiceList');
   list?.classList?.remove('world-map-root');
   if(list)list.onclick=null;
@@ -175,6 +176,7 @@ function startChosenBattle(mapId, enemyId, difficultyId='normal', requestId=null
 function beginChosenBattle(mapId, enemyId, difficultyId='normal', request=null) {
   if(normalVictoryPending()||worldMapBattleSavePending())return;
   selectedMap = MAPS.find(m => m.id === mapId) || MAPS[0];
+  if(request?.source==='material_quest')selectedMap={...selectedMap,name:'電脳回廊',storyBattleImage:'images/maps/material-quest-battle.webp'};
   if(request?.source==='prologue_part2'&&request.battleBackground)selectedMap={...selectedMap,name:request.battleLocation||selectedMap.name,storyBattleImage:request.battleBackground};
   enemy = structuredClone(by(enemyId));
   if (!enemy) return;
@@ -236,6 +238,7 @@ function afterBattleNext() {
   if(normalVictoryPending())return;
   if(worldMapBattleSavePending()&&recordWorldMapBattleResult({saveNow:true})===null)return;
   if(typeof isMapStoryBattle==='function'&&isMapStoryBattle()){resumeMapStoryAfterBattle();return;}
+  if(activeHuntRequest?.source==='material_quest'){materialQuestFinishAction('corridor');return;}
   singleBattleContractAttempted = false;
   postBattleContractRetry = null;
   endPartyRecovery();
@@ -364,7 +367,7 @@ function runAway() {
   if(typeof prologuePart2BattleOutcome==='function'&&prologuePart2BattleOutcome('retreat'))return;
   if(typeof mapStoryOutcome==='function'&&mapStoryOutcome('retreat'))return;
   if (multiBattle?.active) { runAwayFromMultiBattle(); return; }
-  const traitReward=typeof settleTraitRetreatReward==='function'?settleTraitRetreatReward():{exp:0,materials:[]};
+  const traitReward=activeHuntRequest?.source!=='material_quest'&&typeof settleTraitRetreatReward==='function'?settleTraitRetreatReward():{exp:0,materials:[]};
   if(!traitReward)return;
   if(typeof recordWorldMapBattleResult==='function')recordWorldMapBattleResult({saveNow:true,autoEnd:'retreat'});
   resetBattleTransientEffects();
@@ -506,7 +509,8 @@ function prepareNormalVictory(receipt){
     multiBattle=battle?structuredClone(battle):battle;
     normalVictoryPreparing=true;
     if(typeof autoRecordVictory==='function')autoRecordVictory(receipt.multi);
-    const result=receipt.multi?prepareMultiVictoryReward():prepareSingleVictoryReward();
+    const result=receipt.multi?prepareMultiVictoryReward():
+      activeHuntRequest?.source==='material_quest'?prepareMaterialQuestVictoryReward():prepareSingleVictoryReward();
     // Include catalog/rank effects of all drops before the single primary write.
     syncItemDexFromInventory();
     if(typeof prepareTutorialBattleVictoryCheckpoint==='function')prepareTutorialBattleVictoryCheckpoint();
@@ -591,7 +595,9 @@ function settleNormalVictory(multi){
       if(multi)renderMultiContractPanel();
       else{
         const tutorialOutcomeHandled=typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory',candidate.outcome,{victorySaved:true});
-        if(!tutorialOutcomeHandled)renderSingleBattleContractPanel();
+        if(activeHuntRequest?.source!=='material_quest'){
+          if(!tutorialOutcomeHandled)renderSingleBattleContractPanel();
+        }
       }
       if(typeof autoVictoryCommitted==='function')autoVictoryCommitted(candidate.outcome,candidate.autoResult);
       if(typeof refreshContractorRankUi==='function')refreshContractorRankUi();

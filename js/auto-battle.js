@@ -17,6 +17,7 @@ function autoField(map,eventKey){
     &&!(typeof tutorialBattleSession!=='undefined'&&tutorialBattleSession.active);
 }
 function autoEligible(){
+  if(activeHuntRequest?.source==='material_quest')return autoRun?.map==='material_quest';
   return activeHuntRequest&&autoField(selectedMap,activeHuntRequest.worldMapEventKey)
     &&!activeHuntRequest.source&&!activeHuntRequest.goldenLandMapEntry;
 }
@@ -27,7 +28,7 @@ function autoProgress(map,difficulty){
   return {key,targets,known,count:targets.filter(m=>known.has(m.id)).length,open:save.autoBattle.unlocked.includes(key)};
 }
 function autoRecordVictory(multi){
-  if(!autoEligible())return;
+  if(!autoEligible()||activeHuntRequest?.source==='material_quest')return;
   const p=autoProgress(selectedMap,activeHuntRequest.difficultyId);
   const kills=multi?multiBattle.enemies.filter(e=>e.defeatedByPlayer).map(e=>e.mon.id):[enemy.id];
   for(const m of p.targets)if(kills.includes(m.id))p.known.add(m.id);
@@ -134,7 +135,7 @@ function autoBindDeparture(map,request,event,applyDeparture=null){
   r.manual=false;
   r.progress=null;
   r.fightRandom=r.persistent?autoSeedRandom(r.seed^0x9e3779b9):null;
-  if(!autoField(map,event))r.reason='オート対象外の戦闘';
+  if(request?.source!=='material_quest'&&!autoField(map,event))r.reason='オート対象外の戦闘';
   // Persist the incense debit with the first fight checkpoint so recovery cannot replay the debit.
   if(!r.restoringFight){
     const saved=r.persistent?autoPersist(r,'fight',undefined,applyDeparture)
@@ -340,7 +341,7 @@ function autoPrepareVictory(receipt,outcome){
   }
   if(outcome.bless)result.bless++;
   result.reason=autoStopReason({...r,battles:result.battles},outcome.bless);
-  const candidates=(receipt.multi?multiBattle.enemies.filter(e=>e.defeatedByPlayer).map(e=>({mon:e.mon,entry:e.id})):[{mon:enemy,entry:null}])
+  const candidates=r.map==='material_quest'?[]:(receipt.multi?multiBattle.enemies.filter(e=>e.defeatedByPlayer).map(e=>({mon:e.mon,entry:e.id})):[{mon:enemy,entry:null}])
     .filter(c=>isContractableUnit(c.mon));
   const offers=candidates.map(c=>({monId:c.mon.id,entry:c.entry,result:'見送り'}));
   result.offerCount=offers.length;
@@ -414,12 +415,15 @@ function autoLost(kind){
   if(autoRun?.phase!=='fight'||autoRun.request!==activeHuntRequest)return;
   autoClearTimer();Object.assign(autoRun,autoLossResult(autoRun,kind));autoSummary(false);
 }
+function autoStartRunBattle(r){
+  return r.map==='material_quest'?materialQuestStartBattle(r.d):startWorldMapExploration(r.map,r.d);
+}
 function autoAdvance(){
   const r=autoRun;if(!r||!['between','decision'].includes(r.phase))return;
   if(r.reason){autoSummary(false);return;}
   endPartyRecovery();hideBattleOutcome();worldMapDeparting=false;resetHuntRequestChoices();
   r.phase='depart';r.seed=null;r.fast=r.credit>0;
-  if(!startWorldMapExploration(r.map,r.d)){
+  if(!autoStartRunBattle(r)){
     autoRun=r;r.reason='出発できませんでした';autoSummary(false);
   }
 }
@@ -427,6 +431,13 @@ function autoSummary(live){
   const r=autoRun;if(!r)return;
   autoClearTimer();r.phase='summary';r.credit=0;r.fast=false;
   if(!worldMapBattleSavePending()&&(save.autoBattle.run?.phase!=='summary'||live))autoPersist(r,'summary');
+  if(r.map==='material_quest'&&!live){
+    if(!document.getElementById('battle')?.classList.contains('active'))show('battle');
+    const kind=r.battles.includes('win')?'victory':r.battles.includes('retreat')?'retreat':'defeat';
+    if(activeHuntRequest?.source==='material_quest'&&enemy)renderBattleOutcome({kind,title:'電脳回廊',restored:true});
+    materialQuestRenderResult({kind,tierId:r.d,run:r});
+    return;
+  }
   const dialog=document.getElementById('autoSummary'),wins=r.battles.filter(x=>x==='win').length,loss=r.battles.filter(x=>x==='defeat').length;
   const rows=Object.entries(r.items).map(([id,n])=>(ITEM_DEX_BY_ID[id]?.name||id)+' ×'+n);
   const early=r.battles.length<r.times?'・途中で終了':'';
@@ -459,7 +470,7 @@ function autoRepeat(r){
   autoRun=autoNewRun(r.map,r.d,r.times,r.persistent);
   Object.assign(autoRun.settings,r.settings);
   worldMapDeparting=false;
-  if(!startWorldMapExploration(r.map,r.d))autoRun=null;
+  if(!autoStartRunBattle(r))autoRun=null;
 }
 function autoEvolutionFinished(){
   if(!autoAfterEvolution)return false;
@@ -472,6 +483,7 @@ function autoEvolutionFinished(){
 function autoResumeSavedRun(){
   const checkpoint=save.autoBattle.run;
   if(autoRun||!checkpoint||!gBlessUnlocked())return false;
+  if(checkpoint.map==='material_quest'&&(!materialQuestUnlocked()||!materialQuestCleared(checkpoint.d)))return false;
   const r=autoNewRun(checkpoint.map,checkpoint.d,checkpoint.times,true);
   Object.assign(r,autoResultSnapshot(checkpoint),{settings:checkpoint.settings,stop:checkpoint.stop,seed:checkpoint.seed});
   autoRun=r;
@@ -508,7 +520,7 @@ function autoResumeSavedRun(){
   }
   r.restoringFight=true;
   r.restoredStrongIncenseBoosted=checkpoint.strongIncenseBoosted===true;
-  if(!startWorldMapExploration(r.map,r.d)){
+  if(!autoStartRunBattle(r)){
     autoRun=r;r.reason='周回を再開できませんでした';autoSummary(false);
   }
   return true;

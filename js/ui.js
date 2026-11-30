@@ -124,6 +124,7 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   const feedbackPreviousScreen=document.querySelector('.screen.active')?.id;
   if(typeof rosterScreenChanged==='function')rosterScreenChanged(id);
   if(typeof worldMapPartyScreenChanged==='function')worldMapPartyScreenChanged(id);
+  if(typeof materialQuestScreenChanged==='function')materialQuestScreenChanged(id);
   if(typeof gachaResultSession!=='undefined'&&gachaResultSession&&typeof dismissGachaResult==='function')dismissGachaResult(false);
   if(typeof gachaCinema!=='undefined'&&gachaCinema)gachaCinema.finish();
   if(typeof closeGachaRates==='function')closeGachaRates();
