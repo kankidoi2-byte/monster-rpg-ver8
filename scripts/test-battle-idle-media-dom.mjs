@@ -75,14 +75,11 @@ for(const stageWidth of [320,430,760])for(const a of configs)for(const b of conf
 console.log('PASS shared size policy: '+sharedCases+' species-pair/viewport cases; equal ally/enemy geometry and contained enemy tracks');
 assert.equal(layoutCases.length,50);
 const fieldArt=run('M.map(unit=>({id:unit.id,poster:battleDisplayMedia(unit.id)?.poster||null,card:unitImageSrc(unit),actual:battleFieldImageSrc(unit)}))');
-const cardOnlyIds=['character_vera_3','character_vera_4','character_vera_5'];
-assert.deepEqual(Array.from(fieldArt).filter(unit=>!unit.poster).map(unit=>unit.id).sort(),cardOnlyIds.sort());
-for(const unit of fieldArt)assert.equal(unit.actual,unit.poster||unit.card,unit.id);
-for(const id of ['stella_sorcerer','elixion','character_vera_4']){
- const artwork=fieldArt.find(unit=>unit.id===id);
- if(id==='character_vera_4')assert.equal(artwork.actual,artwork.card);
- else assert.notEqual(artwork.actual,artwork.card);
+for(const unit of fieldArt){
+ assert.ok(unit.poster,unit.id);
+ assert.equal(unit.actual,unit.poster,unit.id);
 }
+assert.equal(run("battleFieldImageSrc({imgKey:by('character_vera_4').imgKey})"),run("unitImageSrc(by('character_vera_4'))"));
 assert.equal(run('battleIdleBoundsFit(null,100,100)'),null);
 assert.equal(run('battleIdleBoundsFit({width:960,height:960,x:0,y:0,right:961,bottom:960},100,100)'),null);
 setup();await new Promise(r=>setTimeout(r,0));

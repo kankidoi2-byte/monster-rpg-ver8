@@ -35,7 +35,7 @@ try{
   return [id,{poster,card:IMG[mon.imgKey]}];
  })),checkedUnits);
  assert(checkedUnits.every(id=>media[id].poster&&media[id].poster!==media[id].card));
- assert.equal(media.character_vera_4.poster,undefined);assert(media.character_vera_4.card);
+ assert(media.character_vera_4.poster && media.character_vera_4.poster!==media.character_vera_4.card);
  const checkFieldImage=async (slot,src)=>{
   const art=page.locator(slot+' .battle-static-media img');
   assert.equal(await art.getAttribute('src'),src);
@@ -75,8 +75,17 @@ try{
   // Rejoin the currently living first reserve, then remove that reserve to
   // assert the explicit no-standee fallback via the same KO switch path.
   await checkFieldImage('#pVis',media.stella_sorcerer.poster);noCardRequests();
-  await page.evaluate(()=>{pHp=0;if(!switchPartyMember())throw Error('fallback swap fixture failed');});
-  await checkFieldImage('#pVis',media.character_vera_4.card);noCardRequests();
+  // All current forms have field art. Hide Vera's entry only for the fallback fixture.
+  await page.evaluate(()=>{
+   window.qaOriginalDisplayMedia=battleDisplayMedia;
+   battleDisplayMedia=id=>id==='character_vera_4'?undefined:window.qaOriginalDisplayMedia(id);
+  });
+  try{
+   await page.evaluate(()=>{pHp=0;if(!switchPartyMember())throw Error('fallback swap fixture failed');});
+   await checkFieldImage('#pVis',media.character_vera_4.card);noCardRequests();
+  }finally{
+   await page.evaluate(()=>{battleDisplayMedia=window.qaOriginalDisplayMedia;delete window.qaOriginalDisplayMedia;});
+  }
   await start('multi',['stella_sorcerer','elixion','character_vera_4']);
   await checkFieldImage('#pVis',media.stella_sorcerer.poster);
   await checkFieldImage('#enemy_aVis',media.icegolem.poster);await checkFieldImage('#enemy_bVis',media.aquaron.poster);noCardRequests();
