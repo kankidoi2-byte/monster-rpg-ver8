@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
+import {checkItemAlpha} from './check-item-alpha.mjs';
 const ids=['raptor_feather','fine_raptor_feather','venom_carapace','fine_venom_carapace','golden_land_map','g_ichor','god_core'];
 const replacements={magic_crystal:[768,768],giga_data:[960,960],water_mirror:[720,720],attack_potion:[768,768],unstable_alchemy_matter:[768,768],fine_magic_crystal:[768,768],monster_bone:[512,768],potion:[768,768],upper_potion:[768,768],silver_contract_scroll:[768,768]};
 const sizes=replacements; const art=id=>`images/items/${id}_art_v2.webp`;
@@ -106,6 +107,7 @@ try{
   await page.locator('#battleItemButton').click();
   for(const id of ['attack_potion','potion','upper_potion'])await checkImage(artIn(page,`#renewalSheet [data-item="${id}"]`,id),id);
   console.log(`PASS ${width}px replacement item artwork: all ten decode and alpha; shop, dex, battle, gacha, gift.`);
+  await checkItemAlpha(page);
   await ctx.close();
  }
  assert.deepEqual(errors,[]);console.log('Item artwork browser: locked/unlocked dex, all seven details, shop, navigation, save/reload at 360 and 1280px passed.');
