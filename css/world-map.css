@@ -40,6 +40,9 @@ body:has(#battleChoices.active .world-map-root)>.app-bottom-nav{z-index:30;backg
 .wm-sheet{position:absolute;z-index:10;bottom:0;left:0;right:0;max-height:min(62dvh,calc(100% - 76px));display:flex;flex-direction:column;padding-top:18px;border-radius:20px 20px 0 0;background:#fff;box-shadow:0 -8px 30px #171c2826;animation:wm-sheet-in .22s ease-out}
 .wm-sheet-handle{position:absolute;top:7px;left:calc(50% - 18px);width:36px;height:4px;border-radius:4px;background:#1c223033}
 #battleChoices#battleChoices .wm-close{position:absolute;z-index:2;right:6px;top:10px;width:44px;height:44px;border-radius:50%;background:#fffffff0;color:#1c2230;font:24px/1 system-ui}
+#battleChoices#battleChoices .wm-close{display:block;padding:0;min-width:0;font-size:0;line-height:0;overflow:hidden}
+#battleChoices#battleChoices .wm-close::before,#battleChoices#battleChoices .wm-close::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:2px;margin:-1px 0 0 -10px;border-radius:1px;background:currentColor;transform:rotate(45deg)}
+#battleChoices#battleChoices .wm-close::after{transform:rotate(-45deg)}
 .wm-sheet-scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 0 12px;scrollbar-width:thin}
 #battleChoices#battleChoices .wm-sheet h2{margin:10px 55px 14px 16px;color:#1c2230;font:700 22px/1.4 var(--wm-serif)}
 .wm-place-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 14px 8px}
