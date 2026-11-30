@@ -344,7 +344,10 @@ const BATTLE_STATIC_MEDIA=Object.freeze(Object.fromEntries([
   ['character_regus_4','20261123',1024,1536,0,15,1014,1536],
   ['character_remnes_2','20261130',1024,1536,221,60,924,1509],
   ['character_remnes_3','20261130',1254,1254,63,180,1136,1246],
-  ['character_remnes_4','20261130',1024,1536,11,181,1000,1490]
+  ['character_remnes_4','20261130',1024,1536,11,181,1000,1490],
+  ['character_nico_2','20261130',1024,1536,56,5,996,1527],
+  ['character_nico_3','20261130',1226,1283,12,17,1213,1264],
+  ['character_nico_4','20261130',992,1585,7,1,989,1585]
 ].map(([id,version,width,height,x,y,right,bottom])=>[id,Object.freeze({
   poster:`images/monsters/${id}_fullbody_${version}.webp`,
   allyFlip:false,enemyFlip:true,

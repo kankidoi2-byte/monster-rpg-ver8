@@ -1612,7 +1612,7 @@
           "sourceText": "ニコ：ぼくの測定器なら、反応を比べられるよ！",
           "sourceLine": 387,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/nico_maker_star2_20261004.webp"
+          "portrait": "images/monsters/character_nico_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_11_pre_25",
@@ -1652,7 +1652,7 @@
           "sourceText": "ニコ：壊れてない！ たぶん。いや、確かめる。別の石でも測れば分かるはずだよ！",
           "sourceLine": 391,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/nico_maker_star2_20261004.webp"
+          "portrait": "images/monsters/character_nico_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_11_pre_29",
@@ -1682,7 +1682,7 @@
           "sourceText": "ニコ：森で同じようなのを見つけたら、持ってきてくれる？ 今度はこの破片と並べて測ってみたいんだ！",
           "sourceLine": 394,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/nico_maker_star2_20261004.webp"
+          "portrait": "images/monsters/character_nico_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_11_pre_32",
@@ -1793,7 +1793,7 @@
           "sourceText": "ニコ：戻ってくるまでに、この針がホントにおかしくないか、ぼくも調べとくよ！",
           "sourceLine": 405,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/nico_maker_star2_20261004.webp"
+          "portrait": "images/monsters/character_nico_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_11_complete",
@@ -2895,7 +2895,7 @@
           "sourceText": "ニコ：トビアが拾ったのと、森のと、廃村のか！　よーし、さっそく調べるぞ！",
           "sourceLine": 538,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/nico_maker_star2_20261004.webp"
+          "portrait": "images/monsters/character_nico_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_16_pre_09",
@@ -2915,7 +2915,7 @@
           "sourceText": "ニコ：ほら！ 三つとも同じだ！ 普通の石じゃこうはならないんだよ！？",
           "sourceLine": 540,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/nico_maker_star2_20261004.webp"
+          "portrait": "images/monsters/character_nico_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_16_pre_11",
@@ -2935,7 +2935,7 @@
           "sourceText": "ニコ：うーん、それは… あ、もう一回だけやってもいい？",
           "sourceLine": 542,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/nico_maker_star2_20261004.webp"
+          "portrait": "images/monsters/character_nico_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_16_pre_13",
@@ -6040,7 +6040,7 @@
     "ブリジット": "images/monsters/character_brigitte_3_fullbody_20261122.webp",
     "セレネ": "images/monsters/character_selene_2_fullbody_20261123.webp",
     "ローデン": "images/monsters/character_roden_3_fullbody_20261122.webp",
-    "ニコ": "images/monsters/nico_maker_star2_20261004.webp",
+    "ニコ": "images/monsters/character_nico_2_fullbody_20261130.webp",
     "サフィラ": "images/monsters/character_safira_2_fullbody_20261123.webp",
     "レグス": "images/monsters/character_regus_2_fullbody_20261123.webp",
     "レムネス": "images/monsters/character_remnes_3_fullbody_20261130.webp",
