@@ -8,7 +8,7 @@ const d=context.PROLOGUE_PART2_DATA;
 // Keep the speaking cards and the on-stage cast on the same reviewed character form.
 const fullBodyCast = {
   'トビア':'tobia_2', 'ボルド':'bordo_3', 'リゼ':'lize_2', 'ブリジット':'brigitte_3',
-  'セレネ':'selene_2', 'ローデン':'roden_3', 'サフィラ':'safira_2', 'レグス':'regus_2'
+  'セレネ':'selene_2', 'ローデン':'roden_3', 'サフィラ':'safira_2', 'レグス':'regus_2', 'レムネス':'remnes_3'
 };
 for (const [speaker, form] of Object.entries(fullBodyCast)) {
   const portrait = d.portraits[speaker];
