@@ -255,8 +255,11 @@ function normalizeAutoBattleSettings(s){
 }
 function normalizeAutoBattleRun(r){
   if(!isSaveObject(r)||r.v!==1||!['fight','next','offer','decision','summary'].includes(r.phase))return null;
+  const mq=r.map==='material_quest';
   const map=MAPS.find(m=>m.id===r.map),d=normalizeSavedHuntDifficultyId(r.d);
-  if(!map||!d||map.goldenLand||map.bossOnly||map.rareOnly||![1,5,10,20].includes(r.times))return null;
+  if(mq){
+    if(!d||d==='extreme'||![1,3,5,10].includes(r.times)||r.phase==='offer'||r.phase==='decision')return null;
+  }else if(!map||!d||map.goldenLand||map.bossOnly||map.rareOnly||![1,5,10,20].includes(r.times))return null;
   if(!Number.isSafeInteger(r.at)||r.at<0||!Number.isInteger(r.seed)||r.seed<0||r.seed>0xffffffff)return null;
   const list=(value,limit)=>Array.isArray(value)?value.slice(0,limit):[];
   const entries=(value,limit)=>isSaveObject(value)?Object.entries(value).slice(0,limit):[];
@@ -268,8 +271,8 @@ function normalizeAutoBattleRun(r){
     .map(({monId,entry,result})=>({monId,entry,result}));
   const offerCount=Math.min(2,count(r.offerCount),contracts.length);
   if(r.phase==='offer'&&!offerCount)return null;
-  return {v:1,map:map.id,d,times:r.times,settings:normalizeAutoBattleSettings(r.settings),phase:r.phase,at:r.at,seed:r.seed,
-    ...(r.phase==='fight'&&r.strongIncenseBoosted===true&&d!=='extreme'?{strongIncenseBoosted:true}:{}),
+  return {v:1,map:mq?r.map:map.id,d,times:r.times,settings:{...normalizeAutoBattleSettings(r.settings),...(mq?{contract:'skip',stopOnBlessEmpty:false,stopOnNewDex:false}:{})},phase:r.phase,at:r.at,seed:r.seed,
+    ...(!mq&&r.phase==='fight'&&r.strongIncenseBoosted===true&&d!=='extreme'?{strongIncenseBoosted:true}:{}),
     battles,coins:count(r.coins),bless:Math.min(count(r.bless),r.times),contracts,offerCount,
     exp:Object.fromEntries(entries(r.exp,20).filter(([uid,row])=>uid&&isSaveObject(row)&&by(row.monId))
       .map(([uid,row])=>[uid,{monId:row.monId,total:count(row.total)}])),
@@ -288,9 +291,15 @@ function normalizePartyPresets(value,owned=new Set()){
     return {name:normalizedPartyPresetName(entry?.name,index),uids:[...new Set(Array.isArray(entry?.uids)?entry.uids:[])].filter(uid=>owned.has(uid)).slice(0,3)};
   });
 }
+function normalizeMaterialQuest(value){
+  const state=isSaveObject(value)?value:{};
+  const cleared=Array.isArray(state.clearedDifficultyIds)?state.clearedDifficultyIds:[];
+  return {seen:state.seen===true,clearedDifficultyIds:['d1','d2','d3','d4','d5'].filter(id=>cleared.includes(id))};
+}
 function initSave() {
   return {
     prologuePart2:normalizeProloguePart2(null),
+    materialQuest:normalizeMaterialQuest(null),
     authority:normalizeAuthoritySave(null),
     autoBattle:normalizeAutoBattle(null),
     gBless:normalizeGBless(null),
@@ -626,6 +635,7 @@ function repairSave(payload,report=[]){
   if(ownedTutorialIds.has('freigal')&&ownedTutorialIds.has('aquaron'))payload.progress.tutorial.starterContractsGranted=true;
   if(ownedTutorialIds.has('elna_beginner'))payload.progress.tutorial.elnaContractGranted=true;
   payload.prologuePart2=normalizeProloguePart2(payload.prologuePart2);
+  payload.materialQuest=normalizeMaterialQuest(payload.materialQuest);
   payload.authority=normalizeAuthoritySave(payload.authority,payload);
   payload.progress.missions=isSaveObject(payload.progress.missions)?payload.progress.missions:defaults.progress.missions;
   return payload;

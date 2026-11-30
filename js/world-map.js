@@ -217,6 +217,7 @@ function worldMapPanelHTML() {
 }
 function renderWorldMap(list,{saveNavigation=true}={}) {
   if(!list)return false;
+  if(typeof materialQuestRenderEntry==='function')materialQuestRenderEntry();
   if(typeof cleanupWorldMapViewport==='function')cleanupWorldMapViewport();
   hydrateWorldMapNavigation();
   const map=MAPS.find(map=>map.id===worldMapSelectedId);

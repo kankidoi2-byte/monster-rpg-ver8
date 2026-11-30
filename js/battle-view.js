@@ -326,7 +326,7 @@ function hideBattleOutcome() {
   document.getElementById('next')?.classList.add('hidden');
 }
 function showBattleOutcome(options){return renderBattleOutcome(options);}
-function renderBattleOutcome({kind='victory', title, exp=0, coins=0, materials=null, itemRewards=null, contractorExp=null, note='', bless=null, restored=false}) {
+function renderBattleOutcome({kind='victory', title, exp=0, coins=0, materials=null, itemRewards=null, contractorExp=null, note='', bless=null, restored=false, materialQuestReward=null}) {
   const battle = document.getElementById('battle');
   const outcome = document.getElementById('battleOutcome');
   if (!battle || !outcome) return;
@@ -374,6 +374,7 @@ function renderBattleOutcome({kind='victory', title, exp=0, coins=0, materials=n
   setTimeout(() => outcome.classList.remove('is-revealing'), 850);
   if (typeof updateAppResourceBar === 'function') updateAppResourceBar();
   if(typeof renewalOutcome==='function')renewalOutcome({kind,exp,coins});
+  if(typeof activeHuntRequest!=='undefined'&&activeHuntRequest?.source==='material_quest'&&(typeof autoRun==='undefined'||!autoRun))materialQuestRenderResult({kind,reward:materialQuestReward,tierId:activeHuntRequest.difficultyId});
 }
 function huntConditionsHtml(request, inBattle=false) {
   const conditions = Array.isArray(request?.conditions) ? request.conditions : [];

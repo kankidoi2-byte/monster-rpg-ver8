@@ -423,6 +423,7 @@ function savePartySetup(){
   renderPartySetup();
   if(typeof handleTutorialPartySaved==='function'&&handleTutorialPartySaved())return true;
   if(typeof handleProloguePart2PartySaved==='function'&&handleProloguePart2PartySaved())return true;
+  if(typeof returnToMaterialQuestFromParty==='function'&&returnToMaterialQuestFromParty())return true;
   if(typeof returnToWorldMapFromParty==='function'&&returnToWorldMapFromParty())return true;
   show('home');
   return true;

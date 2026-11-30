@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261201-material-quest-cyber-corridor',date:'2026-12-01',category:'update',title:'素材クエスト「電脳回廊」を追加しました',body:'序章の終幕をクリアすると、世界地図から経験値データを集められる電脳回廊に出発できます。'},
   {id:'20261130-vera-fullbody',date:'2026-11-30',category:'update',title:'ヴェーラの3形態に立ち絵を追加しました',body:'ホームと戦闘に、人間兵器ヴェーラ、黒炎戦姫ヴェーラ、終焉の殲滅姫ヴェーラの立ち絵を追加しました。'},
   {id:'20261130-mireille-fullbody',date:'2026-11-30',category:'update',title:'ミレーユの3形態に立ち絵を追加しました',body:'ホームと戦闘にミレーユの3形態の立ち絵を追加しました。序章の会話には、流れ芸人ミレーユの立ち絵が登場します。'},
   {id:'20261130-nico-fullbody',date:'2026-11-30',category:'update',title:'ニコの3形態に立ち絵を追加しました',body:'ホームと戦闘にニコの3形態の立ち絵を追加しました。序章の会話にも、もの作り少年ニコの立ち絵が登場します。'},

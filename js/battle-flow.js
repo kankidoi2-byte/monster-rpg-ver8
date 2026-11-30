@@ -53,6 +53,7 @@ function showBattleChoices() {
   resetHuntRequestChoices();
   resetBattleTurnCounter();
   show('battleChoices');
+  if(typeof materialQuestRenderEntry==='function')materialQuestRenderEntry(false);
   const list = document.getElementById('battleChoiceList');
   list?.classList?.remove('world-map-root');
   if(list)list.onclick=null;
@@ -175,6 +176,7 @@ function startChosenBattle(mapId, enemyId, difficultyId='normal', requestId=null
 function beginChosenBattle(mapId, enemyId, difficultyId='normal', request=null) {
   if(normalVictoryPending()||worldMapBattleSavePending())return;
   selectedMap = MAPS.find(m => m.id === mapId) || MAPS[0];
+  if(request?.source==='material_quest')selectedMap={...selectedMap,name:'電脳回廊',storyBattleImage:'images/maps/material-quest-battle.webp'};
   if(request?.source==='prologue_part2'&&request.battleBackground)selectedMap={...selectedMap,name:request.battleLocation||selectedMap.name,storyBattleImage:request.battleBackground};
   enemy = structuredClone(by(enemyId));
   if (!enemy) return;
@@ -236,6 +238,7 @@ function afterBattleNext() {
   if(normalVictoryPending())return;
   if(worldMapBattleSavePending()&&recordWorldMapBattleResult({saveNow:true})===null)return;
   if(typeof isMapStoryBattle==='function'&&isMapStoryBattle()){resumeMapStoryAfterBattle();return;}
+  if(activeHuntRequest?.source==='material_quest'){materialQuestFinishAction('corridor');return;}
   singleBattleContractAttempted = false;
   postBattleContractRetry = null;
   endPartyRecovery();
@@ -364,7 +367,7 @@ function runAway() {
   if(typeof prologuePart2BattleOutcome==='function'&&prologuePart2BattleOutcome('retreat'))return;
   if(typeof mapStoryOutcome==='function'&&mapStoryOutcome('retreat'))return;
   if (multiBattle?.active) { runAwayFromMultiBattle(); return; }
-  const traitReward=typeof settleTraitRetreatReward==='function'?settleTraitRetreatReward():{exp:0,materials:[]};
+  const traitReward=activeHuntRequest?.source!=='material_quest'&&typeof settleTraitRetreatReward==='function'?settleTraitRetreatReward():{exp:0,materials:[]};
   if(!traitReward)return;
   if(typeof recordWorldMapBattleResult==='function')recordWorldMapBattleResult({saveNow:true,autoEnd:'retreat'});
   resetBattleTransientEffects();
@@ -415,6 +418,7 @@ function huntVictoryItemsLine(items){
   return items.map(name=>`${name} ×1`).join('・');
 }
 function prepareSingleVictoryReward(){
+  const materialQuest=activeHuntRequest?.source==='material_quest';
   const bless=beginGBlessVictory();
   const turnBonusActive = hasHuntCondition('swift_clear');
   const turnBonusSucceeded = huntTurnBonusSucceeded();
@@ -441,10 +445,10 @@ function prepareSingleVictoryReward(){
     displayedCoinGain += bonus;
     if(bless){bless.baseCoins+=bonus;bless.fixedCoins=bonus;}
     msg += `<br>黄金郷ボーナス：コイン${bonus}枚獲得！`;
-  } else if (grantGoldenLandMapFromHuntWin(activeHuntRequest?.difficultyId)) {
+  } else if (!materialQuest&&grantGoldenLandMapFromHuntWin(activeHuntRequest?.difficultyId)) {
     msg += '<br>黄金郷への地図を入手！';
   }
-  if (enemy.dropItem) {
+  if (!materialQuest&&enemy.dropItem) {
     const dropRate = Number.isFinite(enemy.dropRate) ? enemy.dropRate : 1;
     if (Math.random() < (typeof traitDropRate==='function'?traitDropRate(dropRate):dropRate)) {
       save.items[enemy.dropItem] = (save.items[enemy.dropItem]||0)+1;
@@ -453,7 +457,7 @@ function prepareSingleVictoryReward(){
       msg += `<br>${dropVisual}${enemy.dropItemName||enemy.dropItem}を入手！`;
     }
   }
-  const alchemyMaterial = grantAlchemyMaterialReward();
+  const alchemyMaterial = materialQuest?null:grantAlchemyMaterialReward();
   if (alchemyMaterial) {
     materialRewards.push(alchemyMaterial.name);
     msg += `<br>${itemInlineVisual(alchemyMaterial)} ${alchemyMaterial.name}を入手！`;
@@ -468,11 +472,13 @@ function prepareSingleVictoryReward(){
   const godCoreEligible=canDropGodCoreFromVictory(activeHuntRequest,enemy);
   if(typeof recordWorldMapVictory==='function') recordWorldMapVictory();
   const itemRewards=grantWorldMapVictoryItems(activeHuntRequest,Math.random,godCoreEligible);
+  const questReward=materialQuest?materialQuestGrantVictory(activeHuntRequest.difficultyId):null;
   if(itemRewards.length)msg+=`<br>${huntVictoryItemsLine(itemRewards)}を入手！`;
   return {message:msg,outcome:{
     kind:'victory', title:`${enemy.name}を討伐！`, exp:expGain, coins:displayedCoinGain, ...(bless?{bless}:{}),
     ...(itemRewards.length?{itemRewards}:{}),
-    materials:materialRewards,contractorExp:contractorReward.amount,
+    materials:materialQuest?null:materialRewards,contractorExp:contractorReward.amount,
+    ...(questReward?{materialQuestReward:questReward}:{}),
     note:turnBonusActive && turnBonusSucceeded ? `迅速討伐達成・${battleTurnCount}ターン` : `${battleTurnCount}ターンで勝利`
   }};
 }
@@ -591,7 +597,7 @@ function settleNormalVictory(multi){
       if(multi)renderMultiContractPanel();
       else{
         const tutorialOutcomeHandled=typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory',candidate.outcome,{victorySaved:true});
-        if(!tutorialOutcomeHandled)renderSingleBattleContractPanel();
+        if(!tutorialOutcomeHandled&&activeHuntRequest?.source!=='material_quest')renderSingleBattleContractPanel();
       }
       if(typeof autoVictoryCommitted==='function')autoVictoryCommitted(candidate.outcome,candidate.autoResult);
       if(typeof refreshContractorRankUi==='function')refreshContractorRankUi();
