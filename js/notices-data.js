@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261130-mireille-fullbody',date:'2026-11-30',category:'update',title:'ミレーユの3形態に立ち絵を追加しました',body:'ホームと戦闘にミレーユの3形態の立ち絵を追加しました。序章の会話には、流れ芸人ミレーユの立ち絵が登場します。'},
   {id:'20261130-nico-fullbody',date:'2026-11-30',category:'update',title:'ニコの3形態に立ち絵を追加しました',body:'ホームと戦闘にニコの3形態の立ち絵を追加しました。序章の会話にも、もの作り少年ニコの立ち絵が登場します。'},
   {id:'20261130-remnes-fullbody',date:'2026-11-30',category:'update',title:'レムネスの3形態に立ち絵を追加しました',body:'ホームと戦闘で、レムネス、記憶騎装レムネス、星鎧のレムナントの全身が表示されます。序章の会話にも記憶騎装レムネスの立ち絵が登場します。'},
   {id:'20261130-item-cutouts',date:'2026-11-30',category:'fix',title:'契約書や錬成素材の画像に残っていた暗い背景を取り除きました',body:'契約書3種類、金属鉱石2種類、上質な魔物の骨の輪郭が、アイテム図鑑などで見やすくなりました。'},

@@ -680,7 +680,7 @@
           "sourceText": "ミレーユ：さあさあ！よそ見はもったいないよ。次の星は、君のすぐ後ろ！",
           "sourceLine": 282,
           "background": "images/maps/bg_market_square.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_08_post_04",
@@ -720,7 +720,7 @@
           "sourceText": "ミレーユ：ふふ、大当たり。今日いちばん元気なお客さんだ。",
           "sourceLine": 286,
           "background": "images/maps/bg_market_square.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_08_post_08",
@@ -740,7 +740,7 @@
           "sourceText": "ミレーユ：さっきはありがとうね。台本通りだったわ。",
           "sourceLine": 288,
           "background": "images/maps/bg_market_square.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_08_post_10",
@@ -760,7 +760,7 @@
           "sourceText": "ミレーユ:ふふっ、冗談よ。ところであなた達、あまり見ない格好ね。",
           "sourceLine": 290,
           "background": "images/maps/bg_market_square.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_08_post_12",
@@ -779,7 +779,7 @@
           "sourceText": "ミレーユ:へぇ～、旅！それは良いわね。あ、そうだ。そしたら、こんなのは聞いたことがある？東の平原ではね、昼なのに星が見えたっていうの。",
           "sourceLine": 292,
           "background": "images/maps/bg_market_square.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_08_post_14",
@@ -799,7 +799,7 @@
           "sourceText": "ミレーユ：二晩前に戻った旅人からよ。詳しい場所までは聞けなかったけどね。",
           "sourceLine": 294,
           "background": "images/maps/bg_market_square.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_08_post_16",
@@ -937,7 +937,7 @@
           "sourceText": "ミレーユ：ほら、悪いモンスターはこっちよ！",
           "sourceLine": 311,
           "background": "images/maps/bg_city_gate.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_09_pre_10",
@@ -2965,7 +2965,7 @@
           "sourceText": "ミレーユ：その光ってどんなのだった？……前に広場で話した旅人がね、昼に見えた星を描いてくれたの。光の伸び方が、これに似てるわ。",
           "sourceLine": 545,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_16_pre_16",
@@ -3103,7 +3103,7 @@
           "sourceText": "ミレーユ：昼の星、見えたら帰ってきて教えてね。今度は見た人から、直接聞きたいの。",
           "sourceLine": 560,
           "background": "images/maps/bg_alchemy_workshop.webp",
-          "portrait": "images/monsters/mireille_performer_star2_20261004.webp"
+          "portrait": "images/monsters/character_mireille_2_fullbody_20261130.webp"
         },
         {
           "id": "pb_16_post_12",
@@ -6035,7 +6035,7 @@
   "portraits": {
     "ボルド": "images/monsters/character_bordo_3_fullbody_20261123.webp",
     "リゼ": "images/monsters/character_lize_2_fullbody_20261123.webp",
-    "ミレーユ": "images/monsters/mireille_performer_star2_20261004.webp",
+    "ミレーユ": "images/monsters/character_mireille_2_fullbody_20261130.webp",
     "トビア": "images/monsters/character_tobia_2_fullbody_20261122.webp",
     "ブリジット": "images/monsters/character_brigitte_3_fullbody_20261122.webp",
     "セレネ": "images/monsters/character_selene_2_fullbody_20261123.webp",
