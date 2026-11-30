@@ -1362,6 +1362,27 @@ const SKILL110_CATALOG = [
   {"id":"s110_109","name":"オーバードライブ","cost":25,"power":0,"type":"normal","types":["normal"],"effect":"tactical","chance":null,"tactical":{"buff":0.3,"charge":1.3,"guard":0.6},"form":"generic","requirements":{"entityKinds":["monster","character"],"requiredAll":[]},"universal":true,"tier":"最強","acquisition":"synthesis","exclusiveMonsterId":null,"sourceUnitId":"skill110","sourceEntityKind":null,"tags":["source:shared","role:support","form:generic","element:normal"],"detailedDesc":"次に受ける攻撃技を60%軽減。次の攻撃技のダメージ1.3倍。自分の攻撃倍率＋0.3","customDesc":"攻撃力を高め、次の攻撃と守りを強化する。","desc":"攻撃力を高め、次の攻撃と守りを強化する。"},
   {"id":"s110_110","name":"オーバーリバース","cost":25,"power":0,"type":"normal","types":["normal"],"effect":"tactical","chance":null,"tactical":{"heal":{"flat":60,"perLevel":5},"cleanse":["poison","paralysis","confusion"],"restoreAttack":true,"guard":0.4},"form":"generic","requirements":{"entityKinds":["monster","character"],"requiredAll":[]},"universal":true,"tier":"最強","acquisition":"synthesis","exclusiveMonsterId":null,"sourceUnitId":"skill110","sourceEntityKind":null,"tags":["source:shared","role:support","form:generic","element:normal"],"detailedDesc":"自分の最大HPに応じて回復。次に受ける攻撃技を40%軽減。自分の毒・麻痺・こんらんを解除。攻撃倍率が1未満なら1へ戻す（強化維持）","customDesc":"HPと状態を回復し、態勢を立て直す。","desc":"HPと状態を回復し、態勢を立て直す。"}
 ];
+// Separate from the immutable-in-practice catalog: these rules never grant equipment
+// eligibility or change a card in inventory. Scope-only entries are not active effects.
+const SKILL_NAMED_BONUSES = Object.freeze({
+  s110_103: {scope:{entityKind:'monster',nameIncludes:'エリクシオン'}, effect:{damageMultiplier:1.3},
+    text:'『エリクシオン』と名の付くモンスターの場合、攻撃力が上がる。'},
+  s110_099: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}, effect:{targetHpBonus:0.3},
+    text:'『ネメシオン』と名の付くモンスターの場合、相手のHPが多いほど威力が上がる。'},
+  s110_106: {scope:{entityKind:'character',nameIncludes:'ヴェーラ'}, effect:{powerMultiplier:1.5,hits:3},
+    text:'『ヴェーラ』と名の付くキャラクターの場合、3回攻撃になり、威力が上がる。'},
+  s110_092: {scope:{entityKind:'monster',nameIncludes:'オルカ'}},
+  s110_105: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}},
+  s110_104: {scope:{unitIds:['alchemion','kimeragna','kimeragna_apex','galdra','elixion']}},
+  s110_096: {scope:{entityKind:'monster',nameIncludes:'偽竜'}}
+});
+function matchesNamedSkillScope(skillId,unit){
+  const scope=SKILL_NAMED_BONUSES[skillId]?.scope;
+  if(!scope||!unit)return false;
+  return scope.unitIds?scope.unitIds.includes(unit.id):
+    unit.entityKind===scope.entityKind && !!unit.name?.includes(scope.nameIncludes);
+}
+
 const SKILL110_IDS = Object.freeze(SKILL110_CATALOG.map(skill => skill.id));
 function skill110TierFromCost(cost){ return cost<=5 ? "低級" : cost<=10 ? "上級" : cost<=20 ? "超級" : cost===25 ? "最強" : null; }
 

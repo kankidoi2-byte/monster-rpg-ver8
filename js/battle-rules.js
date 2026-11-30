@@ -636,7 +636,13 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
     }else{
       const defender=target.mon;
       const r=typeEff(moveTypes(move),defender.types);
-      const resolvedPower=power,conditional=tacticalSkillBonusMultiplier(move,actorIsPlayer,actorEntry,targetEntry);
+      // Resolve the acting species and the defender's *pre-hit* HP once per attack.
+      // Do not mutate a shared move, consume another roll, or persist a buff.
+      const named=matchesNamedSkillScope(move[8],actor.mon)?SKILL_NAMED_BONUSES[move[8]].effect:null;
+      const resolvedPower=named?.powerMultiplier?Math.round(power*named.powerMultiplier):power;
+      let conditional=tacticalSkillBonusMultiplier(move,actorIsPlayer,actorEntry,targetEntry);
+      if(named?.damageMultiplier)conditional*=named.damageMultiplier;
+      if(named?.targetHpBonus)conditional*=1+named.targetHpBonus*Math.min(1,Math.max(0,target.hp/target.maxHp));
       const boost=actorIsPlayer&&typeof kokoroLinkMovePowerMultiplierFor==='function'?kokoroLinkMovePowerMultiplierFor(activeInstance,resolvedPower):{multiplier:1};
       const penetration=actorIsPlayer&&typeof consumeKokoroLinkPenetration==='function'?consumeKokoroLinkPenetration(activeInstance,power):{rate:0};
       const attack=actor.attack*(actorIsPlayer?playerAttackInstanceMultiplier():enemyKokoroLinkAttackMultiplier(actorKey));
@@ -649,8 +655,9 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
       const statMultiplier=battleStatDamageMultiplier(actor.mon,actor.level,defender,target.level,config.ignoreDefense?1:playerLinkDefenseMultiplier(target.isPlayer))*(typeof traitDamageMultiplier==='function'?traitDamageMultiplier(actorIsPlayer,move,actorEntry,targetEntry):1);
       const rawTotal=(resolvedPower*boost.multiplier*attack*typeMultiplier+combatRandom()*9)*charge*conditional*difficulty*huntMapAttackMultiplier(moveTypes(move))*statMultiplier;
       const total=Math.max(1,Math.floor(rawTotal*defense));
-      const hits=Math.max(1,Math.floor(config.hits||1));
+      const hits=Math.max(1,Math.floor(named?.hits||config.hits||1));
       const wholeBarrier=target.isPlayer?skill110IncomingDamage(rawTotal,config.ignoreDefense,1-defense):{hpDamage:total,absorbed:0};
+      if(named&&!wholeBarrier.evaded)message+=`<br>${actor.name}の名が、技の力を引き出した！`;
       for(let hit=0;hit<hits&&target.hp>0;hit++){
         const hitDamage=Math.floor(wholeBarrier.hpDamage/hits)+(hit<wholeBarrier.hpDamage%hits?1:0);
         const barrier={...wholeBarrier,hpDamage:hitDamage,absorbed:hit===0?wholeBarrier.absorbed:0,reduced:hit===0?wholeBarrier.reduced:0};
