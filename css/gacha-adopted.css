@@ -120,3 +120,13 @@ body:has(#tutorialOverlay:not(.hidden)) .gacha-sheet{max-height:65dvh}
 
 /* Attribute chips stay legible even on compact gacha result cards. */
 .tcg-compact .type-chip-group{gap:2px}.tcg-compact .type-chip{min-block-size:15px;padding:0 3px;font-size:9px}
+
+/* Give only the three named cards a second text panel; never crop the rule. */
+.tcg-card:has(>.tcg-named-effect){aspect-ratio:auto}
+.tcg-card:has(>.tcg-named-effect)>.tcg-art{min-block-size:0;aspect-ratio:2.6;flex:1 0 auto}
+.tcg-card:has(>.tcg-named-effect)>.tcg-description{min-height:0;max-height:none;overflow:visible;padding:3% 4%;margin-top:3%}
+.tcg-named-effect{display:block;flex:none;margin:0;padding:3% 4%;background:#faf4df;color:#28313b;border-top:1px solid #8c7960;border-inline-start:2px solid #ab9880;font:11px/1.42 system-ui;white-space:normal;overflow-wrap:anywhere}
+.tcg-named-effect>b{display:block;font-size:.93em;letter-spacing:.04em}
+.tcg-named-effect.is-active{border-color:color-mix(in srgb,var(--art-color) 58%,#253342);background:color-mix(in srgb,var(--art-color) 12%,#fff9e8)}
+#skillDex#skillDex #skillDexList .skill-dex-card:has(.tcg-named-effect){aspect-ratio:auto;align-self:stretch}
+#skillDex#skillDex #skillDexList .skill-dex-card:has(.tcg-named-effect) .tcg-head{min-height:0}
