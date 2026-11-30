@@ -597,7 +597,9 @@ function settleNormalVictory(multi){
       if(multi)renderMultiContractPanel();
       else{
         const tutorialOutcomeHandled=typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory',candidate.outcome,{victorySaved:true});
-        if(!tutorialOutcomeHandled&&activeHuntRequest?.source!=='material_quest')renderSingleBattleContractPanel();
+        if(activeHuntRequest?.source!=='material_quest'){
+          if(!tutorialOutcomeHandled)renderSingleBattleContractPanel();
+        }
       }
       if(typeof autoVictoryCommitted==='function')autoVictoryCommitted(candidate.outcome,candidate.autoResult);
       if(typeof refreshContractorRankUi==='function')refreshContractorRankUi();
