@@ -3258,7 +3258,7 @@
           "sourceText": "レムネス：私はレムネス。……止まってください。ここより先は通しません。",
           "sourceLine": 580,
           "background": "images/maps/bg_stone_hall.webp",
-          "portrait": "images/monsters/remnes_memory_star3_20261004.webp"
+          "portrait": "images/monsters/character_remnes_3_fullbody_20261130.webp"
         },
         {
           "id": "pb_17_post_04",
@@ -3278,7 +3278,7 @@
           "sourceText": "レムネス：後ろへ。……どうか、お下がりを。",
           "sourceLine": 582,
           "background": "images/maps/bg_stone_hall.webp",
-          "portrait": "images/monsters/remnes_memory_star3_20261004.webp"
+          "portrait": "images/monsters/character_remnes_3_fullbody_20261130.webp"
         },
         {
           "id": "pb_17_post_06",
@@ -3324,7 +3324,7 @@
           "sourceText": "レムネス：……お待ちを。まだ、道が……。",
           "sourceLine": 586,
           "background": "images/maps/bg_stone_hall.webp",
-          "portrait": "images/monsters/remnes_memory_star3_20261004.webp"
+          "portrait": "images/monsters/character_remnes_3_fullbody_20261130.webp"
         },
         {
           "id": "pb_17_post_10",
@@ -3378,7 +3378,7 @@
           "sourceText": "レムネス：……星の道。……お帰りの、道を。",
           "sourceLine": 591,
           "background": "images/maps/bg_stone_hall.webp",
-          "portrait": "images/monsters/remnes_memory_star3_20261004.webp"
+          "portrait": "images/monsters/character_remnes_3_fullbody_20261130.webp"
         },
         {
           "id": "pb_17_post_15",
@@ -6043,7 +6043,7 @@
     "ニコ": "images/monsters/nico_maker_star2_20261004.webp",
     "サフィラ": "images/monsters/character_safira_2_fullbody_20261123.webp",
     "レグス": "images/monsters/character_regus_2_fullbody_20261123.webp",
-    "レムネス": "images/monsters/remnes_memory_star3_20261004.webp",
+    "レムネス": "images/monsters/character_remnes_3_fullbody_20261130.webp",
     "ネメシオン": "images/monsters/nemesion_20260920.webp",
     "グノーシス": "images/tutorial/characters/gnosis-dialogue-transparent-final.png",
     "ガルドラ": "images/tutorial/characters/galdra_story_v1.webp",
