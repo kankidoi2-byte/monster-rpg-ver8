@@ -418,7 +418,6 @@ function huntVictoryItemsLine(items){
   return items.map(name=>`${name} ×1`).join('・');
 }
 function prepareSingleVictoryReward(){
-  const materialQuest=activeHuntRequest?.source==='material_quest';
   const bless=beginGBlessVictory();
   const turnBonusActive = hasHuntCondition('swift_clear');
   const turnBonusSucceeded = huntTurnBonusSucceeded();
@@ -445,10 +444,10 @@ function prepareSingleVictoryReward(){
     displayedCoinGain += bonus;
     if(bless){bless.baseCoins+=bonus;bless.fixedCoins=bonus;}
     msg += `<br>黄金郷ボーナス：コイン${bonus}枚獲得！`;
-  } else if (!materialQuest&&grantGoldenLandMapFromHuntWin(activeHuntRequest?.difficultyId)) {
+  } else if (grantGoldenLandMapFromHuntWin(activeHuntRequest?.difficultyId)) {
     msg += '<br>黄金郷への地図を入手！';
   }
-  if (!materialQuest&&enemy.dropItem) {
+  if (enemy.dropItem) {
     const dropRate = Number.isFinite(enemy.dropRate) ? enemy.dropRate : 1;
     if (Math.random() < (typeof traitDropRate==='function'?traitDropRate(dropRate):dropRate)) {
       save.items[enemy.dropItem] = (save.items[enemy.dropItem]||0)+1;
@@ -457,7 +456,7 @@ function prepareSingleVictoryReward(){
       msg += `<br>${dropVisual}${enemy.dropItemName||enemy.dropItem}を入手！`;
     }
   }
-  const alchemyMaterial = materialQuest?null:grantAlchemyMaterialReward();
+  const alchemyMaterial = grantAlchemyMaterialReward();
   if (alchemyMaterial) {
     materialRewards.push(alchemyMaterial.name);
     msg += `<br>${itemInlineVisual(alchemyMaterial)} ${alchemyMaterial.name}を入手！`;
@@ -472,13 +471,11 @@ function prepareSingleVictoryReward(){
   const godCoreEligible=canDropGodCoreFromVictory(activeHuntRequest,enemy);
   if(typeof recordWorldMapVictory==='function') recordWorldMapVictory();
   const itemRewards=grantWorldMapVictoryItems(activeHuntRequest,Math.random,godCoreEligible);
-  const questReward=materialQuest?materialQuestGrantVictory(activeHuntRequest.difficultyId):null;
   if(itemRewards.length)msg+=`<br>${huntVictoryItemsLine(itemRewards)}を入手！`;
   return {message:msg,outcome:{
     kind:'victory', title:`${enemy.name}を討伐！`, exp:expGain, coins:displayedCoinGain, ...(bless?{bless}:{}),
     ...(itemRewards.length?{itemRewards}:{}),
-    materials:materialQuest?null:materialRewards,contractorExp:contractorReward.amount,
-    ...(questReward?{materialQuestReward:questReward}:{}),
+    materials:materialRewards,contractorExp:contractorReward.amount,
     note:turnBonusActive && turnBonusSucceeded ? `迅速討伐達成・${battleTurnCount}ターン` : `${battleTurnCount}ターンで勝利`
   }};
 }
@@ -512,7 +509,8 @@ function prepareNormalVictory(receipt){
     multiBattle=battle?structuredClone(battle):battle;
     normalVictoryPreparing=true;
     if(typeof autoRecordVictory==='function')autoRecordVictory(receipt.multi);
-    const result=receipt.multi?prepareMultiVictoryReward():prepareSingleVictoryReward();
+    const result=receipt.multi?prepareMultiVictoryReward():
+      activeHuntRequest?.source==='material_quest'?prepareMaterialQuestVictoryReward():prepareSingleVictoryReward();
     // Include catalog/rank effects of all drops before the single primary write.
     syncItemDexFromInventory();
     if(typeof prepareTutorialBattleVictoryCheckpoint==='function')prepareTutorialBattleVictoryCheckpoint();

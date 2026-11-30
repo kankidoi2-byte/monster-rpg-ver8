@@ -197,3 +197,27 @@ function materialQuestFinishAction(action,tierId=activeHuntRequest?.difficultyId
   if(!currentEvolution&&action==='repeat')return materialQuestDepart(tierId,repeats);
   return true;
 }
+
+/* Keep ordinary world-map rewards untouched. This route shares their core EXP,
+   coin, G-BLESS, and rank calculations, but never enters the field-loot path. */
+function prepareMaterialQuestVictoryReward(){
+  const bless=beginGBlessVictory();
+  const baseExp=enemy.expBonus||(35+Math.floor(Math.random()*25));
+  const baseCoins=enemy.coinBonus||(8+Math.floor(Math.random()*10));
+  const exp=gBlessHuntReward(baseExp,false,'exp',bless);
+  const rawCoins=gBlessHuntReward(baseCoins,false,'coins',bless);
+  const coins=typeof traitCoinReward==='function'?traitCoinReward(rawCoins):rawCoins;
+  save.coins+=coins;
+  let message=enemy.name+'を倒した！<br>'+grantPartyExp(exp,{saveNow:false,animate:false});
+  message+='<br>コイン'+coins+'枚獲得！';
+  save.history.wins=(save.history.wins||0)+1;
+  save.history.logs=save.history.logs||[];
+  save.history.logs.push(enemy.name+'に勝利');
+  if(save.history.logs.length>30)save.history.logs=save.history.logs.slice(-30);
+  const difficultyId=activeHuntRequest.difficultyId;
+  const contractorExp=typeof grantContractorBattleWin==='function'?grantContractorBattleWin({difficultyId,enemies:[enemy]}).amount:0;
+  if(typeof progressActiveExpeditions==='function')progressActiveExpeditions(Math.random,{saveNow:false});
+  const reward=materialQuestGrantVictory(difficultyId);
+  return {message,outcome:{kind:'victory',title:enemy.name+'を討伐！',exp,coins,contractorExp,
+    ...(bless?{bless}:{}),materialQuestReward:reward,note:battleTurnCount+'ターンで勝利'}};
+}
