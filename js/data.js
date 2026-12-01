@@ -1363,18 +1363,22 @@ const SKILL110_CATALOG = [
   {"id":"s110_110","name":"オーバーリバース","cost":25,"power":0,"type":"normal","types":["normal"],"effect":"tactical","chance":null,"tactical":{"heal":{"flat":60,"perLevel":5},"cleanse":["poison","paralysis","confusion"],"restoreAttack":true,"guard":0.4},"form":"generic","requirements":{"entityKinds":["monster","character"],"requiredAll":[]},"universal":true,"tier":"最強","acquisition":"synthesis","exclusiveMonsterId":null,"sourceUnitId":"skill110","sourceEntityKind":null,"tags":["source:shared","role:support","form:generic","element:normal"],"detailedDesc":"自分の最大HPに応じて回復。次に受ける攻撃技を40%軽減。自分の毒・麻痺・こんらんを解除。攻撃倍率が1未満なら1へ戻す（強化維持）","customDesc":"HPと状態を回復し、態勢を立て直す。","desc":"HPと状態を回復し、態勢を立て直す。"}
 ];
 // Separate from the immutable-in-practice catalog: these rules never grant equipment
-// eligibility or change a card in inventory. Scope-only entries are not active effects.
+// eligibility or change a card in inventory.
 const SKILL_NAMED_BONUSES = Object.freeze({
   s110_103: {scope:{entityKind:'monster',nameIncludes:'エリクシオン'}, effect:{damageMultiplier:1.3},
     text:'『エリクシオン』と名の付くモンスターの場合、攻撃力が上がる。'},
   s110_099: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}, effect:{targetHpBonus:0.3},
     text:'『ネメシオン』と名の付くモンスターの場合、相手のHPが多いほど威力が上がる。'},
   s110_106: {scope:{entityKind:'character',nameIncludes:'ヴェーラ'}, effect:{powerMultiplier:1.5,hits:3},
-    text:'『ヴェーラ』と名の付くキャラクターの場合、3回攻撃になり、威力が上がる。'},
-  s110_092: {scope:{entityKind:'monster',nameIncludes:'オルカ'}},
-  s110_105: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}},
-  s110_104: {scope:{unitIds:['alchemion','kimeragna','kimeragna_apex','galdra','elixion']}},
-  s110_096: {scope:{entityKind:'monster',nameIncludes:'偽竜'}}
+    text:'『ヴェーラ』と名の付くキャラクターの場合、連続攻撃になり、威力が上がる。'},
+  s110_092: {scope:{entityKind:'monster',nameIncludes:'オルカ'}, effect:{drain:0.3},
+    text:'『オルカ』と名の付くモンスターの場合、相手から奪った力で回復する。'},
+  s110_105: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}, effect:{recoil:0},
+    text:'『ネメシオン』と名の付くモンスターの場合、反動を受けない。'},
+  s110_104: {scope:{unitIds:['alchemion','kimeragna','kimeragna_apex','galdra','elixion']}, effect:{recoil:0.075},
+    text:'錬成で生まれたモンスターの場合、反動が半分になる。'},
+  s110_096: {scope:{entityKind:'monster',nameIncludes:'偽竜'}, effect:{ignoreDefense:true},
+    text:'『偽竜』と名の付くモンスターの場合、相手の守りを無視する。'}
 });
 function matchesNamedSkillScope(skillId,unit){
   const scope=SKILL_NAMED_BONUSES[skillId]?.scope;

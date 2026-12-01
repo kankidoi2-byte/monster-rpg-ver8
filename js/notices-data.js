@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261202-named-skill-wielders-expanded',date:'2026-12-02',category:'update',title:'オルカアビスなどにも「名の効果」を追加しました',body:'オルカアビス、アポカリプスノヴァ、錬核崩砕、コード・アルファに、特定の仲間が使うと発動する効果を追加しました。使い手と効果は技カードで確かめられます。'},
   {id:'20261201-home-drift-record',date:'2026-12-01',category:'update',title:'ホームに「漂流記録」が流れ着くようになりました',body:'序章の終幕をクリアすると、ホームから漂流記録を見られます。記録を最後まで見届けると、一緒に流れ着いた品を拾えます（1日5回・毎日4:00更新）。'},
   {id:'20261201-world-map-pin-align',date:'2026-12-01',category:'fix',title:'世界地図で選んだ場所の丸いピンの位置を修正しました',body:'火山などを選んだとき、金色の輪がピンの中央にそろい、地名に重ならずに表示されます。'},
   {id:'20261201-material-quest-cyber-corridor',date:'2026-12-01',category:'update',title:'素材クエスト「電脳回廊」を追加しました',body:'序章の終幕をクリアすると、世界地図から経験値データを集められる電脳回廊に出発できます。'},
