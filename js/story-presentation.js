@@ -113,7 +113,6 @@ function showStoryFace(img, portrait, face, previous) {
 function renderStoryStage(container,card,characters,previous=new Map()){
   const slots=['left','center','right'];
   container.classList.add('story-authored-stage');
-  container.dataset.count=Object.keys(card.stage).length;
   container.replaceChildren();
   for(const slot of slots){
     const id=card.stage[slot];

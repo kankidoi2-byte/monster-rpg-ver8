@@ -112,6 +112,36 @@ try{
  assert(!(await page.locator('body').innerText()).includes('序章完了！'));
  await seed('pb_07');
  checkDialoguePortraits(await readDialoguePortraits(page));
+ // An old numeric cursor on a hidden direction resolves without replaying a grant.
+ await seed('pb_11',15);
+ assert.equal(await card(),'pb_11_pre_17');
+ assert.equal(await page.evaluate(()=>prologuePart2EpisodeState('pb_11').cursor),15);
+ await next();
+ assert.equal(await card(),'pb_11_pre_18');
+ await seed('pb_15','pb_15_post_05');
+ await page.getByRole('button',{name:'自動',exact:true}).click();
+ await page.getByRole('button',{name:'ログ',exact:true}).click();
+ await page.waitForTimeout(1900);
+ assert.equal(await card(),'pb_15_post_05');
+ await page.locator('#prologuePart2Log button').click();
+ await page.waitForFunction(()=>prologuePart2Step()?.id==='pb_15_post_06');
+ // The interrupt and optional readers use the same artwork and never spend rewards.
+ const extra=await page.evaluate(()=>{
+  const snapshot=JSON.stringify(save);
+  let resumed=0;
+  prologuePart2Raid={cards:prologuePart2Data().battles.p2_14_a.interruptCards,index:0,resume:()=>resumed++};
+  renderProloguePart2Raid();
+  const speaker=document.querySelector('#prologuePart2Raid img.is-speaking').alt;
+  prologuePart2RaidNext();prologuePart2RaidNext();
+  prologuePart2OpenOptional('expedition');
+  const reader=document.getElementById('prologuePart2Optional');
+  const first=reader.querySelector('.is-speaking').alt;
+  prologuePart2NextOptional();
+  const second=reader.querySelector('.is-speaking').alt;
+  prologuePart2CloseOptional(false);
+  return [speaker,resumed,first,second,JSON.stringify(save)===snapshot];
+ });
+ assert.deepEqual(extra,['グノーシス',1,'トビア','グノーシス',true]);
  await seed('pb_07');
  assert.equal(await card(),'pb_07_pre_01');
  assert.equal(await page.evaluate(()=>authorityUnlocked()),false);

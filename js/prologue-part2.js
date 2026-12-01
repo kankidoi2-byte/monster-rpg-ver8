@@ -180,7 +180,19 @@ function prologuePart2Log(){
   const ui=prologuePart2Ui,log=document.getElementById('prologuePart2Log');
   if(!ui||!log)return;
   log.hidden=!log.hidden;
-  if(!log.hidden){prologuePart2Typewriter?.finish();if(ui.autoTimer){clearTimeout(ui.autoTimer);ui.autoTimer=null;}}
+  if(log.hidden){
+    prologuePart2ScheduleAuto(ui,prologuePart2Step());
+  }else{
+    prologuePart2Typewriter?.finish();
+    clearTimeout(ui.autoTimer);
+    ui.autoTimer=null;
+  }
+}
+function prologuePart2ScheduleAuto(ui,step){
+  if(!ui.auto||ui!==prologuePart2Ui||step!==prologuePart2Step()||!document.getElementById('prologuePart2Log')?.hidden)return;
+  const delay=step.presentation==='picture'?1800:Math.max(850,Math.min(prologuePart2ResolveText(step).length*28,2500));
+  clearTimeout(ui.autoTimer);
+  ui.autoTimer=setTimeout(()=>prologuePart2AdvanceCard(step),delay);
 }
 function prologuePart2ToggleAuto(){
   if(!prologuePart2Ui)return;
@@ -384,6 +396,7 @@ function renderProloguePart2(){
   const production=step.kind==='production';
   const effect=step.effect||(['pb_15_post_05','pb_18_post_01'].includes(step.id)?'closeRift':'');
   const conversation=textKind||production;
+  if(!conversation)ui.auto=false;
   const battle=step.kind==='battle'?prologuePart2Data().battles[step.battleId]:null;
   const text=textKind?prologuePart2ResolveText(step):prologuePart2BattlePreparationText(battle);
   if(textKind&&!ui.seen.some(s=>s.id===step.id))ui.seen.push({id:step.id,text,speaker:production?null:step.speaker});
@@ -420,10 +433,7 @@ function renderProloguePart2(){
   const element=document.getElementById('prologuePart2Text');
   if(!ui.tutorialReplay)presentStoryCard(root,step,STORY_CHARACTERS,text,previous);
   if(!conversation){element.textContent=text;return;}
-  const animateDone=()=>{
-    if(prologuePart2Ui!==ui||prologuePart2Step()!==step||!document.getElementById('prologuePart2Log')?.hidden)return;
-    if(ui.auto)ui.autoTimer=setTimeout(()=>prologuePart2AdvanceCard(step),Math.max(850,Math.min(text.length*28,2500)));
-  };
+  const animateDone=()=>prologuePart2ScheduleAuto(ui,step);
   if(picture)animateDone();
   else prologuePart2Typewriter=createStoryTypewriter(element,text,animateDone);
 }

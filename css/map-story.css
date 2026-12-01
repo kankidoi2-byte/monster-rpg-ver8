@@ -113,7 +113,6 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 .story-inset-page>.story-scene-panel{position:relative;padding:1.5rem 1rem 1rem}
 .story-inset-actions{display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap}
 .story-inset-actions button{min-height:44px}
-.story-authored-stage .story-scene-portrait[data-slot]{position:absolute;left:23%;bottom:var(--portrait-lift);height:calc(80% * var(--portrait-scale));max-width:calc(var(--portrait-width,48%) * min(1,var(--portrait-scale)));object-fit:contain;object-position:center bottom;transform-origin:50% 100%;transform:translateX(-50%);animation:none}
+.story-authored-stage .story-scene-portrait[data-slot]{position:absolute;left:21%;bottom:var(--portrait-lift);height:calc(80% * var(--portrait-scale));max-width:calc(41% * min(1,var(--portrait-scale)));object-fit:contain;object-position:center bottom;transform-origin:50% 100%;transform:translateX(-50%);animation:none}
 .story-authored-stage .story-scene-portrait[data-slot="center"]{left:50%}
-.story-authored-stage .story-scene-portrait[data-slot="right"]{left:77%}
-.story-authored-stage[data-count="3"]{--portrait-width:36%}
+.story-authored-stage .story-scene-portrait[data-slot="right"]{left:79%}

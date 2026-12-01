@@ -78,6 +78,7 @@ assert.equal(scene('pb_ep_kenno_01').effect,'pledgeLight');
 for(const e of d.episodes)for(const s of e.steps){
  if(s.effect)assert(d.sceneEffects.includes(s.effect),s.effect);
  assert(s.stage&&s.scene,s.id);
+ if(s.kind==='dialogue'&&!['契約者','門番','旅人','御者'].includes(s.speaker))assert(portraits[s.speaker],s.id);
  const actors=Object.values(s.stage);
  assert.equal(new Set(actors).size,actors.length,s.id);
  for(const id of actors){assert(characters[id],id);assert(fs.existsSync(characters[id].portrait),s.id);}
