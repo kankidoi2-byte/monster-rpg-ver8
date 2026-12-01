@@ -483,8 +483,7 @@ function tacticalSkillBonusMultiplier(move,actorIsPlayer,actorEntry=null,targetE
 function tacticalSkillPower(move,actorIsPlayer,actorEntry=null,targetEntry=null){
   return Math.floor((Number(move?.[1])||0)*tacticalSkillBonusMultiplier(move,actorIsPlayer,actorEntry,targetEntry));
 }
-function resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry=null,targetEntry=null,actualDamage=0){
-  const config=tacticalSkillProfile(move);
+function resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry=null,targetEntry=null,actualDamage=0,config=tacticalSkillProfile(move)){
   if(!config)return '';
   const {actor,target}=tacticalCombatants(actorIsPlayer,actorEntry,targetEntry),messages=[];
   const heal=(amount,label)=>{
@@ -621,24 +620,28 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
   const storyToken=typeof mapStoryBattleToken==='function'?mapStoryBattleToken():null;
   const {actor,target}=tacticalCombatants(actorIsPlayer,actorEntry,targetEntry);
   actor.attack=actor.attack;target.attack=target.attack;
-  const config=tacticalSkillProfile(move)||{},power=Number(move[1])||0;
+  const named=matchesNamedSkillScope(move[8],actor.mon)?SKILL_NAMED_BONUSES[move[8]].effect:null;
+  const baseConfig=tacticalSkillProfile(move)||{};
+  const config=named?{...baseConfig,...named}:baseConfig;
+  const power=Number(move[1])||0;
   const sourceId=actor.visualId,targetId=power>0||config.debuff||config.dispel?target.visualId:sourceId;
   const animated=typeof playBattleSkillMotion==='function'?await playBattleSkillMotion(sourceId,targetId,move,{untilImpact:true}):false;
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return {animated:false};
+  const namedMessage=named?`<br>${actor.name}の名が、技の力を引き出した！`:'';
   let message=`${actor.name}の「${move[0]}」！`,actualDamage=0;
   if(power>0){
     const charge=skillChargeMultiplier(actor.charge);
     actor.charge=false; // One attack attempt consumes focus, including a miss.
     const actorKey=actorEntry?.id||singleEnemyKokoroLinkKey();
     if(!actorIsPlayer&&enemyKokoroLinkMisses(actorKey)){
+      if(named?.recoil!==undefined)message+=namedMessage;
       message+='<br>目くらましで攻撃は外れた！';
-      if(config.recoil){const recoilMove=[...move];recoilMove[9]={recoil:config.recoil};message+=`<br>${resolveTacticalSkillEffects(recoilMove,actorIsPlayer,actorEntry,targetEntry)}`;}
+      if(config.recoil)message+=`<br>${resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry,targetEntry,0,{recoil:config.recoil})}`;
     }else{
       const defender=target.mon;
       const r=typeEff(moveTypes(move),defender.types);
       // Resolve the acting species and the defender's *pre-hit* HP once per attack.
       // Do not mutate a shared move, consume another roll, or persist a buff.
-      const named=matchesNamedSkillScope(move[8],actor.mon)?SKILL_NAMED_BONUSES[move[8]].effect:null;
       const resolvedPower=named?.powerMultiplier?Math.round(power*named.powerMultiplier):power;
       let conditional=tacticalSkillBonusMultiplier(move,actorIsPlayer,actorEntry,targetEntry);
       if(named?.damageMultiplier)conditional*=named.damageMultiplier;
@@ -655,9 +658,9 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
       const statMultiplier=battleStatDamageMultiplier(actor.mon,actor.level,defender,target.level,config.ignoreDefense?1:playerLinkDefenseMultiplier(target.isPlayer))*(typeof traitDamageMultiplier==='function'?traitDamageMultiplier(actorIsPlayer,move,actorEntry,targetEntry):1);
       const rawTotal=(resolvedPower*boost.multiplier*attack*typeMultiplier+combatRandom()*9)*charge*conditional*difficulty*huntMapAttackMultiplier(moveTypes(move))*statMultiplier;
       const total=Math.max(1,Math.floor(rawTotal*defense));
-      const hits=Math.max(1,Math.floor(named?.hits||config.hits||1));
+      const hits=Math.max(1,Math.floor(config.hits||1));
       const wholeBarrier=target.isPlayer?skill110IncomingDamage(rawTotal,config.ignoreDefense,1-defense):{hpDamage:total,absorbed:0};
-      if(named&&!wholeBarrier.evaded)message+=`<br>${actor.name}の名が、技の力を引き出した！`;
+      if(named&&(!wholeBarrier.evaded||named.recoil!==undefined))message+=namedMessage;
       for(let hit=0;hit<hits&&target.hp>0;hit++){
         const hitDamage=Math.floor(wholeBarrier.hpDamage/hits)+(hit<wholeBarrier.hpDamage%hits?1:0);
         const barrier={...wholeBarrier,hpDamage:hitDamage,absorbed:hit===0?wholeBarrier.absorbed:0,reduced:hit===0?wholeBarrier.reduced:0};
@@ -674,7 +677,7 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
       message+=thawBattleFreeze(target,move,!wholeBarrier.evaded);
       target.guard=false;target.shield=false;
       if(actorIsPlayer){const drain=applyPlayerKokoroLinkLifeSteal(actualDamage);if(drain)message+=`<br>${drain}`;}
-      const effects=resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry,targetEntry,actualDamage);if(effects)message+=`<br>${effects}`;
+      const effects=resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry,targetEntry,actualDamage,config);if(effects)message+=`<br>${effects}`;
     }
   }else{
     const effects=resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry,targetEntry);if(effects)message+=`<br>${effects}`;
