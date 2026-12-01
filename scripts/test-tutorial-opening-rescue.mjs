@@ -16,6 +16,7 @@ const context=vm.createContext({console,Date:{now:()=>clock},
   show:id=>screen=id,
   document:{getElementById:get,createElement:node,addEventListener(){},body:node(),querySelector:s=>s==='.screen.active'?{id:screen}:null},
   window:{addEventListener(){}},requestAnimationFrame(){},setTimeout:f=>queued.push(f),
+  commitSaveMutation:mutate=>{mutate();return context.saveGame();},
   currentTutorialState:()=>saved,setTutorialStep:id=>saved.stepId=id,saveGame:()=>{saveCount++;return true;}
 });
 vm.runInContext(read('js/tutorial.js'),context);

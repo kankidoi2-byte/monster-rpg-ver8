@@ -24,24 +24,6 @@
     "reason": "Export intentionally serializes current in-memory data even when browser storage fails. Blocking the download would remove the recovery path named by the storage-failure notice."
   },
   {
-    "id": "tutorial-step",
-    "file": "js/tutorial.js",
-    "function": "persistTutorialStep",
-    "reason": "Keep the current tutorial checkpoint in memory and let the next successful save include it. Do not block dialogue progression or add replay; reloading before recovery may return to the previous stored step."
-  },
-  {
-    "id": "tutorial-flow-start",
-    "file": "js/tutorial.js",
-    "function": "startTutorialFlow",
-    "reason": "Keep the selected tutorial step and chapter gate in memory for the next successful save. Preserve flow-start behavior rather than forcing a restart after a transient write failure."
-  },
-  {
-    "id": "tutorial-flow-checkpoint",
-    "file": "js/tutorial.js",
-    "function": "checkpointTutorialFlow",
-    "reason": "Keep the continueAt checkpoint in memory and allow the existing return-screen flow. A later successful save persists it; reloading first can return to the old checkpoint. Do not add tutorial retries."
-  },
-  {
     "id": "tutorial-hunt-map-dex",
     "file": "js/tutorial.js",
     "function": "renderTutorialHuntChoice",

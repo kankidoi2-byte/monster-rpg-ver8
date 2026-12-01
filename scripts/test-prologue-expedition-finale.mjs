@@ -115,14 +115,14 @@ busyLegacy.save.progress.tutorial.stepId='expedition_destination';
 const busyBefore=JSON.stringify(busyLegacy.save.expeditions);
 assert.equal(vm.runInContext("resolveTutorialExpeditionResumeStep('prologue','expedition_destination',false)",busyLegacy),'expedition_replay',
   'a full legacy slot must resume at the already-guided explanation');
-assert.equal(busyLegacy.save.progress.tutorial.expeditionDispatched,true,'existing activity must satisfy the one-time expedition requirement');
+assert.equal(busyLegacy.save.progress.tutorial.expeditionDispatched,false,'choosing the route must leave the flag for the checkpoint transaction');
 assert.equal(JSON.stringify(busyLegacy.save.expeditions),busyBefore,'routing must preserve the existing expedition exactly');
 
 const completedLegacy=makeTutorialContext({completedCount:2});
 completedLegacy.save.progress.tutorial.stepId='expedition_home_open';
 assert.equal(vm.runInContext("resolveTutorialExpeditionResumeStep('prologue','expedition_home_open',false)",completedLegacy),'expedition_replay',
   'completed expedition history must not force another dispatch');
-assert.equal(completedLegacy.save.progress.tutorial.expeditionDispatched,true);
+assert.equal(completedLegacy.save.progress.tutorial.expeditionDispatched,false);
 
 const freshRoute=makeTutorialContext();
 freshRoute.save.progress.tutorial.stepId='expedition_destination';

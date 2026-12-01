@@ -24,7 +24,7 @@ const TUTORIAL_STEP_MODES=new Set(Object.values(TUTORIAL_STEP_MODE));
 const tutorialFlows=new Map();
 const tutorialUiState={
   active:false,flowId:null,steps:[],index:0,persist:false,replay:false,
-  returnScreen:null,target:null,previousFocus:null,lastFocusedStep:null,advancePendingStepId:null
+  returnScreen:null,target:null,previousFocus:null,lastFocusedStep:null,advancePendingStepId:null,saveFailed:false,retryIndex:null
 };
 // Presentation-only state: never serialized into a player's save.
 const tutorialDialogueState={step:null,page:0,lockedUntil:0,renderToken:0};
@@ -799,7 +799,7 @@ async function confirmTutorialElnaContract(){
   }finally{
     tutorialElnaContractBusy=false;
   }
-  if(tutorialUiState.active&&tutorialUiState.steps[tutorialUiState.index]?.id===step.id)tutorialNext(true);
+  if(tutorialUiState.active&&tutorialUiState.steps[tutorialUiState.index]?.id===step.id)tutorialNext(true,null,committed.replay?null:'elna_contract_departure');
   else updateTutorialMenuSummary();
   return true;
 }
@@ -874,34 +874,61 @@ function renderTutorialStep(){
     setTimeout(()=>step.input==='player_name'?nameInput?.focus({preventScroll:true}):bubble.focus({preventScroll:true}),0);
   }
 }
-function persistTutorialStep(){
-  if(!tutorialUiState.persist)return;
-  const step=tutorialUiState.steps[tutorialUiState.index];
-  if(step)setTutorialStep(persistedTutorialStepId(step));
-  if(typeof saveGame==='function')/* save-result-allow: tutorial-step */saveGame();
-  updateTutorialMenuSummary();
+// UI steps can share a durable checkpoint (e.g. the battle lessons).
+// Keep the current overlay, page and focus until the primary write commits.
+function persistTutorialStep(stepId,{chapterGate,existingExpedition=false}={}){
+  return commitSaveMutation(()=>{
+    if(existingExpedition&&!markTutorialExistingExpeditionGuided())throw new Error('tutorial_expedition_checkpoint');
+    setTutorialStep(stepId);
+    if(chapterGate!==undefined)currentTutorialState().chapterGate=chapterGate;
+  });
 }
-function startTutorialFlow(flowId,{stepId=null,persist=false,returnScreen=null,checkpointSaved=false}={}){
+function moveTutorialStep(index,{actionCompleted=false,committedStepId=null}={}){
+  const step=tutorialUiState.steps[index];
+  const retryButton=document.getElementById('tutorialSaveRetry');
+  const checkpoint=persistedTutorialStepId(step);
+  if(tutorialUiState.persist&&committedStepId!==checkpoint&&!persistTutorialStep(checkpoint,{existingExpedition:step.id==='expedition_replay'})){
+    tutorialUiState.saveFailed=true;
+    // A reward or dispatch can have already committed the exact destination.
+    // If its later resume alias cannot be written, that step is still durable.
+    if(committedStepId!==step.id){
+      if(actionCompleted){
+        tutorialUiState.retryIndex=index;
+        if(retryButton)retryButton.hidden=false;
+      }
+      return false;
+    }
+  }
+  const from=tutorialUiState.steps[tutorialUiState.index];
+  if(tutorialUiState.saveFailed||(!actionCompleted&&!from.target&&!step.target))tutorialDialogueState.lockedUntil=Date.now()+250;
+  tutorialUiState.saveFailed=false;tutorialUiState.retryIndex=null;
+  if(retryButton)retryButton.hidden=true;
+  tutorialUiState.index=index;tutorialUiState.lastFocusedStep=null;
+  renderTutorialStep();updateTutorialMenuSummary();
+  return true;
+}
+function retryTutorialStepSave(){
+  if(!tutorialUiState.active||tutorialUiState.retryIndex==null)return false;
+  return moveTutorialStep(tutorialUiState.retryIndex,{actionCompleted:true});
+}
+function startTutorialFlow(flowId,{stepId=null,persist=false,returnScreen=null,checkpointSaved=false,resumeSavedId=null}={}){
   const steps=tutorialFlowSteps(flowId);
   if(!steps.length)return false;
   // Old saves may contain an in-between lesson STEP. Re-enter through
   // the saved workbench checkpoint so its ephemeral fixed recipe is restored.
   if(['lumina_start','lumina_execute','lumina_wait'].includes(stepId)&&flowId===TUTORIAL_MAIN_FLOW_ID)stepId='lumina_alchemy';
   const resolvedStepId=resolveTutorialStellaSkillResumeStep(resolveTutorialExpeditionResumeStep(flowId,stepId,false));
+  const index=tutorialStepIndex(steps,resolvedStepId);
+  if(index<0)return false;
+  const restoreFace=persist&&stepId&&currentTutorialState().stepId===steps[index].id;
+  const checkpoint=persistedTutorialStepId(steps[index]);
+  if(persist&&!checkpointSaved&&checkpoint!==resumeSavedId&&!persistTutorialStep(checkpoint,{chapterGate:false,existingExpedition:steps[index].id==='expedition_replay'}))return false;
   clearTutorialUi();
   tutorialUiState.active=true;tutorialUiState.flowId=flowId;tutorialUiState.steps=steps;
-  tutorialUiState.index=tutorialStepIndex(steps,resolvedStepId);tutorialUiState.persist=persist;
-  if(tutorialUiState.index<0){clearTutorialUi();return false;}
+  tutorialUiState.index=index;tutorialUiState.persist=persist;
   tutorialUiState.replay=false;tutorialUiState.returnScreen=returnScreen;
   tutorialUiState.previousFocus=document.activeElement;tutorialUiState.lastFocusedStep=null;
-  if(persist && stepId) tutorialFaceBookmark(steps[tutorialUiState.index],true);
-  if(persist&&!checkpointSaved){
-    const persistedStepId=persistedTutorialStepId(steps[tutorialUiState.index]);
-    setTutorialStep(persistedStepId);
-    const tutorialState=typeof currentTutorialState==='function'?currentTutorialState():null;
-    if(tutorialState)tutorialState.chapterGate=false;
-    if(typeof saveGame==='function')/* save-result-allow: tutorial-flow-start */saveGame();
-  }
+  if(restoreFace)tutorialFaceBookmark(steps[index],true);
   renderTutorialStep();
   updateTutorialMenuSummary();
   return true;
@@ -934,7 +961,7 @@ function tutorialPrevious(){
   const previousId=tutorialUiState.steps[tutorialUiState.index]?.previousStepId;
   const previousIndex=previousId?tutorialStepIndex(tutorialUiState.steps,previousId):tutorialUiState.index-1;
   if(previousIndex<0)return;
-  tutorialUiState.index=previousIndex;tutorialUiState.lastFocusedStep=null;persistTutorialStep();renderTutorialStep();
+  return moveTutorialStep(previousIndex);
 }
 function tutorialLinkedStepIndex(index){
   const step=tutorialUiState.steps[index];
@@ -963,8 +990,7 @@ function skipTutorialDialogue(){
   if(tutorialElnaContractBusy||!tutorialUiState.active||Date.now()<tutorialDialogueState.lockedUntil)return false;
   const nextIndex=tutorialDialogueSkipTargetIndex();
   if(nextIndex<0)return false;
-  tutorialUiState.index=nextIndex;tutorialUiState.lastFocusedStep=null;
-  persistTutorialStep();renderTutorialStep();return true;
+  return moveTutorialStep(nextIndex);
 }
 function tutorialStepCanAdvance(step){
   if(!step?.requiredPartyMin&&!step?.requiredPartyMax)return true;
@@ -977,27 +1003,20 @@ function tutorialStepCanAdvance(step){
 }
 function checkpointTutorialFlow(step){
   const returnScreen=tutorialUiState.returnScreen;
-  if(tutorialUiState.persist&&step?.continueAt){
-    setTutorialStep(step.continueAt);
-    if(typeof saveGame==='function')/* save-result-allow: tutorial-flow-checkpoint */saveGame();
-  }
+  if(tutorialUiState.persist&&step?.continueAt&&!persistTutorialStep(step.continueAt))return false;
   clearTutorialUi();restoreTutorialReturnScreen(returnScreen);updateTutorialMenuSummary();
+  return true;
 }
 function checkpointTutorialChapter(nextStepId){
   if(!tutorialUiState.persist||!nextStepId)return false;
-  setTutorialStep(nextStepId);
-  currentTutorialState().chapterGate=true;
-  if(typeof saveGame==='function'&&!saveGame()){
-    currentTutorialState().chapterGate=false;
-    return false;
-  }
+  if(!persistTutorialStep(nextStepId,{chapterGate:true}))return false;
   clearTutorialUi();
   if(typeof show==='function')show('storyMode');
   updateTutorialMenuSummary();
   return true;
 }
 function queueTutorialActionAdvance(stepId=tutorialCurrentStepId()){
-  if(!tutorialUiState.active||!stepId||tutorialCurrentStepId()!==stepId||tutorialUiState.advancePendingStepId===stepId)return false;
+  if(!tutorialUiState.active||tutorialUiState.retryIndex!=null||!stepId||tutorialCurrentStepId()!==stepId||tutorialUiState.advancePendingStepId===stepId)return false;
   tutorialUiState.advancePendingStepId=stepId;
   setTimeout(()=>{
     if(tutorialUiState.advancePendingStepId===stepId)tutorialUiState.advancePendingStepId=null;
@@ -1010,12 +1029,10 @@ function tutorialShouldUseReplayNextStep(step){
   if(step?.transition==='prepare_lumina_alchemy'
     &&typeof currentTutorialState==='function'
     &&currentTutorialState()?.alchemyLessonCompleted===true)return true;
-  if(step?.id==='expedition_intro'&&tutorialShouldUseExistingExpeditionPath(step.id)){
-    return markTutorialExistingExpeditionGuided();
-  }
-  return false;
+  return step?.id==='expedition_intro'&&tutorialShouldUseExistingExpeditionPath(step.id);
 }
-function tutorialNext(actionCompleted=false,choiceId=null){
+function tutorialNext(actionCompleted=false,choiceId=null,committedStepId=null){
+  if(tutorialUiState.retryIndex!=null)return retryTutorialStepSave();
   if(actionCompleted!==true&&choiceId===null&&typeof tutorialPresentationFinishTyping==='function'&&tutorialPresentationFinishTyping())return;
   if(!tutorialUiState.active||tutorialElnaContractBusy&&actionCompleted!==true)return;
   if(actionCompleted!==true&&Date.now()<tutorialDialogueState.lockedUntil)return;
@@ -1029,30 +1046,32 @@ function tutorialNext(actionCompleted=false,choiceId=null){
       tutorialUiState.lastFocusedStep=null;renderTutorialStep();return;
     }
     if(step.choices&&!step.choices.some(choice=>choice.id===choiceId))return;
-    tutorialDialogueState.lockedUntil=Date.now()+250;
   }
   if(step?.input==='elna_contract'&&actionCompleted!==true){void confirmTutorialElnaContract();return;}
   if(tutorialStepRequiresAction(step)&&actionCompleted!==true)return;
   if(!tutorialStepCanAdvance(step))return;
-  if(step?.transition&&!runTutorialTransition(step.transition))return;
+  if(step?.transition){
+    if(!runTutorialTransition(step.transition))return false;
+    if(tutorialUiState.persist)committedStepId=currentTutorialState().stepId;
+  }
   if(step?.waitForEvent){
     const waitScreen=activeScreenId();
-    persistTutorialStep();clearTutorialUi();tutorialRankUpWaitScreen=waitScreen;updateTutorialMenuSummary();return;
+    if(tutorialUiState.persist&&!persistTutorialStep(persistedTutorialStepId(step)))return false;
+    clearTutorialUi();tutorialRankUpWaitScreen=waitScreen;updateTutorialMenuSummary();return;
   }
   let nextStepId=tutorialShouldUseReplayNextStep(step)&&step?.replayNextStepId?step.replayNextStepId:step?.nextStepId;
   if(step?.id==='expedition_suitability'&&tutorialHasActivePrologueExpedition())nextStepId='expedition_active';
   nextStepId=tutorialRetryBattleGuideStep(step,nextStepId);
-  if(step?.chapterBreak&&nextStepId){checkpointTutorialChapter(nextStepId);return;}
-  if(nextStepId){
-    const nextIndex=tutorialStepIndex(tutorialUiState.steps,nextStepId);
-    if(nextIndex<0)return;
-    tutorialUiState.index=nextIndex;tutorialUiState.lastFocusedStep=null;persistTutorialStep();renderTutorialStep();return;
-  }
-  if(tutorialUiState.index>=tutorialUiState.steps.length-1){
-    if(step?.continueAt){checkpointTutorialFlow(step);return;}
+  if(step?.chapterBreak&&nextStepId)return checkpointTutorialChapter(nextStepId);
+  if(!nextStepId&&tutorialUiState.index>=tutorialUiState.steps.length-1){
+    if(step?.continueAt)return checkpointTutorialFlow(step);
     finishTutorialFlow();return;
   }
-  tutorialUiState.index+=1;tutorialUiState.lastFocusedStep=null;persistTutorialStep();renderTutorialStep();
+  const nextIndex=nextStepId?tutorialStepIndex(tutorialUiState.steps,nextStepId):tutorialUiState.index+1;
+  if(nextIndex<0)return false;
+  const moved=moveTutorialStep(nextIndex,{actionCompleted,committedStepId});
+  if(moved&&(step.dialogue||step.transition))tutorialDialogueState.lockedUntil=Date.now()+250;
+  return moved;
 }
 function restoreTutorialReturnScreen(returnScreen){
   if(returnScreen&&activeScreenId()!==returnScreen&&document.getElementById(returnScreen))show(returnScreen);
@@ -1065,7 +1084,7 @@ function finishTutorialFlow(){
   const enterPart2=persist&&flowId===TUTORIAL_MAIN_FLOW_ID&&!currentTutorialState().replaying;
   if(persist){
     if(flowId===TUTORIAL_MAIN_FLOW_ID){if(!commitTutorialPrologueCompletion())return;}
-    else{completeTutorial();if(typeof saveGame==='function'&&!saveGame())return;}
+    else if(!commitSaveMutation(()=>completeTutorial()))return;
   }
   clearTutorialUi();
   if(flowId===TUTORIAL_MAIN_FLOW_ID&&typeof show==='function'){
@@ -1148,6 +1167,9 @@ async function requestTutorialSkip(){
 function clearTutorialUi(){
   if(typeof tutorialPresentationStop==='function')tutorialPresentationStop();
   tutorialRankUpWaitScreen=null;
+  tutorialUiState.saveFailed=false;tutorialUiState.retryIndex=null;
+  const retryButton=document.getElementById('tutorialSaveRetry');
+  if(retryButton)retryButton.hidden=true;
   if(typeof closeGachaRates==='function')closeGachaRates();
   const overlay=document.getElementById('tutorialOverlay');
   clearTutorialTarget();
@@ -1177,7 +1199,6 @@ function openTutorialFromMenu(){
   if(mainSteps.length&&typeof currentTutorialState==='function'){
     const tutorial=currentTutorialState();
     if(tutorial.status!=='in_progress')return false;
-    tutorial.chapterGate=false;
     return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{
       stepId:tutorial.stepId||mainSteps[0].id,persist:true,returnScreen
     });
@@ -1190,7 +1211,7 @@ function resumeTutorialIfNeeded(){
   if(tutorialShouldAutoStart())return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{persist:true});
   if(tutorial.status!=='in_progress')return false;
   if(tutorial.chapterGate){if(typeof show==='function')show('storyMode');return true;}
-  return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:tutorial.stepId,persist:true});
+  return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:tutorial.stepId,persist:true,resumeSavedId:tutorial.stepId});
 }
 function resumeTutorialMainFlowAfterEvent(stepId,_replaying=false,{checkpointSaved=false}={}){
   if(!stepId)return false;
@@ -1230,7 +1251,7 @@ function offerGoldenLandTutorialGuide(){
   return startTutorialFeatureGuide('goldenLand',TUTORIAL_GOLDEN_LAND_FLOW_ID);
 }
 
-function ensureTutorialStarterContracts(){
+function ensureTutorialStarterContracts(checkpoint=null){
   if(typeof currentTutorialState!=='function'||typeof addInstance!=='function')return false;
   const tutorial=currentTutorialState();
   // A replay can start from an old completed save that never received the
@@ -1245,6 +1266,7 @@ function ensureTutorialStarterContracts(){
     if(!tutorial.starterContractsGranted&&typeof markTutorialStarterContractsGranted==='function'&&!markTutorialStarterContractsGranted())throw new Error('starter_contract_flag');
     save.party=starters.map(instance=>instance.uid);
     if(typeof setTutorialElnaGuestActive==='function')setTutorialElnaGuestActive(true);
+    if(checkpoint)setTutorialStep(checkpoint);
     if(typeof saveGame==='function'&&!saveGame())throw new Error('starter_contract_save');
     if(typeof updateParty==='function')updateParty();
     return true;
@@ -1288,7 +1310,7 @@ function tutorialRescueRequest(){
   return registerHuntRequest(request);
 }
 function startTutorialRescueBattle(){
-  if(tutorialTransitionBusy||!ensureTutorialStarterContracts())return false;
+  if(tutorialTransitionBusy||!ensureTutorialStarterContracts(tutorialUiState.persist?'elna_rescue_start':null))return false;
   tutorialTransitionBusy=true;
   tutorialBattleSession.active=true;tutorialBattleSession.kind='elna_rescue';
   tutorialBattleSession.firstSkillUsed=false;tutorialBattleSession.enemyQueue=TUTORIAL_RESCUE_ENEMY_IDS.slice(1);
@@ -1396,7 +1418,10 @@ function completeTutorialStellaMockVictory(){
 function runTutorialTransition(transition){
   if(transition==='start_elna_rescue')return startTutorialRescueBattle();
   if(transition==='grant_stella_skill_card')return Boolean(commitTutorialStellaSkillCard());
-  if(transition==='start_stella_mock_battle')return startTutorialStellaMockBattle();
+  if(transition==='start_stella_mock_battle'){
+    if(tutorialUiState.persist&&!persistTutorialStep('stella_mock_battle'))return false;
+    return startTutorialStellaMockBattle();
+  }
   if(transition==='prepare_lumina_alchemy')return prepareTutorialLuminaAlchemy();
   return false;
 }
@@ -1495,7 +1520,7 @@ function claimTutorialAlchemySupplyReward(){
   tutorialSupplyRewardBusy=false;
   renderTutorialSupplyReward();
   if(!result)return false;
-  if(tutorialUiState.active&&tutorialCurrentStepId()==='request_reward_claim')tutorialNext(true);
+  if(tutorialUiState.active&&tutorialCurrentStepId()==='request_reward_claim')tutorialNext(true,null,result.replay?null:'request_reward_received');
   else updateTutorialMenuSummary();
   return true;
 }
@@ -1613,7 +1638,6 @@ function resolveTutorialExpeditionResumeStep(flowId,stepId,replay=false){
     }
   }
   if(!tutorialShouldUseExistingExpeditionPath(stepId))return stepId;
-  if(!replay&&!markTutorialExistingExpeditionGuided())return stepId;
   return 'expedition_replay';
 }
 function tutorialExpeditionPartyReady(party=typeof getPartyInstances==='function'?getPartyInstances():[]){
@@ -1668,7 +1692,7 @@ function commitTutorialExpeditionDispatch(entry){
 }
 function handleTutorialExpeditionStarted(entry){
   if(!entry?.tutorialPrologue||!tutorialIsExpeditionDispatchStep())return false;
-  tutorialNext(true);return true;
+  tutorialNext(true,null,'expedition_active');return true;
 }
 function commitTutorialPrologueCompletion(){
   if(typeof currentTutorialState!=='function'||typeof save==='undefined')return false;
