@@ -15,7 +15,7 @@ const result=vm.runInContext(`(()=>{
   for(const step of steps){
     for(const [index,page] of (step.dialogue||[step]).entries()){
       if((page.scene||page.portrait)&&!step.target)
-        live.push({id:step.id,page:index+1,...earlyPrologueStoryCard(step.id,index+1,page)});
+        live.push({id:step.id,page:index+1,scene:page.scene,...earlyPrologueStoryCard(step.id,index+1,page)});
     }
   }
   return {steps,live,readers,characters:STORY_CHARACTERS};
@@ -40,6 +40,15 @@ for(const card of [...live,...readers.flat()]){
     const original=byPage.get(card.id.includes(':')?card.id:card.id+':1');
     if(original)for(const field of ['stage','face','speakers','motion','listenerFace'])
       assert.deepEqual(card[field],original[field],card.id+' '+field);
+  }
+}
+for(const sequence of [live,...readers]){
+  for(let i=1;i<sequence.length;i++){
+    const current=sequence[i],previous=sequence[i-1];
+    if(current.scene!==previous.scene||current.background!==previous.background)continue;
+    for(const [slot,id] of Object.entries(previous.stage)){
+      if(Object.values(current.stage).includes(id))assert.equal(current.stage[slot],id,current.id);
+    }
   }
 }
 assert.deepEqual(byPage.get('elna_contract_departure:4').stage,{left:'gnosis'});

@@ -532,6 +532,17 @@ function positionTutorialUi(){
         placement.maxHeight=room;
         placement.top=useBelow?Math.max(safeTop,center?center.y+targetGap:safeTop):center.y-16-Math.min(height,room);
         placement.side=useBelow?'below':'above';
+        // In short landscape screens, the minimum readable text can overflow
+        // the space above a button. Put the guide beside the whole target.
+        if(rect&&viewport.width>viewport.height&&room<height){
+          const left=rect.left-24,right=viewport.width-rect.right-24;
+          if(Math.max(left,right)>=bubbleRect.width){
+            placement.side=left>=right?'left':'right';
+            placement.left=left>=right?rect.left-12-bubbleRect.width:rect.right+12;
+            placement.top=safeTop;
+            placement.maxHeight=Math.max(0,safeBottom-safeTop);
+          }
+        }
       }
     }
   }

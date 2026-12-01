@@ -153,3 +153,7 @@ body[data-nonbattle-theme]:not(.title-mode) #tutorialOverlay #tutorialBubble .tu
   #tutorialRequestReportCard #tutorialRequestClaimButton{margin:4px 0}
   body:has(#tutorialRequestClaimButton.tutorial-target-active) #tutorialBubble{padding:19px 14px 8px;gap:3px}
 }
+
+@media(orientation:landscape) and (max-height:480px){
+  .tutorial-overlay.is-ui-guide-step .tutorial-bubble{width:min(40vw,360px)}
+}

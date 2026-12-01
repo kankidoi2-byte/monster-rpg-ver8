@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261202-tutorial-landscape-guide',date:'2026-12-02',category:'fix',title:'横画面で操作案内が魔導学園のボタンに重なる不具合を修正しました',body:'縦の空きが少ないときは案内をボタンの横に表示し、光っている場所を押せるようにしました。'},
   {id:'20261202-prologue-early-stage',date:'2026-12-02',category:'fix',title:'序章第1〜6話の会話と読み返しで立ち絵を修正しました',body:'会話中の立ち位置をそろえ、別れた人物はその場面から退場するようにしました。王都と錬成工房ではステラとルミナの全身が見えます。'},
   {id:'20261201-prologue-stage',date:'2026-12-01',category:'fix',title:'序章後半の会話で立ち絵と演出を修正しました',body:'会話に参加する人物が決まった位置に立ち、話すたびに左右が入れ替わることがなくなりました。空の台詞欄が出ていた演出も見直しました。'},
   {id:'20261201-home-drift-record',date:'2026-12-01',category:'update',title:'ホームに「漂流記録」が流れ着くようになりました',body:'序章の終幕をクリアすると、ホームから漂流記録を見られます。記録を最後まで見届けると、一緒に流れ着いた品を拾えます（1日5回・毎日4:00更新）。'},
