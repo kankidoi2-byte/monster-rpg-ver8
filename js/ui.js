@@ -425,6 +425,7 @@ function setContractorTitle(titleId){
   return true;
 }
 function contractorRankUpCanPresent(){
+  if(document.getElementById('driftDialog')?.open)return false;
   const active=document.querySelector('.screen.active')?.id;
   return !(typeof monsterStatusUi!=='undefined'&&monsterStatusUi)&&!(typeof tutorialDefersRankUpPresentation==='function'&&tutorialDefersRankUpPresentation())&&!(typeof rosterUi!=='undefined'&&(rosterUi.selecting||rosterUi.detailUid||rosterUi.confirmation))&&!(typeof gachaResultBlocksRank==='function'&&gachaResultBlocksRank())&&!(typeof isCharacterGachaPresenting==='function'&&isCharacterGachaPresenting())&&!document.body.classList.contains('title-mode')&&!['battle','battleItemSelect','contractConfirm'].includes(active||'')&&document.getElementById('contractorRankUpOverlay')?.classList.contains('hidden');
 }
@@ -526,6 +527,7 @@ function selectHomeFavorite(id){
   return true;
 }
 function renderHome(){
+  if(typeof DriftRecord!=='undefined')DriftRecord.refresh();
   if(typeof refreshGiftUi==='function')refreshGiftUi();
   if(typeof renderNonbattleHomeContext==='function')renderNonbattleHomeContext();
   if(typeof renderHomeBanners==='function')renderHomeBanners();
