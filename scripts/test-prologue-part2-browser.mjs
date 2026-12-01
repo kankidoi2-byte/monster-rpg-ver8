@@ -502,7 +502,7 @@ try{
  // Verify reordered epilogue with real navigation; no removed duplicate decision cards.
  await seed('pb_ep','pb_ep_dragon_15');const observed=[];
  for(let i=0;i<35;i++){const id=await card();observed.push(id);if(id==='pb_ep_gacha_01')break;await next();}
- const ordered=['pb_ep_dragon_15','pb_ep_post_03','pb_ep_post_04','pb_ep_post_05','pb_ep_dragon_16','pb_ep_dragon_17','pb_ep_post_05b','pb_ep_post_05c','pb_ep_post_05d','pb_ep_dragon_19','pb_ep_dragon_20','pb_ep_dragon_21','pb_ep_dragon_22','pb_ep_battle','pb_ep_post_01','pb_ep_post_02','pb_ep_gacha_01'];
+ const ordered=['pb_ep_dragon_15','pb_ep_post_03','pb_ep_post_04','pb_ep_post_05','pb_ep_dragon_16','pb_ep_dragon_17','pb_ep_post_05b','pb_ep_post_05c','pb_ep_post_05d','pb_ep_dragon_19','pb_ep_dragon_20','pb_ep_dragon_21','pb_ep_dragon_22','pb_ep_post_01','pb_ep_post_02','pb_ep_gacha_01'];
  assert.deepEqual(observed,ordered);
  // Inject a primary write failure only; completion/coins/unlock must roll back together.
  await seed('pb_ep','pb_ep_complete');

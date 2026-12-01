@@ -1,79 +1,54 @@
 import assert from 'node:assert/strict';
 
-// Read the live nameplate and the images on the character stage after decoding.
-// Seed each cursor so mutually exclusive contract outcomes are all exercised.
+// Exercise real DOM, image decoding and both saved cursor formats, including
+// direction-only cursors that old versions could leave a player on.
 export async function readDialoguePortraits(page) {
   return page.evaluate(async () => {
-    const rows = [];
-    const portraits = prologuePart2Data().portraits;
-    for (const episode of prologuePart2Episodes()) {
-      const state = prologuePart2WritableEpisode(episode.id);
-      prologuePart2Ui = {id:episode.id, identity:saveTransactionIdentity(), seen:[], captionShown:true};
-      for (const [index, step] of episode.steps.entries()) {
-        if (!['dialogue', 'narration', 'system', 'production'].includes(step.kind)) continue;
-        Object.assign(state, step.when, {cursor:step.id});
+    const characters=STORY_CHARACTERS,rows=[];
+    for(const episode of prologuePart2Episodes()){
+      const state=prologuePart2WritableEpisode(episode.id);
+      prologuePart2Ui={id:episode.id,identity:saveTransactionIdentity(),seen:[],captionShown:true};
+      for(const [index,source] of episode.steps.entries()){
+        if(!['dialogue','narration','system','production'].includes(source.kind))continue;
+        Object.assign(state,source.when,{cursor:source.id});
+        const step=prologuePart2Step();
+        state.cursor=index;
+        if(prologuePart2Step()!==step)throw Error('Numeric cursor mismatch '+source.id);
+        const before=JSON.stringify(save);
         renderProloguePart2();
-        const scene = document.querySelector('#prologuePart2.active [data-card]');
-        if (scene?.dataset.card !== step.id) throw new Error('Wrong scene for ' + step.id);
-        const images = [...scene.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')];
-        await Promise.all(images.map(image => image.storyFaceReady));
-        await Promise.all(images.map(image => image.decode()));
-        const stage = scene.querySelector('.map-story-character-stage').getBoundingClientRect();
-        const drawn = images.map(image => {
-          const rect = image.getBoundingClientRect();
-          if (!image.checkVisibility({opacityProperty:true, visibilityProperty:true}) || !image.naturalWidth ||
-              Math.min(rect.right, stage.right, innerWidth) <= Math.max(rect.left, stage.left, 0) ||
-              Math.min(rect.bottom, stage.bottom, innerHeight) <= Math.max(rect.top, stage.top, 0)) {
-            throw new Error('Invisible portrait on ' + step.id + ': ' + image.alt);
-          }
-          let expected = dialoguePortraitUrl(portraits[image.alt]);
-          if (image.alt === 'エルナ') {
-            let face = 'normal';
-            for (let i=index; i>=0 && episode.steps[i].background===step.background; i--) {
-              const line=episode.steps[i];
-              if (line.speaker===image.alt && line.face) {face=line.face;break;}
-            }
-            expected = 'images/story/faces/elna/erna_'+face+'.webp';
-          }
-          if (image.currentSrc !== new URL(expected, document.baseURI).href) {
-            throw new Error('Incorrect image for ' + image.alt + ' on ' + step.id);
-          }
-          return image.alt;
+        const scene=document.querySelector('#prologuePart2.active [data-card]');
+        if(scene?.dataset.card!==step.id||JSON.stringify(save)!==before)throw Error('Resume changed '+source.id);
+        const images=[...scene.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')];
+        await Promise.all(images.map(i=>i.storyFaceReady));
+        await Promise.all(images.map(i=>i.decode()));
+        const stage=scene.querySelector('.map-story-character-stage').getBoundingClientRect();
+        const actual=images.map(img=>{
+          const rect=img.getBoundingClientRect(),person=characters[step.stage[img.dataset.slot]];
+          const expected=(step.faceArt && characters[step.faceArt]===person)
+            ? 'images/story/faces/elna/erna_'+(step.speaker===person.name&&step.face||'normal')+'.webp'
+            : person?.portrait;
+          if(!img.checkVisibility()||!img.naturalWidth||rect.bottom>stage.bottom+1||
+             rect.right<=0||rect.left>=innerWidth||img.currentSrc!==new URL(expected,document.baseURI).href)
+            throw Error('Incorrect portrait '+step.id+' '+img.alt);
+          return [img.dataset.slot,img.alt];
         });
-        const recent = episode.steps.slice(Math.max(0, index - 4), index + 1)
-          .map(previous => previous.speaker).filter(name => portraits[name]);
-        rows.push({
-          id:step.id, speaker:step.speaker, registered:step.kind === 'dialogue' && !!portraits[step.speaker],
-          nameplate:scene.querySelector('.story-scene-nameplate')?.textContent,
-          active:images.filter(image => image.classList.contains('is-speaking')).map(image => image.alt),
-          cast:step.cast, recent, drawn
-        });
+        const panel=scene.querySelector('.map-story-dialogue');
+        if(panel.hidden!==(step.presentation==='picture'))throw Error('Wrong panel '+source.id);
+        prologuePart2Typewriter?.finish();
+        if(!panel.hidden&&['dialogue','narration','system','production'].includes(step.kind)&&!panel.querySelector('.story-scene-text').textContent)throw Error('Blank page '+step.id);
+        rows.push({id:source.id,actual,expected:Object.entries(step.stage).map(([slot,id])=>[slot,characters[id].name]),
+          active:images.filter(i=>i.classList.contains('is-speaking')).map(i=>i.alt),
+          speaker:step.kind==='dialogue'&&Object.values(characters).some(p=>p.name===step.speaker)?step.speaker:null});
       }
     }
     return rows;
   });
 }
-
 export function checkDialoguePortraits(rows) {
-  for (const row of rows) {
-    if (row.cast) {
-      assert.deepEqual(row.drawn, row.cast, row.id);
-    } else if (row.registered) {
-      const partner = row.recent.findLast(name => name !== row.speaker);
-      assert.deepEqual([...row.drawn].sort(), [row.speaker, partner].filter(Boolean).sort(), row.id);
-    } else {
-      assert.deepEqual(row.drawn, [...new Set(row.recent)].slice(-2), row.id);
-    }
-    if (row.registered) {
-      assert.equal(row.nameplate, row.speaker, row.id);
-      assert.deepEqual(row.active, [row.nameplate], row.id);
-    }
+  for(const row of rows){
+    assert.deepEqual(row.actual,row.expected,row.id);
+    assert.deepEqual(row.active,row.speaker?[row.speaker]:[],row.id);
   }
-
-  // Bordo returns after Gnosis, Tobia and Gnosis, then speaks again immediately.
-  for (const id of ['pb_08_pre_06', 'pb_08_pre_06a']) {
-    const row = rows.find(row => row.id === id);
-    assert.deepEqual(row.active, ['ボルド'], id);
-    assert.deepEqual([...row.drawn].sort(), ['グノーシス', 'ボルド'], id);
-  }
+  for(const id of ['pb_08_pre_06','pb_08_pre_06a'])
+    assert.deepEqual(rows.find(row=>row.id===id).actual,[['left','グノーシス'],['right','ボルド']],id);
 }

@@ -100,3 +100,20 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
   position:fixed;z-index:26;left:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));
   transform:translateX(-50%);min-height:44px;width:max-content;max-width:calc(100vw - 24px);margin:0
 }
+
+/* The stage ends above the actual dialogue panel, including long responses. */
+.story-authored-scene{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.story-authored-scene>.map-story-character-stage{position:relative;inset:auto;grid-row:1;margin:0 0 1.5rem}
+#prologuePart2 .story-authored-scene>.map-story-dialogue{position:relative;grid-row:2;min-height:max(25dvh,140px);max-height:57dvh}
+.story-authored-scene>.map-story-dialogue[hidden],.story-scene-nameplate[hidden]{display:none}
+.story-authored-scene:has(.story-picture-next){grid-template-rows:minmax(0,1fr) max(25dvh,140px)}
+.story-picture-next{z-index:2}
+.story-inset-page{display:grid;grid-template-rows:minmax(0,1fr) auto;width:100%;height:min(76dvh,620px)}
+.story-inset-page .map-story-character-stage{position:relative;margin-bottom:1.5rem}
+.story-inset-page>.story-scene-panel{position:relative;padding:1.5rem 1rem 1rem}
+.story-inset-actions{display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap}
+.story-inset-actions button{min-height:44px}
+.story-authored-stage .story-scene-portrait[data-slot]{position:absolute;left:23%;bottom:var(--portrait-lift);height:calc(80% * var(--portrait-scale));max-width:calc(var(--portrait-width,48%) * min(1,var(--portrait-scale)));object-fit:contain;object-position:center bottom;transform-origin:50% 100%;transform:translateX(-50%);animation:none}
+.story-authored-stage .story-scene-portrait[data-slot="center"]{left:50%}
+.story-authored-stage .story-scene-portrait[data-slot="right"]{left:77%}
+.story-authored-stage[data-count="3"]{--portrait-width:36%}

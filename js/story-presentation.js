@@ -107,3 +107,40 @@ function showStoryFace(img, portrait, face, previous) {
     }
   });
 }
+
+// Each card describes its complete stage, including silent listeners. Rendering at
+// a restored cursor must have exactly the same result as playing from page one.
+function renderStoryStage(container,card,characters,previous=new Map()){
+  const slots=['left','center','right'];
+  container.classList.add('story-authored-stage');
+  container.dataset.count=Object.keys(card.stage).length;
+  container.replaceChildren();
+  for(const slot of slots){
+    const id=card.stage[slot];
+    if(!id)continue;
+    const person=characters[id],image=document.createElement('img');
+    const speaking=card.kind==='dialogue'&&person.name===card.speaker;
+    const useFace=card.faceArt===id;
+    image.alt=person.name;
+    image.className='map-story-speaker story-scene-portrait'+(speaking?' is-speaking':'');
+    image.dataset.slot=slot;
+    image.style.setProperty('--portrait-scale',person.scale);
+    image.style.setProperty('--portrait-lift',person.lift+'%');
+    container.append(image);
+    if(useFace)showStoryFace(image,person.facePortrait,speaking?card.face:'normal',previous.get(person.name));
+    else image.src=person.portrait;
+  }
+}
+
+// Shared by main story cards, battle interruptions and the optional reader.
+// Callers own progression and choose whether text is typed or shown immediately.
+function presentStoryCard(host,card,characters,text,previous){
+  renderStoryStage(host.querySelector('.map-story-character-stage'),card,characters,previous);
+  const name=host.querySelector('.story-scene-nameplate');
+  name.hidden=card.kind!=='dialogue'||!card.speaker;
+  name.textContent=name.hidden?'':card.speaker;
+  const body=host.querySelector('.story-scene-text');
+  body.classList.toggle('is-narration',card.kind!=='dialogue');
+  body.textContent=text;
+  return body;
+}
