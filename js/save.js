@@ -208,11 +208,14 @@ function contractorSaveDefaults(){
 
 function normalizeMapStories(value){
   const maps=isSaveObject(value)?{...value}:{};
-  maps.grassland_whose=normalizeMapStory(maps.grassland_whose,'gl',11);
-  maps.volcano_breath=normalizeMapStory(maps.volcano_breath,'vc',9);
+  const scripts=typeof MAP_STORIES==='undefined'?[]:MAP_STORIES;
+  for(const [storyId,prefix,total] of [['grassland_whose','gl',11],['volcano_breath','vc',9]]){
+    const story=scripts.find(entry=>entry.id===storyId);
+    maps[storyId]=normalizeMapStory(maps[storyId],prefix,total,story);
+  }
   return maps;
 }
-function normalizeMapStory(value,prefix,total){
+function normalizeMapStory(value,prefix,total,story){
   const source=isSaveObject(value)?value:{};
   const episodes=isSaveObject(source.episodes)?{...source.episodes}:{};
   const ids=Array.from({length:total},(_,i)=>`${prefix}_${String(i+1).padStart(2,'0')}`);
@@ -225,6 +228,14 @@ function normalizeMapStory(value,prefix,total){
     nodeId:typeof r.nodeId==='string'?r.nodeId:null,attemptId:typeof r.attemptId==='string'?r.attemptId:null,
     rewardCommitted:r.rewardCommitted===true,postPending:r.postPending===true,
     participantUids:Array.isArray(r.participantUids)?[...new Set(r.participantUids.filter(x=>typeof x==='string'))]:[]}:null;
+  // Only an explicit null marks the end of a dialogue. Keep the battle resume path independent.
+  if(story && resume && resume.phase!=='battle' && r.nodeId!==null){
+    const episode=story.episodes.find(entry=>entry.id===resume.episodeId);
+    if(episode){
+      const nodes=resume.phase==='post'?episode.postNodes:episode.preNodes;
+      if(!nodes.some(node=>node.id===r.nodeId))resume.nodeId=nodes[0]?.id??null;
+    }
+  }
   return {...source,version:1,episodes,resume};
 }
 function normalizeAutoBattle(raw){

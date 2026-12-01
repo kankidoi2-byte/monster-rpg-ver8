@@ -7,6 +7,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 
 const PLAYER_NOTICES = Object.freeze([
   {id:'20261202-tutorial-step-save',date:'2026-12-02',category:'fix',title:'序章前半で保存に失敗しても会話をその場で再開できます',body:'会話を送る・戻る・スキップするときや、話を終えるときに保存できなかった場合は、その場にとどまります。保存できるようになったら、もう一度操作すると続きに進めます。'},
+  {id:'20261202-map-story-dialogue-resume',date:'2026-12-02',category:'fix',title:'草原・火山の物語で、戦闘後に次の話へ進めない不具合を修正しました',body:'会話の再開位置が見つからない場合は、その会話の最初から読めます。戦闘後なら、勝利と受け取った報酬はそのままです。'},
   {id:'20261201-home-drift-record',date:'2026-12-01',category:'update',title:'ホームに「漂流記録」が流れ着くようになりました',body:'序章の終幕をクリアすると、ホームから漂流記録を見られます。記録を最後まで見届けると、一緒に流れ着いた品を拾えます（1日5回・毎日4:00更新）。'},
   {id:'20261201-world-map-pin-align',date:'2026-12-01',category:'fix',title:'世界地図で選んだ場所の丸いピンの位置を修正しました',body:'火山などを選んだとき、金色の輪がピンの中央にそろい、地名に重ならずに表示されます。'},
   {id:'20261201-material-quest-cyber-corridor',date:'2026-12-01',category:'update',title:'素材クエスト「電脳回廊」を追加しました',body:'序章の終幕をクリアすると、世界地図から経験値データを集められる電脳回廊に出発できます。'},
