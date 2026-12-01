@@ -84,9 +84,87 @@ try{
   await root.getByRole('button',{name:/物語を終える/}).click();
   assert(await root.getByRole('heading',{name:/全11話 完了/}).isVisible());
   assert.equal(await root.locator('.map-story-list').count(),0);
+  for(const storyId of ['grassland_whose','volcano_breath'])await checkDialogueResume(page,root,storyId);
   assert.deepEqual(errors,[]);
   console.log('PASS map story browser: normal completion, NEXT, reduced-motion timed reward notice, readonly replay and unchanged finale.');
 }finally{
   await browser?.close();
   server?.kill();
+}
+
+async function checkDialogueResume(page,root,storyId){
+  // Use the game's victory and reward transaction to build one paid save per map.
+  await page.evaluate(id=>{
+    save=initSave();
+    save.progress.tutorial=tutorialSaveDefaults({legacy:true});
+    save.coins=100;
+    save.party=[addInstance('slime',20).uid];
+    const other=MAP_STORIES.find(story=>story.id!==id),[first,second]=other.episodes;
+    const state=save.mapStories[other.id];
+    state.episodes[first.id]={completed:true,firstVictory:true,firstRewardClaimed:true,victoryCount:2};
+    state.resume={episodeId:second.id,phase:'pre',nodeId:second.preNodes[1].id};
+    openMapStory(id);
+  },storyId);
+  await root.getByRole('button',{name:'第1話を始める'}).click();
+  await root.getByRole('button',{name:'会話スキップ'}).click();
+  await root.getByRole('button',{name:'戦闘開始'}).click();
+  await page.evaluate(()=>{eHp=0;win();});
+  await page.getByRole('button',{name:'物語の続きを見る'}).click();
+  const fixture=await page.evaluate(()=>JSON.parse(safeStorageGet(SAVE_KEY)));
+  const [episode,second]=await page.evaluate(()=>currentMapStory().episodes.slice(0,2));
+  const ids=episode.postNodes.map(node=>node.id);
+  const paid=fixture.mapStories[storyId];
+  assert.equal(paid.episodes[episode.id].victoryCount,1);
+  assert.equal(paid.episodes[episode.id].firstRewardClaimed,true);
+  assert.equal(fixture.coins,100+episode.firstReward.coins);
+  assert(fixture.instances[0].exp>0); // The slime's trait can increase the base EXP.
+
+  async function reloadStory(){
+    await page.reload();
+    await page.locator('#titleScreen').dblclick();
+    await page.locator('#titleScreen').waitFor({state:'detached'});
+    assert(await page.evaluate(id=>{clearTutorialUi();return openMapStory(id);},storyId));
+  }
+  const snapshot=()=>page.evaluate(()=>({
+    mapStories:save.mapStories,coins:save.coins,items:save.items,instances:save.instances,history:save.history
+  }));
+  const expected={mapStories:fixture.mapStories,coins:fixture.coins,items:fixture.items,instances:fixture.instances,history:fixture.history};
+  const finish=root.getByRole('button',{name:'第1話を終える'});
+  const nextLine=root.getByRole('button',{name:'次へ',exact:true});
+  const nextEpisode=root.getByRole('button',{name:'第2話を始める'});
+
+  for(const [saved,start] of [[ids[1],1],['retired_post_line',0],[null,ids.length]]){
+    // Write the older payload directly so the current save writer cannot repair the fixture.
+    assert(await page.evaluate(({fixture,storyId,saved})=>{
+      fixture.mapStories[storyId].resume.nodeId=saved;
+      fixture.saveMeta.integrityHash=saveHash(fixture);
+      return safeStorageSet(SAVE_KEY,JSON.stringify(fixture));
+    },{fixture,storyId,saved}));
+    await reloadStory();
+    const resumed=structuredClone(expected);
+    resumed.mapStories[storyId].resume.nodeId=ids[start]??null;
+    assert.deepEqual(await snapshot(),resumed);
+    assert(await nextEpisode.isDisabled());
+    await root.getByRole('button',{name:'戦闘後から再開'}).click();
+    for(const nodeId of ids.slice(start)){
+      const cursor=()=>page.evaluate(()=>mapStoryState().resume.nodeId);
+      assert.equal(await cursor(),nodeId);
+      assert.equal(await finish.count(),0);
+      assert(await root.getByRole('button',{name:'会話スキップ'}).isEnabled());
+      await nextLine.click();
+      if(await cursor()===nodeId)await nextLine.click(); // First tap can finish the typewriter.
+    }
+    assert.equal(await page.evaluate(()=>mapStoryState().resume.nodeId),null);
+    await finish.click();
+    const completed=structuredClone(expected);
+    completed.mapStories[storyId].episodes[episode.id].completed=true;
+    completed.mapStories[storyId].resume=null;
+    assert.deepEqual(await snapshot(),completed);
+    assert(await nextEpisode.isEnabled());
+    await reloadStory();
+    assert.deepEqual(await snapshot(),completed);
+    await nextEpisode.click();
+    assert.equal(await page.evaluate(()=>mapStoryState().resume.episodeId),second.id);
+  }
+  console.log(`PASS ${episode.id} paid save: valid/stale/null from reload to next episode; ${fixture.coins} coins, ${fixture.instances[0].exp} EXP, 1 victory preserved.`);
 }
