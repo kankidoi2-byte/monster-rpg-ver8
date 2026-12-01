@@ -296,6 +296,15 @@ function normalizeMaterialQuest(value){
   const cleared=Array.isArray(state.clearedDifficultyIds)?state.clearedDifficultyIds:[];
   return {seen:state.seen===true,clearedDifficultyIds:['d1','d2','d3','d4','d5'].filter(id=>cleared.includes(id))};
 }
+const DRIFT_DAILY_LIMIT=5;
+function driftRecordState(record,now=new Date()){
+  const date=new Date(now);
+  if(date.getHours()<4)date.setDate(date.getDate()-1);
+  const day=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  const used=record?.day===day&&Number.isInteger(record.used)?Math.max(0,Math.min(DRIFT_DAILY_LIMIT,record.used)):0;
+  return {day,used};
+}
+
 function initSave() {
   return {
     prologuePart2:normalizeProloguePart2(null),
@@ -309,6 +318,7 @@ function initSave() {
     caught:[], instances:[], levels:{}, exp:{}, homeFavoriteId:null,
     items:{potion:3, antidote:0, paralysis_heal:0, confusion_heal:0, awakening:0, full_heal:0, defense_potion:0, speed_potion:0, max_potion:0, revive_drop:0, strong_incense:0, gold_dust:0, water_mirror:0, attack_potion:0, upper_potion:0, contract_scroll:0, silver_contract_scroll:0, gold_contract_scroll:0, rainbow_contract_scroll:0, kilo_data:0, mega_data:0, giga_data:0, doom_fragment:0, fire_orb:0, monster_bone:0, fine_monster_bone:0, magic_crystal:0, fine_magic_crystal:0, metal_ore:0, fine_metal_ore:0, unstable_alchemy_matter:0, fine_unstable_alchemy_matter:0, raptor_feather:0, fine_raptor_feather:0, venom_carapace:0, fine_venom_carapace:0, golden_land_map:0, g_ichor:0, god_core:0},
     homeMissions:normalizeHomeMissions(null),
+    driftRecord:driftRecordState(),
     lifeQuestClaimedIds:[], giftReceiptVersion:1, giftClaimedIds:[], giftHistory:[], coins:0, alchemyResonance:0, party:[], partyPresets:normalizePartyPresets(null), history:{wins:0, logs:[]}, skillCards:{}, equippedSkills:{}, itemDex:[], mapDex:[],
     expeditions:{completedCount:0, active:[]}, goldenLandMapReady:false, strongIncenseRemainingDepartures:0,
     contractor:contractorSaveDefaults(),
@@ -543,6 +553,7 @@ function repairSave(payload,report=[]){
   if(!Array.isArray(payload.saveMeta.migrations))payload.saveMeta.migrations=[];
   // Old receipts represent an already-claimed prefix. Defer expansion until a
   // receiving transaction can persist the inbox-based migration atomically.
+  payload.driftRecord=driftRecordState(payload.driftRecord);
   payload.giftReceiptVersion=payload.giftReceiptVersion===1?1:0;
   payload.lifeQuestClaimedIds=Array.isArray(payload.lifeQuestClaimedIds)?[...new Set(payload.lifeQuestClaimedIds.filter(id=>typeof id==='string'))]:[];
   if(payload.giftReceiptVersion!==1)payload.lifeQuestClaimedIds=payload.lifeQuestClaimedIds.slice(-500);

@@ -1,0 +1,87 @@
+#home#home#home #homeDriftButton .home-quick-icon {
+  background:radial-gradient(circle at 50% 40%,#fff,#e9f1ff 70%);
+  color:#2c4f8c; border-color:#8fa9d6;
+}
+#home#home#home #homeDriftButton[data-spent="false"] .home-quick-icon {animation:drift-pulse 2.6s ease-in-out infinite}
+#home#home#home #homeDriftButton[data-spent="true"] .home-quick-icon {opacity:.55;filter:grayscale(1)}
+#home#home#home #homeDriftButton b {
+  position:absolute; right:-5px; top:-5px; padding:1px 4px; min-width:18px; height:18px;
+  border-radius:12px; border:1px solid white; background:#2c4f8c; color:white; font:700 10px/15px system-ui;
+}
+@keyframes drift-pulse {50%{box-shadow:0 0 0 6px #8fb9ff55}}
+@media (orientation:landscape) and (max-height:500px) {
+  #home#home#home .home-side-links:has(#homeDriftButton) {width:auto;flex-direction:row;top:4px;right:12px;gap:6px}
+  #home#home#home .home-banner:has(~ .home-side-links #homeDriftButton) {right:max(196px,calc(50% + 16px))}
+}
+#driftDialog {
+  -webkit-tap-highlight-color:transparent;
+  --blue:#2c4f8c; --gold:#b08d55; --serif:'Yu Mincho','Hiragino Mincho ProN',serif;
+  position:fixed; inset:0; width:100%; max-width:none; height:100%; max-height:none;
+  box-sizing:border-box; margin:0; padding:0; border:0; background:transparent;
+  color:#1c2230; text-align:left; font:14px/1.5 system-ui,sans-serif; overflow:hidden;
+}
+#driftDialog *,#driftDialog *::before {box-sizing:border-box}
+#driftDialog::backdrop {background:transparent}
+#driftDialog[data-view=sheet]::backdrop {background:#0e101866}
+#driftDialog [hidden] {display:none!important}
+#driftDialog button {cursor:pointer; text-shadow:none; margin:0; letter-spacing:normal}
+#driftDialog h2 {color:#1c2230;-webkit-text-fill-color:currentColor;text-shadow:none}
+#driftDialog .drift-sheet {
+  position:absolute; inset:auto 0 0; width:min(100%,480px); max-height:100%; overflow:auto;
+  margin:auto; padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  border-top:2px solid var(--gold);border-radius:24px 24px 0 0;
+  background:linear-gradient(#fbfcff,#eef2f9);box-shadow:0 -10px 30px #0e101833;
+  animation:drift-sheet-in .32s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes drift-sheet-in {from{transform:translateY(100%)}}
+.drift-sheet h2 {display:flex;align-items:center;gap:10px;margin:0;font:800 24px/1.2 var(--serif)}
+.drift-sheet h2 svg {width:30px;height:30px;color:var(--blue)}
+.drift-sheet p {font:500 14px/1.8 var(--serif);margin:10px 0 14px;color:#3a4256}
+.drift-progress {display:flex;align-items:center;gap:6px;padding:12px;border:1px solid #b08d5540;border-radius:14px;background:white}
+.drift-progress>div {display:flex;gap:5px}
+.drift-progress>span {margin-left:auto;text-align:right;font:12px/1.4 system-ui}
+.drift-progress b {font-size:16px}
+.drift-pip {width:22px;height:22px;display:grid;place-items:center;border:1.5px solid #8fa9d6;color:#5877ad;border-radius:50%;font:700 10px system-ui}
+.drift-pip.got {background:var(--blue);border-color:var(--blue);color:white}
+.drift-pip:last-child {border-color:var(--gold);color:var(--gold)}
+.drift-pip.got:last-child {background:var(--gold);color:white}
+#driftDialog .drift-watch {
+  width:100%;display:grid;place-content:center;gap:2px;min-height:58px;margin:14px 0 0;
+  padding:6px;border:1px solid var(--blue);border-radius:18px;background:var(--blue);color:white;
+  font:700 16px system-ui;box-shadow:0 6px 16px #2c4f8c40;
+}
+.drift-watch small {font:500 11px system-ui}
+.drift-watch .drift-mark {padding:0 4px;margin-right:6px;border:1px solid;border-radius:4px}
+#driftDialog .drift-watch:disabled {background:#d7dce6;border-color:#c3c9d6;color:#596173;box-shadow:none}
+.drift-sheet .drift-msg {padding:12px;border:1px dashed #8fa9d6;border-radius:14px;background:white;text-align:center}
+#driftDialog .drift-close {width:100%;min-height:44px;margin-top:10px;background:none;border:0;box-shadow:none;color:#596173;font:600 13px system-ui}
+#driftDialog[data-view=player] {background:black}
+#driftDialog video {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.drift-bar {position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;color:white;background:linear-gradient(#000a,transparent)}
+.drift-bar span {padding:2px 7px;border:1px solid #fffa;border-radius:5px;font:700 12px system-ui}
+.drift-bar em {padding:5px 10px;border-radius:14px;background:#0008;font:600 12px system-ui}
+#driftDialog .drift-finish {position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:22px;border:1px solid white;background:#000a;color:white;font:700 13px system-ui}
+.drift-bottle {position:absolute;top:62%;left:calc(50% - 23px);width:46px;height:46px;animation:drift-arrive 2.4s cubic-bezier(.3,.6,.3,1) both}
+@keyframes drift-arrive {0%{left:-60px;opacity:0;transform:rotate(-20deg)}15%{opacity:1}40%{transform:rotate(12deg) translateY(-6px)}70%{transform:rotate(-8deg) translateY(4px)}}
+.drift-ripple {position:absolute;left:calc(50% - 10px);top:calc(62% + 34px);width:20px;height:8px;border:2px solid white;border-radius:50%;opacity:0}
+.drift-ripple.arrived {animation:drift-ripple 1.4s ease-out}
+@keyframes drift-ripple {from{opacity:.9}to{opacity:0;transform:scale(9)}}
+#driftDialog[open][data-view=reward] {display:grid;place-items:safe center;overflow:auto;background:radial-gradient(circle at 50% 45%,#ffffffee,#e8f0ffd9 60%,#c9d6f0cc)}
+.drift-card {width:min(84%,300px);text-align:center;padding:12px 0;animation:drift-rise .7s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes drift-rise {from{opacity:0;transform:translateY(30px) scale(.9)}}
+.drift-card small,.drift-card b {color:var(--blue)}
+.drift-card small {font:700 13px var(--serif);letter-spacing:.1em}
+.drift-card h2 {margin:2px 0 8px;font:800 26px/1.2 var(--serif)}
+.drift-halo {position:relative;display:grid;place-items:center;width:min(190px,34dvh);aspect-ratio:1;margin:auto}
+.drift-halo::before {content:'';position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(#fff0,#b9d0ff88,#fff0,#e5c88188,#fff0);animation:drift-spin 6s linear infinite}
+.drift-halo.gold::before {background:conic-gradient(#fff0,#e5c881cc,#fff0,#ffeab0cc,#fff0)}
+@keyframes drift-spin {to{transform:rotate(1turn)}}
+.drift-halo img {position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 14px #1c223033)}
+.drift-coin {position:relative;width:64%;aspect-ratio:1;border-radius:50%;border:6px solid var(--gold);background:radial-gradient(circle at 35% 30%,#fff6c8,#d8ae5c 60%,#a47a35);box-shadow:inset 0 0 0 3px #fff1b8}
+.drift-card strong {display:block;margin-top:10px;font:800 20px var(--serif)}
+.drift-card p {margin:6px 0 16px;color:#3a4256;font:500 13px/1.7 var(--serif)}
+#driftDialog .drift-card button {width:100%;min-height:50px;border-radius:16px;border:1px solid var(--gold);background:#171c28;color:#f5e8cd;font:700 15px system-ui}
+.drift-card [role=alert] {display:block;color:#8e272a}
+@media (prefers-reduced-motion:reduce) {
+  #home#home#home #homeDriftButton .home-quick-icon,#driftDialog *,#driftDialog *::before {animation:none!important;transition:none!important}
+}
