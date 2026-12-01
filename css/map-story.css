@@ -116,3 +116,12 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 .story-authored-stage .story-scene-portrait[data-slot]{position:absolute;left:21%;bottom:var(--portrait-lift);height:calc(80% * var(--portrait-scale));max-width:calc(41% * min(1,var(--portrait-scale)));object-fit:contain;object-position:center bottom;transform-origin:50% 100%;transform:translateX(-50%);animation:none}
 .story-authored-stage .story-scene-portrait[data-slot="center"]{left:50%}
 .story-authored-stage .story-scene-portrait[data-slot="right"]{left:79%}
+
+@media(prefers-reduced-motion:no-preference){
+  .story-authored-stage .story-scene-portrait[data-motion="appear"]{animation:story-hatchling-appear .62s ease-out}
+  .story-authored-stage .story-scene-portrait[data-motion="fly"]{animation:story-hatchling-fly 1.05s ease-out}
+  .story-authored-stage .story-scene-portrait[data-motion="bite"]{animation:story-hatchling-bite 1.05s ease-out}
+}
+@keyframes story-hatchling-appear{from{opacity:0;translate:0 12vh;scale:.5}72%{translate:0 -2vh}to{opacity:1;translate:0 0;scale:1}}
+@keyframes story-hatchling-fly{from{translate:7vw 6vh;scale:.65}55%{translate:-20vw -7vh;rotate:-6deg}to{translate:0 0;scale:1}}
+@keyframes story-hatchling-bite{from,to{translate:0 0}50%,72%{translate:-46vw -6vh;rotate:-5deg}62%{translate:-41vw -4vh;rotate:5deg}}

@@ -73,7 +73,7 @@ body.tutorial-growth-skill-open #rosterSheetHost [data-tutorial-skill-edit]{posi
 .tutorial-target-active{outline:1.5px solid #e2cd96!important;outline-offset:5px!important}
 @keyframes tutorial-gold-pulse{50%{box-shadow:0 0 27px #e2cd96aa}}
 .tutorial-bubble.story-scene-panel{background:var(--story-panel);border-color:var(--story-gold);box-shadow:0 -1px 0 #0009,inset 0 3px 0 #090f2280,inset 0 4px 0 #e2cd9638;overflow:visible;border-radius:0;color:#fff;padding:32px 5.5vw 28px;gap:10px;}
-.tutorial-overlay.is-story-step .tutorial-bubble{width:100vw;min-height:25svh;height:auto;max-height:55svh;left:0;bottom:0;border-inline:0;border-bottom:0}
+.tutorial-overlay.is-story-step .tutorial-bubble{position:relative;grid-row:2;width:100vw;min-height:25svh;height:auto;max-height:55svh;left:0;bottom:0;border-inline:0;border-bottom:0}
 .tutorial-overlay.is-ui-guide-step .tutorial-bubble{width:min(440px,calc(100vw - 24px));border:1px solid #e2cd96b8;padding:24px 18px 18px}
 .tutorial-bubble-head,.tutorial-progress,.tutorial-arrow{display:none!important}
 .tutorial-bubble h2.story-scene-nameplate{color:#fff;font-size:clamp(16px,4.7vw,24px);margin:0;z-index:1}
@@ -96,8 +96,7 @@ body.tutorial-growth-skill-open #rosterSheetHost [data-tutorial-skill-edit]{posi
 #tutorialGuideBack:empty{display:none}
 #tutorialAdvanceHint{position:absolute;bottom:8px;right:6%;font-size:13px;color:#e2cd96}
 #tutorialAdvanceHint.is-typing{opacity:0}
-#tutorialCast{position:fixed;inset:0;pointer-events:none;z-index:2}
-#tutorialCast img{position:absolute;object-fit:contain;max-width:80vw;transform-origin:50% 70%}
+#tutorialCast{pointer-events:none;z-index:2}
 #tutorialGuidePortrait{position:fixed;z-index:3;pointer-events:none;width:auto;object-fit:contain;animation:story-scene-bob 4s ease-in-out infinite}
 #tutorialSkipMenu{position:fixed;top:58px;right:12px;z-index:15;pointer-events:auto;padding:12px;background:#080d1cf5;border:1px solid #e2cd96;max-width:calc(100vw - 24px)}
 #tutorialSkipMenu button{display:block;width:100%;background:transparent;color:#e9e4d3;border:1px solid #e2cd9670;margin:6px 0;min-height:44px}

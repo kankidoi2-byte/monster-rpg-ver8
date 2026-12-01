@@ -593,7 +593,7 @@ function dialoguePortraitUrl(source) {
   return compactDialoguePortraits.get(source) || source;
 }
 
-function renderTutorialStoryStep(step){
+function renderTutorialStoryStep(step,authored=false){
   const overlay=document.getElementById('tutorialOverlay');
   const backdrop=document.getElementById('tutorialStoryBackdrop');
   const layer=document.getElementById('tutorialCharacterLayer');
@@ -613,20 +613,20 @@ function renderTutorialStoryStep(step){
     backdrop.hidden=!step?.scene;
     backdrop.dataset.scene=step?.scene||'';
   }
-  if(layer)layer.hidden=!step?.portrait;
+  if(layer)layer.hidden=authored||!step?.portrait;
   if(layer)layer.dataset.portrait=step?.portrait?.split('/').pop()?.split('?')[0]?.replace(/(?:\.compact)?\.png$/,'')||'';
   if(portrait){
-    portrait.hidden=!step?.portrait;
-    if(step?.portrait&&portrait.getAttribute('src')!==step.portrait)portrait.setAttribute('src',step.portrait);
+    portrait.hidden=authored||!step?.portrait;
+    if(!authored&&step?.portrait&&portrait.getAttribute('src')!==step.portrait)portrait.setAttribute('src',step.portrait);
     portrait.alt=step?.speaker?step.speaker:'';
   }
   if(effectLayer){
-    effectLayer.hidden=!step?.storyEffect;
+    effectLayer.hidden=authored||!step?.storyEffect;
     effectLayer.dataset.motion=step?.storyMotion||'';
   }
   if(effect){
-    effect.hidden=!step?.storyEffect;
-    if(step?.storyEffect&&effect.getAttribute('src')!==step.storyEffect)effect.setAttribute('src',step.storyEffect);
+    effect.hidden=authored||!step?.storyEffect;
+    if(!authored&&step?.storyEffect&&effect.getAttribute('src')!==step.storyEffect)effect.setAttribute('src',step.storyEffect);
   }
 }
 function confirmTutorialPlayerName(event){
@@ -828,7 +828,7 @@ function renderTutorialStep(){
   if(!overlay||!bubble)return;
   const partyGuide=step.id==='expedition_party_save'?tutorialExpeditionPartyGuide():null;
   const view=partyGuide?{...tutorialDialogueView(step),...partyGuide}:tutorialDialogueView(step);
-  renderTutorialStoryStep(view);
+  renderTutorialStoryStep(view,typeof tutorialPresentationRender==='function');
   bubble.scrollTop=0;
   clearTutorialTarget();
   tutorialUiState.target=resolveTutorialTarget(step,partyGuide);

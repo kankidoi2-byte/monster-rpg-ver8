@@ -31,30 +31,6 @@ function storyFaceSet(name, portrait) {
   const set = STORY_FACE_SETS.get(name);
   return set?.portrait.test(portrait) ? set : null;
 }
-function storyFaceScene(pages, index, sceneOf) {
-  const scene = sceneOf(pages[index]);
-  let start = index, end = index + 1;
-  while (start > 0 && sceneOf(pages[start - 1]) === scene) start--;
-  while (end < pages.length && sceneOf(pages[end]) === scene) end++;
-  const faces = new Map(), cast = new Map();
-  let hasFaceArtwork = false;
-  for (let i = start; i < end; i++) {
-    const page = pages[i];
-    if (!page.portrait) continue;
-    const set = storyFaceSet(page.speaker, page.portrait);
-    if (set) {
-      hasFaceArtwork = true;
-      const face = page.face || 'normal';
-      if (set.faces.has(face)) loadStoryFace(set.prefix + face + '.webp');
-      if (i <= index && page.face) faces.set(page.speaker, page.face);
-    }
-    if (i <= index) {
-      cast.set(dialoguePortraitUrl(page.portrait), page.speaker);
-      if (cast.size > 2) cast.delete(cast.keys().next().value);
-    }
-  }
-  return {faces, cast, hasFaceArtwork};
-}
 const storyFaceImages = new Map();
 function loadStoryFace(src) {
   if (!storyFaceImages.has(src)) {
@@ -118,15 +94,17 @@ function renderStoryStage(container,card,characters,previous=new Map()){
     const id=card.stage[slot];
     if(!id)continue;
     const person=characters[id],image=document.createElement('img');
-    const speaking=card.kind==='dialogue'&&person.name===card.speaker;
+    const speaking=card.kind==='dialogue'&&(card.speakers?card.speakers.includes(id):person.name===card.speaker);
     const useFace=card.faceArt===id;
-    image.alt=person.name;
+    image.alt=speaking&&card.speaker==='？？？'?card.speaker:person.name;
+    image.dataset.actor=id;
+    if(card.motion?.character===id)image.dataset.motion=card.motion.name;
     image.className='map-story-speaker story-scene-portrait'+(speaking?' is-speaking':'');
     image.dataset.slot=slot;
     image.style.setProperty('--portrait-scale',person.scale);
     image.style.setProperty('--portrait-lift',person.lift+'%');
     container.append(image);
-    if(useFace)showStoryFace(image,person.facePortrait,speaking?card.face:'normal',previous.get(person.name));
+    if(useFace)showStoryFace(image,person.facePortrait,speaking?card.face:card.listenerFace||'normal',previous.get(person.name));
     else image.src=person.portrait;
   }
 }

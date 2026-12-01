@@ -41,9 +41,11 @@ try {
     console.log(id,n,face,await check('#tutorialCast',face));
   }
   await turn();
-  await check('#tutorialCast','smile',false);
+  assert.equal(await page.locator('#tutorialCast img[alt="エルナ"]').count(),0,'Elna has left');
+  await start('elna_contract_departure');await turn();
+  await check('#tutorialCast','wry',false);
   await page.evaluate(()=>tutorialPresentationLog());
-  await check('#tutorialCast','smile',false);
+  await check('#tutorialCast','wry',false);
   await page.evaluate(()=>tutorialPresentationLog());
   await start('elna_encounter');
   await turn();await turn();

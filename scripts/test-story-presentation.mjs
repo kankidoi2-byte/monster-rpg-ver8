@@ -36,8 +36,8 @@ for(const step of [{input:'player_name'},{choices:[{}]},{target:'#realButton'},{
  adapter.tutorialUiState.steps=[step];adapt('tutorialPresentationAuto()');
  assert.equal(adapt('tutorialPresentation.auto'),false,'interactive steps cannot enable auto');
 }
-adapt("tutorialPresentation.log=[{speaker:'old player',text:'old text'}];tutorialPresentation.seen.add('old');tutorialPresentation.portraits.set('old.png','old player');tutorialPresentation.episode='old';tutorialPresentationStop()");
-assert.equal(adapt('tutorialPresentation.log.length'),0);assert.equal(adapt('tutorialPresentation.seen.size'),0);assert.equal(adapt('tutorialPresentation.portraits.size'),0);assert.equal(adapt('tutorialPresentation.episode'),null);
+adapt("tutorialPresentation.log=[{speaker:'old player',text:'old text'}];tutorialPresentation.seen.add('old');tutorialPresentation.episode='old';tutorialPresentationStop()");
+assert.equal(adapt('tutorialPresentation.log.length'),0);assert.equal(adapt('tutorialPresentation.seen.size'),0);assert.equal(adapt('tutorialPresentation.episode'),null);
 console.log('PASS tutorial adapter: input/choice/guide auto guards and session-local log/cast cleanup.');
 
 // Choices belong to their final dialogue page, not every preceding page.

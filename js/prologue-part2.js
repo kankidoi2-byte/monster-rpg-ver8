@@ -358,17 +358,6 @@ function prologuePart2EventMarkup(step){
   if(action==='joinHands')return button(action,'手を重ねる');
   return button(action,prologuePart2Escape(step.label||'次へ'));
 }
-// The early prologue reader keeps its original presentation until its own migration.
-function prologueReplayPresentation(episode,step,index){
-  const scene=storyFaceScene(episode.steps,index,p=>p.background||episode.background);
-  const cast=[...scene.cast].some(([src,name])=>storyFaceSet(name,src))
-    ? [...scene.cast] : (step.portrait?[[step.portrait,step.speaker]]:[]);
-  const portraits=cast.map(([src,name],i)=>{
-    const x=cast.length===1?50:i===0?27:73;
-    return `<img class="map-story-speaker story-scene-portrait${name===step.speaker?' is-speaking':''}" style="left:${x}%" data-portrait="${prologuePart2Escape(dialoguePortraitUrl(src))}" alt="${prologuePart2Escape(name)}">`;
-  }).join('');
-  return {background:step.background,portraits,faces:scene.faces};
-}
 function prologuePart2BattlePreparationText(battle){
   if(!battle)return '';
   // Invasions only show the initial opponent; the second enters on its story cue.
@@ -390,7 +379,7 @@ function renderProloguePart2(){
   if(!prologuePart2Conditional(step))return prologuePart2AdvanceEvent(step.id);
   if(step.kind==='battle'&&ui.replay)return prologuePart2AdvanceEvent(step.id);
   const previous=new Map([...root.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')].map(img=>[img.alt,img]));
-  const {background,portraits,faces}=ui.tutorialReplay?prologueReplayPresentation(episode,step,index):{background:step.background||episode.background,portraits:''};
+  const background=ui.tutorialReplay?step.background:step.background||episode.background;
   const textKind=['dialogue','narration','system'].includes(step.kind)||step.presentation==='narration';
   const picture=step.presentation==='picture';
   const production=step.kind==='production';
@@ -409,9 +398,9 @@ function renderProloguePart2(){
   const optional=step.kind==='complete'&&episode.id==='pb_16'?prologuePart2OptionalButtons('episode16'):'';
   const log=ui.seen.map(s=>`<article>${s.speaker?`<b>${prologuePart2Escape(s.speaker)}</b>`:''}<p>${prologuePart2Escape(s.text)}</p></article>`).join('');
   const cinematic=!ui.captionShown;ui.captionShown=true;
-  root.innerHTML=`<div class="map-story-scene prologue-part2-scene${ui.tutorialReplay?'':' story-authored-scene'}" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(effect)}" onclick="prologuePart2Tap(event)">
+  root.innerHTML=`<div class="map-story-scene prologue-part2-scene story-authored-scene" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(effect)}" onclick="prologuePart2Tap(event)">
     ${background?`<img class="map-story-bg story-scene-bg" src="${prologuePart2Escape(background)}" alt="">`:''}
-    <div class="map-story-character-stage">${portraits}</div>
+    <div class="map-story-character-stage"></div>
     <div class="prologue-part2-effect" aria-hidden="true"></div>
     <header class="map-story-heading"><span>序章 · ${label}${ui.replay?' · 読み返し':''}</span><h2 id="prologuePart2Title" class="${cinematic?'is-intro':''}">${prologuePart2Escape(episode.title)}</h2></header>
     <nav class="story-scene-tools map-story-tools" aria-label="会話の操作">
@@ -421,17 +410,14 @@ function renderProloguePart2(){
     </nav>
     ${picture?`<div class="map-story-actions is-conversation story-picture-next">${actions}</div>`:''}
     <section class="map-story-dialogue story-scene-panel" aria-labelledby="prologuePart2Title" ${picture?'hidden':''}>
-      ${!ui.tutorialReplay?'<strong class="story-scene-nameplate" hidden></strong>':textKind&&step.speaker&&!['地の文','システム','演出'].includes(step.speaker)?`<strong class="story-scene-nameplate">${prologuePart2Escape(step.speaker)}</strong>`:''}
+      <strong class="story-scene-nameplate" hidden></strong>
       <div class="map-story-message"><p class="story-scene-text${step.kind!=='dialogue'?' is-narration':''}" id="prologuePart2Text"></p></div>
       ${receipt}<div class="map-story-actions${conversation?' is-conversation':''}">${picture?'':actions}${optional}</div>
     </section>
     <section id="prologuePart2Log" class="story-scene-log" role="dialog" aria-modal="true" aria-label="会話ログ" hidden><header><strong>会話ログ</strong><button type="button" onclick="prologuePart2Log()">閉じる</button></header><div class="map-story-log-lines">${log}</div></section>
   </div>`;
-  for(const img of root.querySelectorAll('[data-portrait]')){
-    showStoryFace(img,img.dataset.portrait,faces.get(img.alt),previous.get(img.alt));
-  }
   const element=document.getElementById('prologuePart2Text');
-  if(!ui.tutorialReplay)presentStoryCard(root,step,STORY_CHARACTERS,text,previous);
+  presentStoryCard(root,step,STORY_CHARACTERS,text,previous);
   if(!conversation){element.textContent=text;return;}
   const animateDone=()=>prologuePart2ScheduleAuto(ui,step);
   if(picture)animateDone();
