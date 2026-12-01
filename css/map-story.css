@@ -82,19 +82,31 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 .prologue-part2-scene[data-effect="transfer"] .prologue-part2-effect{background:radial-gradient(ellipse at 50% 70%,#03010a 8%,#1f183dc9 35%,transparent 66%);animation:prologue-fracture .9s ease-out both}
 .prologue-part2-scene[data-effect="blackout"] .prologue-part2-effect{background:#050508}
 .prologue-part2-scene[data-effect="eyeContact"] .map-story-character-stage{animation:prologue-close-in 1.6s ease-out both}
-.prologue-part2-scene[data-effect="pledgeLight"] .prologue-part2-effect{background:radial-gradient(circle at 50% 47%,#fff5c8 0 1%,#ffe4a06b 3%,transparent 13%);animation:prologue-pledge 1.3s ease-in-out both}
+.prologue-part2-scene[data-effect="pledgeLight"] .prologue-part2-effect::after{
+  content:"";position:absolute;left:54%;top:68%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,#fff 0 19%,#fff3b0 21% 36%,#ad761f 43%,#fff4b9 52% 61%,transparent 66%);
+  box-shadow:0 0 12px 4px #ffe394bd
+}
 .prologue-part2-scene[data-effect="silhouette"] .prologue-part2-effect{background:radial-gradient(ellipse at 53% 42%,#05060d 2%,#090b15f0 13%,transparent 28%)}
 .prologue-part2-scene[data-effect="arrival"] .prologue-part2-effect{animation:prologue-fracture 1.2s ease-out reverse both;background:#ddd9eb9c}
 .prologue-part2-scene[data-effect="quiet"] .prologue-part2-effect{background:linear-gradient(transparent,#1411253b)}
 @keyframes prologue-fracture{from{opacity:.15;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @keyframes prologue-close-in{from{transform:scale(1)}to{transform:scale(1.06)}}
-@keyframes prologue-pledge{0%{opacity:.2;transform:translateX(-12%)}45%{opacity:1}100%{opacity:.52;transform:translateX(8%)}}
+@media(prefers-reduced-motion:no-preference){
+  .prologue-part2-scene[data-card="pb_ep_kenno_01"] .prologue-part2-effect::after{animation:prologue-pledge 1.3s ease-in-out both}
+}
+@keyframes prologue-pledge{from{left:21%;top:57%;opacity:.45}40%{opacity:1}to{left:54%;top:68%;opacity:1}}
 @media(prefers-reduced-motion:reduce){.prologue-part2-scene *{animation-duration:.001s!important;transition-duration:.001s!important}}
 #prologuePart2Optional{width:min(90vw,560px);max-height:80dvh;overflow:auto;border:1px solid #e2cd96;border-radius:12px;background:#141a2c;color:#fff;padding:20px}
 #prologuePart2Optional::backdrop{background:#080c19b8}
 #prologuePart2Optional button{min-height:44px}
 .prologue-part2-scene[data-effect="closeRift"] .prologue-part2-effect{background:radial-gradient(ellipse at 51% 42%,#060511 5%,#fdedbdcb 11%,#acc9ff8c 14%,transparent 21%);animation:prologue-rift-close 1.2s ease-in both}
 @keyframes prologue-rift-close{from{transform:scaleX(1);opacity:1}to{transform:scaleX(.09);opacity:.82}}
+.prologue-part2-scene[data-effect="closeRift"]::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 36%,#fff 0 2px,#edbf63 3px,transparent 7px),
+    radial-gradient(circle at 50.3% 44%,#fff 0 1px,#edbf63 2px,transparent 5px);
+}
 /* This route opens the full-screen map; keep its return control clear of the fixed resource header. */
 #battleChoices.active #prologuePart2WorldReturn:not([hidden]){
   position:fixed;z-index:26;left:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));
@@ -119,11 +131,11 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 
 /* The dragon lowers its head, then Gnosis answers on a later silent card.
    Keep the final pose when motion is reduced or the reader pauses. */
-.prologue-part2-scene[data-gesture="bow"] .story-scene-portrait[data-slot="right"]{rotate:-7deg}
-.prologue-part2-scene[data-gesture="nod"] .story-scene-portrait[data-slot="left"]{rotate:5deg}
+.prologue-part2-scene[data-gesture="bow"] .story-scene-portrait[data-slot="right"]{scale:1 .86}
+.prologue-part2-scene[data-gesture="nod"] .story-scene-portrait[data-slot="left"]{scale:1 .96}
 @media(prefers-reduced-motion:no-preference){
   .prologue-part2-scene[data-gesture="bow"] .story-scene-portrait[data-slot="right"]{animation:prologue-bow .85s ease-out}
   .prologue-part2-scene[data-gesture="nod"] .story-scene-portrait[data-slot="left"]{animation:prologue-nod .65s ease-in-out}
 }
-@keyframes prologue-bow{from{rotate:0deg}to{rotate:-7deg}}
-@keyframes prologue-nod{0%{rotate:0deg}55%{rotate:10deg}100%{rotate:5deg}}
+@keyframes prologue-bow{from{scale:1 1}to{scale:1 .86}}
+@keyframes prologue-nod{0%{scale:1 1}55%{scale:1 .86}100%{scale:1 .96}}
