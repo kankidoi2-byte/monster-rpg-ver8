@@ -199,3 +199,16 @@ assert.equal(run('save.coins'),volcanoCompleted.coins+10);
 assert.equal(run('mapStoryProgress("vc_09").victoryCount'),2);
 assert.deepEqual(json('save.mapStories.grassland_whose'),grassland);
 console.log('PASS volcano map story: 9 episodes, v2 battle settings, independent saves, resume, fixed rewards, replay and retry.');
+
+// A line belongs to one episode and one phase. Null alone marks dialogue already read.
+for(const story of json('MAP_STORIES')){
+ const [episode,otherEpisode]=story.episodes;
+ for(const [phase,nodes,opposite] of [['pre',episode.preNodes,episode.postNodes],['post',episode.postNodes,episode.preNodes]]){
+  for(const [saved,expected] of [[nodes[1].id,nodes[1].id],[null,null],[opposite[1].id,nodes[0].id],
+   [otherEpisode[phase+'Nodes'][1].id,nodes[0].id],['',nodes[0].id],[undefined,nodes[0].id],[42,nodes[0].id]]){
+   r.context.cursorFixture={[story.id]:{resume:{episodeId:episode.id,phase,nodeId:saved}}};
+   assert.equal(run(`normalizeMapStories(cursorFixture)['${story.id}'].resume.nodeId`),expected,`${episode.id} ${phase} ${saved}`);
+  }
+ }
+}
+console.log('PASS map story cursor scope: episode, phase, valid line, explicit null and malformed IDs on both maps.');
