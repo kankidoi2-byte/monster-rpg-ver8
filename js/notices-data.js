@@ -6,7 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
-  {id:'20261201-prologue-stage',date:'2026-12-01',category:'fix',title:'序章後半の会話で立ち絵と演出を修正しました',body:'会話に参加する人物が決まった位置に立ち、話すたびに左右が入れ替わることがなくなりました。空の台詞欄が出ていた演出も見直しました。'},
+  {id:'20261201-prologue-stage',date:'2026-12-01',category:'fix',title:'序章後半の会話で立ち絵と演出を修正しました',body:'会話に参加する人物が決まった位置に立ち、話すたびに左右が入れ替わることがなくなりました。食堂や手当ての場面、戦闘の直後に起きた出来事を地の文で読めるようになりました。'},
   {id:'20261201-home-drift-record',date:'2026-12-01',category:'update',title:'ホームに「漂流記録」が流れ着くようになりました',body:'序章の終幕をクリアすると、ホームから漂流記録を見られます。記録を最後まで見届けると、一緒に流れ着いた品を拾えます（1日5回・毎日4:00更新）。'},
   {id:'20261201-world-map-pin-align',date:'2026-12-01',category:'fix',title:'世界地図で選んだ場所の丸いピンの位置を修正しました',body:'火山などを選んだとき、金色の輪がピンの中央にそろい、地名に重ならずに表示されます。'},
   {id:'20261201-material-quest-cyber-corridor',date:'2026-12-01',category:'update',title:'素材クエスト「電脳回廊」を追加しました',body:'序章の終幕をクリアすると、世界地図から経験値データを集められる電脳回廊に出発できます。'},

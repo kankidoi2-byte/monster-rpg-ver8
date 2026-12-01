@@ -131,6 +131,8 @@ try{
   let resumed=0;
   prologuePart2Raid={cards:prologuePart2Data().battles.p2_14_a.interruptCards,index:0,resume:()=>resumed++};
   renderProloguePart2Raid();
+  const omen=document.querySelector('#prologuePart2Raid .story-scene-text').textContent;
+  prologuePart2RaidNext();
   const speaker=document.querySelector('#prologuePart2Raid img.is-speaking').alt;
   prologuePart2RaidNext();prologuePart2RaidNext();
   prologuePart2OpenOptional('expedition');
@@ -139,9 +141,9 @@ try{
   prologuePart2NextOptional();
   const second=reader.querySelector('.is-speaking').alt;
   prologuePart2CloseOptional(false);
-  return [speaker,resumed,first,second,JSON.stringify(save)===snapshot];
+  return [omen,speaker,resumed,first,second,JSON.stringify(save)===snapshot];
  });
- assert.deepEqual(extra,['グノーシス',1,'トビア','グノーシス',true]);
+ assert.deepEqual(extra,['横手の家屋の陰で、もう一対の目が光る。','グノーシス',1,'トビア','グノーシス',true]);
  await seed('pb_07');
  assert.equal(await card(),'pb_07_pre_01');
  assert.equal(await page.evaluate(()=>authorityUnlocked()),false);

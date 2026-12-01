@@ -94,7 +94,7 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 #prologuePart2Optional::backdrop{background:#080c19b8}
 #prologuePart2Optional button{min-height:44px}
 .prologue-part2-scene[data-effect="closeRift"] .prologue-part2-effect{background:radial-gradient(ellipse at 51% 42%,#060511 5%,#fdedbdcb 11%,#acc9ff8c 14%,transparent 21%);animation:prologue-rift-close 1.2s ease-in both}
-@keyframes prologue-rift-close{from{transform:scaleX(1);opacity:1}to{transform:scaleX(.04);opacity:.12}}
+@keyframes prologue-rift-close{from{transform:scaleX(1);opacity:1}to{transform:scaleX(.09);opacity:.82}}
 /* This route opens the full-screen map; keep its return control clear of the fixed resource header. */
 #battleChoices.active #prologuePart2WorldReturn:not([hidden]){
   position:fixed;z-index:26;left:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));
@@ -116,3 +116,14 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 .story-authored-stage .story-scene-portrait[data-slot]{position:absolute;left:21%;bottom:var(--portrait-lift);height:calc(80% * var(--portrait-scale));max-width:calc(41% * min(1,var(--portrait-scale)));object-fit:contain;object-position:center bottom;transform-origin:50% 100%;transform:translateX(-50%);animation:none}
 .story-authored-stage .story-scene-portrait[data-slot="center"]{left:50%}
 .story-authored-stage .story-scene-portrait[data-slot="right"]{left:79%}
+
+/* The dragon lowers its head, then Gnosis answers on a later silent card.
+   Keep the final pose when motion is reduced or the reader pauses. */
+.prologue-part2-scene[data-gesture="bow"] .story-scene-portrait[data-slot="right"]{rotate:-7deg}
+.prologue-part2-scene[data-gesture="nod"] .story-scene-portrait[data-slot="left"]{rotate:5deg}
+@media(prefers-reduced-motion:no-preference){
+  .prologue-part2-scene[data-gesture="bow"] .story-scene-portrait[data-slot="right"]{animation:prologue-bow .85s ease-out}
+  .prologue-part2-scene[data-gesture="nod"] .story-scene-portrait[data-slot="left"]{animation:prologue-nod .65s ease-in-out}
+}
+@keyframes prologue-bow{from{rotate:0deg}to{rotate:-7deg}}
+@keyframes prologue-nod{0%{rotate:0deg}55%{rotate:10deg}100%{rotate:5deg}}

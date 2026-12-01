@@ -124,3 +124,51 @@ for(const battle of Object.values(d.battles)){
 assert.deepEqual(firstExplanation,['p2_07_b'],'explain contract restrictions only at the first restricted battle');
 assert.equal(context.prologuePart2BattlePreparationText(null),'','non-battle cards do not get prep text');
 console.log('PASS prologue prep: names and contract availability derive from all 15 encounters; first restricted encounter explains the rule');
+
+// Presentation may quote an exact narrative passage from a mixed direction.
+context.save={};
+const production=d.episodes.flatMap(e=>e.steps).filter(s=>s.kind==='production');
+assert.equal(production.length,119);
+for(const s of [...production,...d.battles.p2_14_a.interruptCards.filter(s=>s.kind==='production')]){
+ if(s.presentation==='narration'){
+  const body=context.prologuePart2ResolveText(s);
+  assert(body.length>0&&s.sourceText.includes(body),s.id);
+  assert.doesNotMatch(body,/制作注記|演出：|カメラ|戦闘なし|二戦目へ|勝利後|確定表示/,s.id);
+ }
+ if(s.presentation==='picture')assert(d.sceneEffects.includes(s.effect),s.id);
+}
+assert.equal(scene('pb_ep_post_08').presentation,'narration');
+assert.equal(scene('pb_ep_dragon_03').gesture,'bow');
+assert.equal(scene('pb_ep_dragon_05').gesture,'nod');
+const focus=['08','09','10','13','14','16','17','18','20'];
+for(const episode of focus)assert.equal(scene('pb_'+episode+'_pre_01').presentation,'narration');
+
+// The first visible step can be dialogue or an interactive boundary. Resuming
+// an old cursor only projects the page. A real advance writes the next ID.
+for(const boundary of [scene('pb_08_post_02'),scene('pb_08_battle'),scene('p2_19_b_start'),scene('pb_ep_complete')]){
+ const steps=[scene('pb_10_battle'),scene('pb_16_battle'),boundary];
+ const episode={id:'fixture',steps};
+ const state={};
+ context.save={prologuePart2:{episodes:{fixture:state},grants:{},evidence:{}}};
+ for(const cursor of [0,1,steps[0].id,steps[1].id]){
+  state.cursor=cursor;
+  assert.equal(context.prologuePart2Index(episode,{replay:false}),2);
+  assert.equal(state.cursor,cursor);
+ }
+ assert.equal(context.prologuePart2Index(episode,{replay:true,index:0}),2);
+ context.prologuePart2SetNext(episode,-1);
+ assert.equal(state.cursor,boundary.id);
+}
+const checkpoint=scene('pb_08_receive_stipend'),shop=scene('pb_08_battle');
+const episode={id:'fixture',steps:[scene('pb_10_battle'),checkpoint,scene('pb_16_battle'),shop]};
+const state={cursor:checkpoint.id};
+context.save={coins:0,prologuePart2:{episodes:{fixture:state},grants:{},evidence:{}}};
+assert.equal(context.prologuePart2Index(episode,{replay:false}),1);
+assert.equal(context.prologuePart2Index(episode,{replay:true,index:0}),3);
+assert.equal(context.save.coins,0);
+context.prologuePart2SetNext(episode,-1);
+assert.equal(state.cursor,shop.id);
+assert.equal(context.save.coins,checkpoint.coins);
+context.prologuePart2SetNext(episode,-1);
+assert.equal(context.save.coins,checkpoint.coins);
+console.log('PASS production text, nine former blank openings, consecutive directions and idempotent milestone boundaries');

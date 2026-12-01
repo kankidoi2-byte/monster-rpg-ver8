@@ -39,6 +39,9 @@ function prologuePart2Write(mutate,onSaved){
   return attempt();
 }
 function prologuePart2RetrySave(){return prologuePart2Retry?.()||false;}
+function prologuePart2AutomaticMilestone(step){
+  return step?.kind==='event'&&['evidence','grant'].includes(step.action);
+}
 function prologuePart2Index(episode,context=prologuePart2Ui){
   if(!episode||!context)return 0;
   const cursor=context.replay?context.index:prologuePart2EpisodeState(episode.id).cursor;
@@ -46,7 +49,7 @@ function prologuePart2Index(episode,context=prologuePart2Ui){
   index=Math.max(0,index);
   // An older save may point directly at a direction. Project its visible page
   // without writing a save, running an event or crossing a gameplay boundary.
-  while(episode.steps[index]?.presentation==='skip')index++;
+  while(episode.steps[index]?.presentation==='skip'||context.replay&&prologuePart2AutomaticMilestone(episode.steps[index]))index++;
   return index;
 }
 function prologuePart2Step(){const ep=prologuePart2UiEpisode();return ep?.steps[prologuePart2Index(ep)];}
@@ -62,7 +65,7 @@ function prologuePart2ApplyMilestone(step){
 function prologuePart2SetNext(episode,position){
   const entry=prologuePart2WritableEpisode(episode.id);
   let next=episode.steps[++position];
-  while(next&&(next.presentation==='skip'||next.kind==='event'&&['evidence','grant'].includes(next.action)||next.when&&!Object.entries(next.when).every(([k,v])=>entry[k]===v))){
+  while(next&&(next.presentation==='skip'||prologuePart2AutomaticMilestone(next)||next.when&&!Object.entries(next.when).every(([k,v])=>entry[k]===v))){
     if(next.kind==='event')prologuePart2ApplyMilestone(next);
     next=episode.steps[++position];
   }
@@ -174,7 +177,7 @@ function prologuePart2ResolveText(step){
     const bought=prologuePart2EpisodeState('pb_08').shopPurchased===true;
     return step.variants?.[bought?'purchased':'notPurchased']||'';
   }
-  return prologuePart2PlayerText(step.text);
+  return prologuePart2PlayerText(step.narrationText??step.text);
 }
 function prologuePart2Log(){
   const ui=prologuePart2Ui,log=document.getElementById('prologuePart2Log');
@@ -394,7 +397,6 @@ function renderProloguePart2(){
   const textKind=['dialogue','narration','system'].includes(step.kind)||step.presentation==='narration';
   const picture=step.presentation==='picture';
   const production=step.kind==='production';
-  const effect=step.effect||(['pb_15_post_05','pb_18_post_01'].includes(step.id)?'closeRift':'');
   const conversation=textKind||production;
   if(!conversation)ui.auto=false;
   const battle=step.kind==='battle'?prologuePart2Data().battles[step.battleId]:null;
@@ -409,7 +411,7 @@ function renderProloguePart2(){
   const optional=step.kind==='complete'&&episode.id==='pb_16'?prologuePart2OptionalButtons('episode16'):'';
   const log=ui.seen.map(s=>`<article>${s.speaker?`<b>${prologuePart2Escape(s.speaker)}</b>`:''}<p>${prologuePart2Escape(s.text)}</p></article>`).join('');
   const cinematic=!ui.captionShown;ui.captionShown=true;
-  root.innerHTML=`<div class="map-story-scene prologue-part2-scene${ui.tutorialReplay?'':' story-authored-scene'}" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(effect)}" onclick="prologuePart2Tap(event)">
+  root.innerHTML=`<div class="map-story-scene prologue-part2-scene${ui.tutorialReplay?'':' story-authored-scene'}" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(step.effect||'')}" data-gesture="${prologuePart2Escape(step.gesture||'')}" onclick="prologuePart2Tap(event)">
     ${background?`<img class="map-story-bg story-scene-bg" src="${prologuePart2Escape(background)}" alt="">`:''}
     <div class="map-story-character-stage">${portraits}</div>
     <div class="prologue-part2-effect" aria-hidden="true"></div>

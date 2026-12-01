@@ -1224,7 +1224,8 @@
           "display": false,
           "scene": "retreat",
           "stage": {"right": "brigitte"},
-          "presentation": "skip"
+          "narrationText": "ブリジットが槍で地面を叩き、城門の外へ退路を示す。",
+          "presentation": "narration"
         },
         {
           "id": "pb_09_post_07",
@@ -1803,7 +1804,7 @@
           "display": false,
           "scene": "workshop",
           "stage": {"left": "lumina", "right": "roden"},
-          "presentation": "skip"
+          "presentation": "narration"
         },
         {
           "id": "pb_11_pre_21",
@@ -2466,7 +2467,8 @@
           "display": false,
           "scene": "valley",
           "stage": {"left": "gnosis", "right": "galdra"},
-          "presentation": "skip"
+          "narrationText": "モルグラムは一歩だけ下がり、振り返る。",
+          "presentation": "narration"
         },
         {
           "id": "pb_13_post_02",
@@ -2590,7 +2592,8 @@
           "display": false,
           "scene": "valley",
           "stage": {"left": "gnosis", "right": "galdra"},
-          "presentation": "skip"
+          "narrationText": "ナイトメアが谷と反対へ走り去る。",
+          "presentation": "narration"
         },
         {
           "id": "pb_13_post_10",
@@ -2856,7 +2859,8 @@
           "display": false,
           "scene": "rescue",
           "stage": {"right": "regus"},
-          "presentation": "skip"
+          "narrationText": "レグスは剣を下ろすと、立ち上がれない旅人の腕を自分の肩へ回す。",
+          "presentation": "narration"
         },
         {
           "id": "pb_14_post_05",
@@ -3114,6 +3118,7 @@
           "sourceLine": 516,
           "background": "images/maps/bg_ruined_chapel.webp",
           "display": false,
+          "effect": "closeRift",
           "scene": "chapel",
           "stage": {"left": "gnosis", "right": "galdra"},
           "presentation": "picture"
@@ -3734,7 +3739,8 @@
           "display": false,
           "scene": "pillars",
           "stage": {"left": "gnosis", "right": "galdra"},
-          "presentation": "skip"
+          "narrationText": "ボルモーグは岩陰へ退く。一行は火花の届かない遺跡の内側へ入る。",
+          "presentation": "narration"
         },
         {
           "id": "pb_17_post_02",
@@ -3823,7 +3829,8 @@
           "display": false,
           "scene": "archive",
           "stage": {"left": "gnosis", "right": "remnes"},
-          "presentation": "skip"
+          "narrationText": "鎧が膝をつく。兜は、奥の空いた席へ向いたまま。",
+          "presentation": "narration"
         },
         {
           "id": "pb_17_post_09",
@@ -4060,9 +4067,10 @@
           "sourceLine": 609,
           "background": "images/maps/bg_courtyard_cloister.webp",
           "display": false,
+          "effect": "closeRift",
           "scene": "corridor",
           "stage": {"left": "gnosis", "right": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_18_post_02",
@@ -4303,7 +4311,8 @@
           "display": false,
           "scene": "plain",
           "stage": {"left": "gnosis", "right": "galdra"},
-          "presentation": "skip"
+          "narrationText": "ネメスが草むらへ下がる。ネメシアは逃げず、一行との間に立つ。",
+          "presentation": "narration"
         },
         {
           "id": "pb_19_post_02",
@@ -4359,7 +4368,8 @@
           "display": false,
           "scene": "plain",
           "stage": {"left": "gnosis", "right": "galdra"},
-          "presentation": "skip"
+          "narrationText": "ネメシアがネメスを草の奥へ先に行かせる。一行はその場にとどまり、二体の行く先を見守る。",
+          "presentation": "narration"
         },
         {
           "id": "pb_19_post_06",
@@ -4547,7 +4557,7 @@
           "display": false,
           "scene": "rift",
           "stage": {"left": "gnosis", "right": "nemesion"},
-          "presentation": "skip"
+          "presentation": "narration"
         },
         {
           "id": "pb_20_pre_04",
@@ -5124,7 +5134,7 @@
           "effect": "starPath",
           "scene": "star-sea",
           "stage": {"left": "gnosis", "right": "nemesion"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_21_post_06",
@@ -5341,7 +5351,7 @@
           "effect": "starShield",
           "scene": "fracture",
           "stage": {"left": "gnosis", "center": "nemesion", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_pre_08",
@@ -5377,7 +5387,7 @@
           "effect": "reach",
           "scene": "fracture",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_pre_11",
@@ -5402,7 +5412,7 @@
           "effect": "starPath",
           "scene": "fracture",
           "stage": {"left": "gnosis", "center": "galdra", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_battle",
@@ -5429,7 +5439,7 @@
           "effect": "starShield",
           "scene": "fracture",
           "stage": {"center": "nemesion", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_post_02",
@@ -5465,7 +5475,7 @@
           "effect": "fracture",
           "scene": "fracture",
           "stage": {"left": "gnosis", "center": "galdra", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_post_05",
@@ -5501,7 +5511,7 @@
           "effect": "reach",
           "scene": "fracture",
           "stage": {"left": "gnosis", "center": "nemesion", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_post_08",
@@ -5526,7 +5536,7 @@
           "effect": "holdTrio",
           "scene": "fracture",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_post_10",
@@ -5573,7 +5583,7 @@
           "effect": "transfer",
           "scene": "fracture",
           "stage": {"left": "gnosis", "center": "galdra", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_22_post_14",
@@ -5673,7 +5683,7 @@
           "effect": "arrival",
           "scene": "arrival",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_pre_04",
@@ -5720,7 +5730,7 @@
           "effect": "pledgeLight",
           "scene": "arrival",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_pre_08",
@@ -5745,7 +5755,7 @@
           "effect": "quiet",
           "scene": "arrival",
           "stage": {"right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_pre_09a",
@@ -5803,7 +5813,7 @@
           "effect": "starPath",
           "scene": "arrival",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_pre_14",
@@ -5851,7 +5861,7 @@
           "effect": "quiet",
           "scene": "dragon",
           "stage": {"left": "gnosis", "center": "galdra", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_dragon_02",
@@ -5876,6 +5886,7 @@
           "effect": "eyeContact",
           "scene": "dragon",
           "stage": {"left": "gnosis", "right": "false_dragon_alfa"},
+          "gesture": "bow",
           "presentation": "picture"
         },
         {
@@ -5904,6 +5915,7 @@
           "effect": "eyeContact",
           "scene": "dragon",
           "stage": {"left": "gnosis", "right": "false_dragon_alfa"},
+          "gesture": "nod",
           "presentation": "picture"
         },
         {
@@ -5929,7 +5941,7 @@
           "effect": "quiet",
           "scene": "dragon",
           "stage": {"left": "gnosis", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_dragon_08",
@@ -6023,7 +6035,7 @@
           "effect": "quiet",
           "scene": "dragon",
           "stage": {"left": "gnosis", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_post_03",
@@ -6125,7 +6137,7 @@
           "effect": "holdTrio",
           "scene": "dragon",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_dragon_20",
@@ -6161,7 +6173,7 @@
           "effect": "quiet",
           "scene": "dragon",
           "stage": {"left": "gnosis", "center": "galdra", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_battle",
@@ -6199,7 +6211,7 @@
           "effect": "quiet",
           "scene": "camp",
           "stage": {"left": "gnosis", "center": "galdra", "right": "false_dragon_alfa"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_gacha_01",
@@ -6258,7 +6270,7 @@
           "effect": "starPath",
           "scene": "return-path",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_post_07",
@@ -6283,7 +6295,7 @@
           "effect": "starPath",
           "scene": "return-path",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_post_09",
@@ -6348,7 +6360,7 @@
           "effect": "holdTrio",
           "scene": "return-path",
           "stage": {"left": "gnosis", "center": "galdra"},
-          "presentation": "picture"
+          "presentation": "narration"
         },
         {
           "id": "pb_ep_post_14",
@@ -6638,7 +6650,8 @@
           "sourceLine": 486,
           "background": "images/maps/ruined_village.webp",
           "stage": {},
-          "presentation": "skip"
+          "narrationText": "横手の家屋の陰で、もう一対の目が光る。",
+          "presentation": "narration"
         },
         {
           "id": "pb_14_post_02",
@@ -6927,6 +6940,7 @@
     "stipend": 100
   },
   "sceneEffects": [
+    "closeRift",
     "fracture",
     "starShield",
     "starPath",
