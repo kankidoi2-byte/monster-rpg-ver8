@@ -13,6 +13,12 @@ const STORY_CHARACTERS=Object.freeze({
     "scale": 0.48,
     "lift": 0
   },
+  "tsubaki": {
+    "name": "ツバキ",
+    "portrait": "images/monsters/motion/tsubaki_v1_static.webp",
+    "scale": 0.88,
+    "lift": 5
+  },
   "tobia": {
     "name": "トビア",
     "portrait": "images/monsters/character_tobia_2_fullbody_20261122.webp",
@@ -112,3 +118,8 @@ const STORY_CHARACTERS=Object.freeze({
     "lift": 0
   }
 });
+
+const STORY_OFFSTAGE_NAMES=Object.freeze({contractor:'契約者', narrator:'情景', system:'システム'});
+function storySpeakerName(id){
+  return STORY_CHARACTERS[id]?.name||STORY_OFFSTAGE_NAMES[id]||'';
+}
