@@ -23,14 +23,18 @@ body:has(#battleChoices.active .world-map-root)>.app-bottom-nav{z-index:30;backg
 .wm-pins{position:absolute;inset:0;pointer-events:none}
 #battleChoices#battleChoices .wm-pin{position:absolute;z-index:2;left:var(--wm-x);top:var(--wm-y);width:44px;height:60px;transform:translate(-50%,-22px);pointer-events:auto;text-align:center}
 #battleChoices#battleChoices .wm-pin[hidden]{display:none}
-#battleChoices#battleChoices .wm-pin .wm-place,#battleChoices#battleChoices .wm-city-pin button{position:relative;display:block;width:44px;height:60px;min-height:44px;padding:0;overflow:visible;background:none!important;border:0;box-shadow:none;transform:none}
-#battleChoices#battleChoices .wm-pin-icon{position:absolute;top:7px;left:7px;width:30px;height:30px;display:grid;place-items:center;border:1px solid #b08d55;border-radius:50%;background:#ffffffed;color:#1c2230;font:18px/1 var(--wm-serif);pointer-events:none;box-shadow:0 2px 6px #171c2820}
-#battleChoices#battleChoices .wm-pin .wm-place>span:first-child,#battleChoices#battleChoices .wm-pin-name{position:absolute;top:40px;left:50%;transform:translateX(calc(-50% + var(--wm-label-shift,0px)));display:block;width:max-content;max-width:108px;padding:2px 5px;border-radius:4px;background:#ffffffeb;color:#1c2230;font:600 10px/1.2 var(--wm-serif);white-space:nowrap}
-#battleChoices#battleChoices .wm-city-pin .wm-pin-icon{top:2px;left:2px;width:40px;height:40px;background:#171c28;color:#efdbaf;font-size:24px}
+/* The shared selected-control theme adds a border to the pin wrapper.
+ * Keep the full hit area transparent and draw state on the circle itself. */
+#battleChoices #battleChoiceList.world-map-root .wm-pin.is-selected{border:0;background:none;--wm-selection-ring:0 0 0 2px #b08d55}
+#battleChoices #battleChoiceList.world-map-root .wm-pin>button{position:relative;display:block;width:100%;height:100%;min-height:44px;padding:0;overflow:visible;background:none!important;border:0;box-shadow:none;transform:none;-webkit-tap-highlight-color:transparent}
+#battleChoices#battleChoices .wm-pin-icon{position:absolute;left:50%;top:22px;transform:translate(-50%,-50%);width:30px;height:30px;display:grid;place-items:center;border:1px solid #b08d55;border-radius:50%;background:#ffffffed;color:#1c2230;font:18px/1 var(--wm-serif);pointer-events:none;box-shadow:var(--wm-selection-ring,0 0 0 transparent),var(--wm-pin-shadow,0 2px 6px #171c2820)}
+#battleChoices#battleChoices .wm-pin .wm-place>span:first-child,#battleChoices#battleChoices .wm-pin-name{position:absolute;top:41px;left:50%;transform:translateX(calc(-50% + var(--wm-label-shift,0px)));display:block;width:max-content;max-width:108px;padding:2px 5px;border-radius:4px;background:#ffffffeb;color:#1c2230;font:600 10px/1.2 var(--wm-serif);white-space:nowrap}
+#battleChoices#battleChoices .wm-city-pin .wm-pin-icon{width:40px;height:40px;background:#171c28;color:#efdbaf;font-size:24px}
 #battleChoices#battleChoices .wm-city-pin .wm-pin-name{top:44px}
-.wm-pin.is-selected .wm-pin-icon{outline:2px solid #b08d55;outline-offset:3px;scale:1.08}
-.wm-pin.has-event .wm-pin-icon{box-shadow:0 0 0 3px #d9bd7d66,0 0 12px #e9c468}
-.wm-pin.is-crisis .wm-pin-icon{box-shadow:0 0 0 3px #9b356e80,0 0 12px #9b356e}
+.wm-pin.has-event{--wm-pin-shadow:inset 0 0 6px 2px #e9c468}
+.wm-pin.is-crisis{--wm-pin-shadow:inset 0 0 6px 2px #9b356e}
+#battleChoices #battleChoiceList.world-map-root .wm-pin>button:focus-visible{outline:none}
+.wm-pin:has(>button:focus-visible) .wm-pin-icon{outline:2px solid #245b98;outline-offset:-4px}
 .wm-event-badge{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#b08d55;color:#fff!important;font:700 11px/1 system-ui}
 .wm-pin .wm-event-badge{position:absolute;right:-2px;top:-2px}
 .wm-new-dot{display:inline-block;width:7px;height:7px;margin-left:4px;border-radius:50%;background:#b08d55;vertical-align:middle}
