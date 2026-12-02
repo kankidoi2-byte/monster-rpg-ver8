@@ -8,7 +8,12 @@ const root=new URL('../',import.meta.url),context=vm.createContext({
 });
 function load(file){vm.runInContext(fs.readFileSync(new URL(file,root),'utf8'),context,{filename:file});}
 for(const file of ['story-characters','story-scene-script','tutorial','story','prologue-part2-data','prologue-part2','map-story-data'])load('js/'+file+'.js');
-for(const file of fs.readdirSync(new URL('js/story-scenes/',root)).filter(file=>file.endsWith('.js')))load('js/story-scenes/'+file);
+const publishedScenes=new URL('js/story-scenes/',root);
+const directories=['tools/story-preview/scenes/'];
+if(fs.existsSync(publishedScenes))directories.push('js/story-scenes/');
+for(const directory of directories){
+  for(const file of fs.readdirSync(new URL(directory,root)).filter(file=>file.endsWith('.js')))load(directory+file);
+}
 const {characters,voices,scenes}=JSON.parse(vm.runInContext('JSON.stringify({characters:STORY_CHARACTERS,voices:STORY_OFFSTAGE_NAMES,scenes:[...STORY_SCENES.values()]})',context));
 const series=JSON.parse(vm.runInContext('JSON.stringify(('+storySequences.toString()+')())',context));
 for(const scene of scenes)series.push({group:'chapter',id:scene.id,rows:scene.steps});
