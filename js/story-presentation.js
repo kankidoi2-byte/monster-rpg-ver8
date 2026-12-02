@@ -18,43 +18,6 @@ function createStoryTypewriter(element,text,onComplete){
   return {finish,cancel(){cancelled=true;clearTimeout(timer);},isComplete:()=>complete};
 }
 
-// Face metadata belongs to dialogue pages. Reconstruct it from the cursor so
-// reopening a checkpoint or reading backwards never depends on visit order.
-const STORY_FACE_SETS = new Map([
-  ['エルナ', {
-    portrait: /\/elna_beginner(?:\.compact)?\.png(?:\?.*)?$/,
-    prefix: 'images/story/faces/elna/erna_',
-    faces: new Set(['normal','smile','laugh','shy','wry','surprise','panic','angry','pout','sleepy'])
-  }]
-]);
-function storyFaceSet(name, portrait) {
-  const set = STORY_FACE_SETS.get(name);
-  return set?.portrait.test(portrait) ? set : null;
-}
-function storyFaceScene(pages, index, sceneOf) {
-  const scene = sceneOf(pages[index]);
-  let start = index, end = index + 1;
-  while (start > 0 && sceneOf(pages[start - 1]) === scene) start--;
-  while (end < pages.length && sceneOf(pages[end]) === scene) end++;
-  const faces = new Map(), cast = new Map();
-  let hasFaceArtwork = false;
-  for (let i = start; i < end; i++) {
-    const page = pages[i];
-    if (!page.portrait) continue;
-    const set = storyFaceSet(page.speaker, page.portrait);
-    if (set) {
-      hasFaceArtwork = true;
-      const face = page.face || 'normal';
-      if (set.faces.has(face)) loadStoryFace(set.prefix + face + '.webp');
-      if (i <= index && page.face) faces.set(page.speaker, page.face);
-    }
-    if (i <= index) {
-      cast.set(dialoguePortraitUrl(page.portrait), page.speaker);
-      if (cast.size > 2) cast.delete(cast.keys().next().value);
-    }
-  }
-  return {faces, cast, hasFaceArtwork};
-}
 const storyFaceImages = new Map();
 function loadStoryFace(src) {
   if (!storyFaceImages.has(src)) {
@@ -76,12 +39,11 @@ const storyFaceMotion = {
 };
 // Keep the last displayed image on screen until decoding succeeds. A detached
 // target is a stale page (fast advance, skip, or close) and cannot swap later.
-function showStoryFace(img, portrait, face, previous) {
-  const set = storyFaceSet(img.alt, portrait);
-  if (!set) { img.src = portrait; return; }
+function showStoryFace(img, person, face, previous) {
+  const portrait=person.facePortrait;
   face = face || 'normal';
-  if (!set.faces.has(face)) { img.src = portrait; return; }
-  const target = set.prefix + face + '.webp';
+  if (!person.faces.includes(face)) { img.src = portrait; return; }
+  const target = person.facePrefix + face + '.webp';
   const old = previous?.getAttribute('src');
   img.src = old || target;
   if (old === target) return;
@@ -106,4 +68,42 @@ function showStoryFace(img, portrait, face, previous) {
       img.animate([rest,...motion[1],rest],{duration:motion[0],easing:face === 'sleepy' ? 'ease-in-out' : 'ease-out'});
     }
   });
+}
+
+// Each card describes its complete stage, including silent listeners. Rendering at
+// a restored cursor must have exactly the same result as playing from page one.
+function renderStoryStage(container,card,characters,previous=new Map()){
+  const slots=['left','center','right'];
+  container.classList.add('story-authored-stage');
+  container.replaceChildren();
+  for(const slot of slots){
+    const id=card.stage[slot];
+    if(!id)continue;
+    const person=characters[id],image=document.createElement('img');
+    const speaking=card.kind==='dialogue'&&(card.speakers?card.speakers.includes(id):person.name===card.speaker);
+    const useFace=card.faceArt===id;
+    image.alt=speaking&&card.speaker==='？？？'?card.speaker:person.name;
+    image.dataset.actor=id;
+    if(card.motion?.character===id)image.dataset.motion=card.motion.name;
+    image.className='map-story-speaker story-scene-portrait'+(speaking?' is-speaking':'');
+    image.dataset.slot=slot;
+    image.style.setProperty('--portrait-scale',person.scale);
+    image.style.setProperty('--portrait-lift',person.lift+'%');
+    container.append(image);
+    if(useFace)showStoryFace(image,person,speaking?card.face:card.listenerFace||'normal',previous.get(person.name));
+    else image.src=person.portrait;
+  }
+}
+
+// Shared by main story cards, battle interruptions and the optional reader.
+// Callers own progression and choose whether text is typed or shown immediately.
+function presentStoryCard(host,card,characters,text,previous){
+  renderStoryStage(host.querySelector('.map-story-character-stage'),card,characters,previous);
+  const name=host.querySelector('.story-scene-nameplate');
+  name.textContent=card.nameplate??(card.kind==='dialogue'?card.speaker||'':'');
+  name.hidden=!name.textContent;
+  const body=host.querySelector('.story-scene-text');
+  body.classList.toggle('is-narration',card.kind!=='dialogue');
+  body.textContent=text;
+  return body;
 }

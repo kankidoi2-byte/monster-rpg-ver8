@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../"><title>第1章・世界の狭間｜モンバト台本見本</title>
+<link rel="stylesheet" href="css/story-presentation.css"><link rel="stylesheet" href="css/map-story.css">
+<style>html,body{margin:0;background:#080d1b}#previewProgress{font:14px sans-serif;color:white;text-shadow:0 1px 3px #111}.map-story-actions{align-items:center}</style>
+</head>
+<body><main id="mapStory" class="active"><div id="mapStoryContent">
+<div class="map-story-scene story-authored-scene">
+<img class="map-story-bg story-scene-bg" alt="世界の狭間">
+<div class="map-story-character-stage"></div>
+<header class="map-story-heading"><span>第1章・第1話「片方だけの手袋」　世界の狭間</span></header>
+<section class="map-story-dialogue story-scene-panel" aria-label="会話">
+<strong class="story-scene-nameplate" hidden></strong>
+<div class="map-story-message"><p class="story-scene-text" aria-live="polite"></p></div>
+<nav class="map-story-actions" id="pageControls" aria-label="台本のページ"><span id="previewProgress"></span>
+<button id="previous" type="button">前へ</button><button id="next" type="button">次へ</button></nav>
+</section></div></div></main>
+<script src="js/story-characters.js"></script><script src="js/story-presentation.js"></script>
+<script src="js/story-scene-script.js"></script><script src="js/story-scenes/chapter-one-opening.js"></script>
+<script>
+const scene=document.querySelector('.story-authored-scene');
+const pages=STORY_SCENES.get('ch01_ep01_between').steps.filter(card=>card.presentation!=='skip');
+const panel=scene.querySelector('.story-scene-panel'),controls=document.getElementById('pageControls');
+let index=0;
+function showPage(){
+  const card=pages[index];scene.dataset.card=card.id;
+  scene.querySelector('.map-story-bg').src=card.background;
+  const picture=card.presentation==='picture';
+  panel.hidden=picture;
+  (picture?scene:panel).append(controls);
+  presentStoryCard(scene,card,STORY_CHARACTERS,picture?'':card.text);
+  document.querySelector('#previewProgress').textContent=(index+1)+' / '+pages.length;
+  document.querySelector('#previous').disabled=index===0;
+  document.querySelector('#next').disabled=index===pages.length-1;
+}
+document.querySelector('#previous').onclick=()=>{index--;showPage();};
+document.querySelector('#next').onclick=()=>{index++;showPage();};
+showPage();
+</script></body></html>

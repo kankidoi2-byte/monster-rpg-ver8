@@ -532,6 +532,17 @@ function positionTutorialUi(){
         placement.maxHeight=room;
         placement.top=useBelow?Math.max(safeTop,center?center.y+targetGap:safeTop):center.y-16-Math.min(height,room);
         placement.side=useBelow?'below':'above';
+        // In short landscape screens, the minimum readable text can overflow
+        // the space above a button. Put the guide beside the whole target.
+        if(rect&&viewport.width>viewport.height&&room<height){
+          const left=rect.left-24,right=viewport.width-rect.right-24;
+          if(Math.max(left,right)>=bubbleRect.width){
+            placement.side=left>=right?'left':'right';
+            placement.left=left>=right?rect.left-12-bubbleRect.width:rect.right+12;
+            placement.top=safeTop;
+            placement.maxHeight=Math.max(0,safeBottom-safeTop);
+          }
+        }
       }
     }
   }
@@ -596,10 +607,6 @@ function dialoguePortraitUrl(source) {
 function renderTutorialStoryStep(step){
   const overlay=document.getElementById('tutorialOverlay');
   const backdrop=document.getElementById('tutorialStoryBackdrop');
-  const layer=document.getElementById('tutorialCharacterLayer');
-  const portrait=document.getElementById('tutorialCharacterPortrait');
-  const effectLayer=document.getElementById('tutorialStoryEffectLayer');
-  const effect=document.getElementById('tutorialStoryEffect');
   const story=Boolean(step?.scene||step?.portrait);
   document.body.classList.toggle('tutorial-growth-skill-open',step?.id==='growth_skill_open');
   document.querySelector('#rosterSheetHost .roster-sheet-close')?.toggleAttribute('disabled',step?.id==='growth_skill_open');
@@ -612,21 +619,6 @@ function renderTutorialStoryStep(step){
   if(backdrop){
     backdrop.hidden=!step?.scene;
     backdrop.dataset.scene=step?.scene||'';
-  }
-  if(layer)layer.hidden=!step?.portrait;
-  if(layer)layer.dataset.portrait=step?.portrait?.split('/').pop()?.split('?')[0]?.replace(/(?:\.compact)?\.png$/,'')||'';
-  if(portrait){
-    portrait.hidden=!step?.portrait;
-    if(step?.portrait&&portrait.getAttribute('src')!==step.portrait)portrait.setAttribute('src',step.portrait);
-    portrait.alt=step?.speaker?step.speaker:'';
-  }
-  if(effectLayer){
-    effectLayer.hidden=!step?.storyEffect;
-    effectLayer.dataset.motion=step?.storyMotion||'';
-  }
-  if(effect){
-    effect.hidden=!step?.storyEffect;
-    if(step?.storyEffect&&effect.getAttribute('src')!==step.storyEffect)effect.setAttribute('src',step.storyEffect);
   }
 }
 function confirmTutorialPlayerName(event){

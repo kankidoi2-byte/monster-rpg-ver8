@@ -39,14 +39,18 @@ function prologuePart2Write(mutate,onSaved){
   return attempt();
 }
 function prologuePart2RetrySave(){return prologuePart2Retry?.()||false;}
+function prologuePart2AutomaticMilestone(step){
+  return step?.kind==='event'&&['evidence','grant'].includes(step.action);
+}
 function prologuePart2Index(episode,context=prologuePart2Ui){
   if(!episode||!context)return 0;
-  if(context.replay)return context.index;
-  const cursor=prologuePart2EpisodeState(episode.id).cursor;
-  if(cursor==null)return 0;
-  if(Number.isInteger(cursor))return Math.min(cursor,episode.steps.length-1);
-  const index=episode.steps.findIndex(step=>step.id===cursor);
-  return index<0?0:index;
+  const cursor=context.replay?context.index:prologuePart2EpisodeState(episode.id).cursor;
+  let index=Number.isInteger(cursor)?Math.min(cursor,episode.steps.length-1):episode.steps.findIndex(step=>step.id===cursor);
+  index=Math.max(0,index);
+  // An older save may point directly at a direction. Project its visible page
+  // without writing a save, running an event or crossing a gameplay boundary.
+  while(episode.steps[index]?.presentation==='skip'||context.replay&&prologuePart2AutomaticMilestone(episode.steps[index]))index++;
+  return index;
 }
 function prologuePart2Step(){const ep=prologuePart2UiEpisode();return ep?.steps[prologuePart2Index(ep)];}
 function prologuePart2ApplyMilestone(step){
@@ -61,7 +65,7 @@ function prologuePart2ApplyMilestone(step){
 function prologuePart2SetNext(episode,position){
   const entry=prologuePart2WritableEpisode(episode.id);
   let next=episode.steps[++position];
-  while(next&&(next.kind==='event'&&['evidence','grant'].includes(next.action)||next.when&&!Object.entries(next.when).every(([k,v])=>entry[k]===v))){
+  while(next&&(next.presentation==='skip'||prologuePart2AutomaticMilestone(next)||next.when&&!Object.entries(next.when).every(([k,v])=>entry[k]===v))){
     if(next.kind==='event')prologuePart2ApplyMilestone(next);
     next=episode.steps[++position];
   }
@@ -75,7 +79,7 @@ function prologuePart2AdvanceEvent(expectedId,{mutate,onSaved}={}){
   const index=prologuePart2Index(episode),step=episode.steps[index];
   if(!step||step.id!==expectedId||step.kind==='complete')return false;
   if(context.replay){
-    context.index++;
+    context.index=index+1;
     (context.tutorialReplay?renderProloguePart2:(onSaved||renderProloguePart2))();
     return true;
   }
@@ -173,13 +177,25 @@ function prologuePart2ResolveText(step){
     const bought=prologuePart2EpisodeState('pb_08').shopPurchased===true;
     return step.variants?.[bought?'purchased':'notPurchased']||'';
   }
-  return prologuePart2PlayerText(step.text);
+  return prologuePart2PlayerText(step.narrationText??step.text);
 }
 function prologuePart2Log(){
   const ui=prologuePart2Ui,log=document.getElementById('prologuePart2Log');
   if(!ui||!log)return;
   log.hidden=!log.hidden;
-  if(!log.hidden){prologuePart2Typewriter?.finish();if(ui.autoTimer){clearTimeout(ui.autoTimer);ui.autoTimer=null;}}
+  if(log.hidden){
+    prologuePart2ScheduleAuto(ui,prologuePart2Step());
+  }else{
+    prologuePart2Typewriter?.finish();
+    clearTimeout(ui.autoTimer);
+    ui.autoTimer=null;
+  }
+}
+function prologuePart2ScheduleAuto(ui,step){
+  if(!ui.auto||ui!==prologuePart2Ui||step!==prologuePart2Step()||!document.getElementById('prologuePart2Log')?.hidden)return;
+  const delay=step.presentation==='picture'?1800:Math.max(850,Math.min(prologuePart2ResolveText(step).length*28,2500));
+  clearTimeout(ui.autoTimer);
+  ui.autoTimer=setTimeout(()=>prologuePart2AdvanceCard(step),delay);
 }
 function prologuePart2ToggleAuto(){
   if(!prologuePart2Ui)return;
@@ -313,8 +329,9 @@ function renderProloguePart2Raid(){
   if(!overlay||!raid)return;
   if(!card){overlay.hidden=true;overlay.innerHTML='';prologuePart2Raid=null;raid.resume();return;}
   overlay.hidden=false;
-  const production=card.kind==='production';
-  overlay.innerHTML=`<section class="story-scene-panel">${production?'':`<strong>${prologuePart2Escape(card.speaker)}</strong><p>${prologuePart2Escape(prologuePart2ResolveText(card))}</p>`}<button type="button" onclick="prologuePart2RaidNext()">次へ</button></section>`;
+  if(card.presentation==='skip'){prologuePart2RaidNext();return;}
+  overlay.innerHTML=prologuePart2InsetPage('<button type="button" onclick="prologuePart2RaidNext()">次へ</button>');
+  presentStoryCard(overlay,card,STORY_CHARACTERS,prologuePart2ResolveText(card));
   overlay.querySelector('button')?.focus();
 }
 function prologuePart2RaidNext(){if(prologuePart2Raid){prologuePart2Raid.index++;renderProloguePart2Raid();}}
@@ -344,35 +361,6 @@ function prologuePart2EventMarkup(step){
   if(action==='joinHands')return button(action,'手を重ねる');
   return button(action,prologuePart2Escape(step.label||'次へ'));
 }
-function prologuePart2Cast(episode,step,index,portraits){
-  if(Array.isArray(step.cast))return step.cast.filter(name=>portraits[name]).slice(-3);
-  const recent=episode.steps.slice(Math.max(0,index-4),index+1)
-    .map(card=>card.speaker).filter(name=>portraits[name]);
-  const names=[...new Set(recent)];
-  if(step.kind!=='dialogue'||!portraits[step.speaker])return names.slice(-2);
-  const partner=recent.findLast(name=>name!==step.speaker);
-  // Keep the existing left-to-right order of the selected pair.
-  return names.filter(name=>name===step.speaker||name===partner);
-}
-function prologuePart2Presentation(episode,step,index){
-  const replay=prologuePart2Ui?.tutorialReplay;
-  const registry=prologuePart2Data().portraits;
-  const background=step.background||episode.background||'images/maps/world_between.webp';
-  const scene=storyFaceScene(episode.steps,index,p=>p.background||episode.background);
-  let cast;
-  if(replay){
-    // Preserve the original single-portrait reader in scenes without face artwork.
-    cast=[...scene.cast].some(([src,name])=>storyFaceSet(name,src))
-      ? [...scene.cast] : (step.portrait?[[step.portrait,step.speaker]]:[]);
-  }else{
-    cast=prologuePart2Cast(episode,step,index,registry).map(name=>[registry[name],name]);
-  }
-  const portraits=cast.map(([src,name],i)=>{
-    const x=cast.length===1?50:cast.length===2?(i===0?27:73):[20,50,80][i];
-    return `<img class="map-story-speaker story-scene-portrait${name===step.speaker?' is-speaking':''}" style="left:${x}%" data-portrait="${prologuePart2Escape(dialoguePortraitUrl(src))}" alt="${prologuePart2Escape(name)}">`;
-  }).join('');
-  return {background:replay?step.background:background,portraits,faces:scene.faces};
-}
 function prologuePart2BattlePreparationText(battle){
   if(!battle)return '';
   // Invasions only show the initial opponent; the second enters on its story cue.
@@ -394,14 +382,15 @@ function renderProloguePart2(){
   if(!prologuePart2Conditional(step))return prologuePart2AdvanceEvent(step.id);
   if(step.kind==='battle'&&ui.replay)return prologuePart2AdvanceEvent(step.id);
   const previous=new Map([...root.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')].map(img=>[img.alt,img]));
-  const {background,portraits,faces}=prologuePart2Presentation(episode,step,index);
-  const textKind=['dialogue','narration','system'].includes(step.kind);
+  const background=ui.tutorialReplay?step.background:step.background||episode.background;
+  const textKind=['dialogue','narration','system'].includes(step.kind)||step.presentation==='narration';
+  const picture=step.presentation==='picture';
   const production=step.kind==='production';
-  const effect=step.effect||(['pb_15_post_05','pb_18_post_01'].includes(step.id)?'closeRift':'');
   const conversation=textKind||production;
+  if(!conversation)ui.auto=false;
   const battle=step.kind==='battle'?prologuePart2Data().battles[step.battleId]:null;
   const text=textKind?prologuePart2ResolveText(step):prologuePart2BattlePreparationText(battle);
-  if(textKind&&!ui.seen.some(s=>s.id===step.id))ui.seen.push({id:step.id,text,speaker:step.speaker});
+  if(textKind&&!ui.seen.some(s=>s.id===step.id))ui.seen.push({id:step.id,text,speaker:production?null:step.speaker});
   const label=prologuePart2Label(episode);
   const eventButtons=step.kind==='event'?prologuePart2EventMarkup(step):'';
   const receipt=step.id==='pb_ep_gacha_03'?ProloguePart2Events.characterResultMarkup():step.id==='pb_11_post_01'?ProloguePart2Events.synthesisResultMarkup():'';
@@ -411,9 +400,9 @@ function renderProloguePart2(){
   const optional=step.kind==='complete'&&episode.id==='pb_16'?prologuePart2OptionalButtons('episode16'):'';
   const log=ui.seen.map(s=>`<article>${s.speaker?`<b>${prologuePart2Escape(s.speaker)}</b>`:''}<p>${prologuePart2Escape(s.text)}</p></article>`).join('');
   const cinematic=!ui.captionShown;ui.captionShown=true;
-  root.innerHTML=`<div class="map-story-scene prologue-part2-scene" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(effect)}" onclick="prologuePart2Tap(event)">
+  root.innerHTML=`<div class="map-story-scene prologue-part2-scene story-authored-scene" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(step.effect||'')}" data-gesture="${prologuePart2Escape(step.gesture||'')}" onclick="prologuePart2Tap(event)">
     ${background?`<img class="map-story-bg story-scene-bg" src="${prologuePart2Escape(background)}" alt="">`:''}
-    <div class="map-story-character-stage">${portraits}</div>
+    <div class="map-story-character-stage"></div>
     <div class="prologue-part2-effect" aria-hidden="true"></div>
     <header class="map-story-heading"><span>序章 · ${label}${ui.replay?' · 読み返し':''}</span><h2 id="prologuePart2Title" class="${cinematic?'is-intro':''}">${prologuePart2Escape(episode.title)}</h2></header>
     <nav class="story-scene-tools map-story-tools" aria-label="会話の操作">
@@ -421,23 +410,20 @@ function renderProloguePart2(){
       <button type="button" onclick="prologuePart2ToggleAuto()" aria-pressed="${ui.auto}" ${conversation?'':'disabled'}>自動</button>
       <button type="button" onclick="prologuePart2Leave()" aria-label="会話を閉じて話一覧へ戻る">×</button>
     </nav>
-    <section class="map-story-dialogue story-scene-panel" aria-labelledby="prologuePart2Title">
-      ${textKind&&step.speaker&&!['地の文','システム','演出'].includes(step.speaker)?`<strong class="story-scene-nameplate">${prologuePart2Escape(step.speaker)}</strong>`:''}
+    ${picture?`<div class="map-story-actions is-conversation story-picture-next">${actions}</div>`:''}
+    <section class="map-story-dialogue story-scene-panel" aria-labelledby="prologuePart2Title" ${picture?'hidden':''}>
+      <strong class="story-scene-nameplate" hidden></strong>
       <div class="map-story-message"><p class="story-scene-text${step.kind!=='dialogue'?' is-narration':''}" id="prologuePart2Text"></p></div>
-      ${receipt}<div class="map-story-actions${conversation?' is-conversation':''}">${actions}${optional}</div>
+      ${receipt}<div class="map-story-actions${conversation?' is-conversation':''}">${picture?'':actions}${optional}</div>
     </section>
     <section id="prologuePart2Log" class="story-scene-log" role="dialog" aria-modal="true" aria-label="会話ログ" hidden><header><strong>会話ログ</strong><button type="button" onclick="prologuePart2Log()">閉じる</button></header><div class="map-story-log-lines">${log}</div></section>
   </div>`;
-  for(const img of root.querySelectorAll('[data-portrait]')){
-    showStoryFace(img,img.dataset.portrait,faces.get(img.alt),previous.get(img.alt));
-  }
   const element=document.getElementById('prologuePart2Text');
+  presentStoryCard(root,step,STORY_CHARACTERS,text,previous);
   if(!conversation){element.textContent=text;return;}
-  const animateDone=()=>{
-    if(prologuePart2Ui!==ui||prologuePart2Step()!==step||!document.getElementById('prologuePart2Log')?.hidden)return;
-    if(ui.auto)ui.autoTimer=setTimeout(()=>prologuePart2AdvanceCard(step),Math.max(850,Math.min(text.length*28,2500)));
-  };
-  prologuePart2Typewriter=createStoryTypewriter(element,text,animateDone);
+  const animateDone=()=>prologuePart2ScheduleAuto(ui,step);
+  if(picture)animateDone();
+  else prologuePart2Typewriter=createStoryTypewriter(element,text,animateDone);
 }
 
 function prologuePart2OpenReturnRoute(expectedId){
@@ -491,11 +477,33 @@ function prologuePart2OpenOptional(id){
   const route=prologuePart2Data()?.optionalRoutes?.find(r=>r.id===id);
   const d=document.getElementById('prologuePart2Optional');
   if(!d||!route||!PROLOGUE_PART2_OPTION_LABELS[id]||!prologuePart2Available()||(route.afterEpisode&&!prologuePart2EpisodeState(route.afterEpisode).completed))return false;
-  prologuePart2Optional={route,identity:saveTransactionIdentity()};
   const cards=route.cardIds.map(id=>prologuePart2Data().optionalCards.find(c=>c.id===id&&c.display)).filter(Boolean);
-  d.innerHTML=`<h2>${PROLOGUE_PART2_OPTION_LABELS[id]}</h2>${cards.map(card=>`<p>${card.kind==='dialogue'?'<strong>'+prologuePart2Escape(card.speaker)+'：</strong>':''}${prologuePart2Escape(prologuePart2ResolveText(card))}</p>`).join('')}<div><button type="button" onclick="prologuePart2CloseOptional(false)">スキップ・閉じる</button>${['gacha','evolution','rank','home'].includes(id)?'<button type="button" onclick="prologuePart2CloseOptional(true)">画面を開く</button>':''}</div>`;
+  prologuePart2Optional={route,cards,index:0,identity:saveTransactionIdentity()};
   if(!d.open)d.showModal();
+  renderProloguePart2Optional();
   return true;
+}
+function prologuePart2InsetPage(actions){
+  return `<div class="story-inset-page"><div class="map-story-character-stage"></div>
+    <section class="story-scene-panel"><strong class="story-scene-nameplate" hidden></strong>
+    <p class="story-scene-text"></p><div class="story-inset-actions">${actions}</div></section></div>`;
+}
+function renderProloguePart2Optional(){
+  const ui=prologuePart2Optional;
+  if(!ui||ui.identity!==saveTransactionIdentity())return;
+  const d=document.getElementById('prologuePart2Optional');
+  const actions=(ui.index+1<ui.cards.length?'<button type="button" onclick="prologuePart2NextOptional()">次へ</button>':'')+
+    '<button type="button" onclick="prologuePart2CloseOptional(false)">スキップ・閉じる</button>'+
+    (['gacha','evolution','rank','home'].includes(ui.route.id)?'<button type="button" onclick="prologuePart2CloseOptional(true)">画面を開く</button>':'');
+  const card=ui.cards[ui.index];
+  d.innerHTML=`<h2>${PROLOGUE_PART2_OPTION_LABELS[ui.route.id]}</h2>`+prologuePart2InsetPage(actions);
+  presentStoryCard(d,card,STORY_CHARACTERS,prologuePart2ResolveText(card));
+  d.querySelector('button')?.focus();
+}
+function prologuePart2NextOptional(){
+  const ui=prologuePart2Optional;
+  if(!ui||ui.index+1>=ui.cards.length)return;
+  ui.index++;renderProloguePart2Optional();
 }
 function prologuePart2CloseOptional(openTarget){
   const previous=prologuePart2Optional;

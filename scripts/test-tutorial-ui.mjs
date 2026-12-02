@@ -10,7 +10,7 @@ const ui=read('js/ui.js');
 const init=read('js/init.js');
 
 [
-  'tutorialOverlay','tutorialStoryBackdrop','tutorialCharacterLayer','tutorialCharacterPortrait','tutorialSpotlight','tutorialArrow','tutorialBubble','tutorialProgressLabel',
+  'tutorialOverlay','tutorialStoryBackdrop','tutorialCast','tutorialGuidePortrait','tutorialSpotlight','tutorialArrow','tutorialBubble','tutorialProgressLabel',
   'tutorialProgressBar','tutorialTitle','tutorialText','tutorialNameForm','tutorialPlayerNameInput','tutorialBackButton','tutorialDialogueSkipButton','tutorialSkipButton','tutorialNextButton'
 ].forEach(id=>assert.ok(index.includes(`id="${id}"`),`missing tutorial UI contract: #${id}`));
 assert.ok(!index.includes('id="tutorialProgressText"'),'the tutorial must not show a discouraging current/total step counter');
@@ -31,8 +31,8 @@ assert.match(css,/\.tutorial-next\[hidden\]\{[^}]*display:none/,'the unusable Ne
 assert.match(css,/\.tutorial-shade\{[^}]*pointer-events:none/,'spotlight shades must not intercept target operations');
 assert.match(css,/@media\(max-width:480px\)/,'portrait-phone tutorial layout is missing');
 assert.match(css,/\.tutorial-story-backdrop\{/,'story background layer is missing');
-assert.match(css,/\.tutorial-character-layer\{/,'transparent portrait layer is missing');
-assert.match(css,/\.tutorial-overlay\.is-ui-guide-step \.tutorial-character-layer\{display:none\}/,'full-body portraits must not cover highlighted game UI');
+assert.match(css,/#tutorialCast\{/,'transparent portrait layer is missing');
+assert.match(css,/\.tutorial-overlay\.is-ui-guide-step #tutorialCast\{display:none\}/,'full-body portraits must not cover highlighted game UI');
 assert.match(css,/@media\(max-width:719px\)/,'story dialogue must have a phone-portrait layout');
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)/,'reduced-motion support is missing');
 

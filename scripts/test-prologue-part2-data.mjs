@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -5,13 +6,18 @@ const context={};vm.createContext(context);
 vm.runInContext(fs.readFileSync('js/data.js','utf8')+';globalThis.master=M;',context);
 vm.runInContext(fs.readFileSync('js/prologue-part2-data.js','utf8'),context);
 const d=context.PROLOGUE_PART2_DATA;
+const characters=vm.runInContext(fs.readFileSync('js/story-characters.js','utf8')+';STORY_CHARACTERS',context);
+const portraits=Object.fromEntries(Object.values(characters).map(p=>[p.name,p.portrait]));
+// Golden values from the reviewed legacy script, including branch text and numeric cursor order.
+const contentSnapshot=data=>[data.episodes.map(e=>[e.id,e.rewards,e.steps.map(s=>[s.id,s.kind,s.speaker,s.text,s.sourceText,s.variants,s.when,s.action,s.battleId])]),data.optionalCards.map(s=>[s.id,s.speaker,s.text,s.display]),Object.values(data.battles).flatMap(b=>(b.interruptCards||[]).map(s=>[s.id,s.kind,s.speaker,s.text]))];
+assert.equal(createHash('sha256').update(JSON.stringify(contentSnapshot(d))).digest('hex'),'3a77524e6ccd3a05f66ccc7f5a6510605d20f746d2001cac405bee114397a037');
 // Keep the speaking cards and the on-stage cast on the same reviewed character form.
 const fullBodyCast = {
   'トビア':'tobia_2', 'ボルド':'bordo_3', 'リゼ':'lize_2', 'ブリジット':'brigitte_3',
-  'セレネ':'selene_2', 'ローデン':'roden_3', 'サフィラ':'safira_2', 'レグス':'regus_2', 'レムネス':'remnes_3', 'ニコ':'nico_2', 'ミレーユ':'mireille_2'
+  'セレネ':'selene_2', 'ローデン':'roden_2', 'サフィラ':'safira_2', 'レグス':'regus_2', 'レムネス':'remnes_3', 'ニコ':'nico_2', 'ミレーユ':'mireille_2'
 };
 for (const [speaker, form] of Object.entries(fullBodyCast)) {
-  const portrait = d.portraits[speaker];
+  const portrait = portraits[speaker];
   assert.match(portrait, new RegExp(`^images/monsters/character_${form}_fullbody_[0-9]{8}\\.webp$`), speaker);
 }
 assert.equal(d.episodes.length,17);
@@ -27,7 +33,7 @@ for(const ep of d.episodes){
  assert(fs.existsSync(ep.background),ep.background);
  for(const step of ep.steps){
   if(step.background)assert(fs.existsSync(step.background),step.background);
-  if(step.kind==='dialogue' && fullBodyCast[step.speaker])assert.equal(step.portrait,d.portraits[step.speaker],step.id);
+  if(step.kind==='dialogue' && portraits[step.speaker])assert(Object.values(step.stage).some(id=>characters[id]?.name===step.speaker),step.id);
   if(step.portrait)assert(fs.existsSync(step.portrait),step.portrait);
   if(step.kind==='battle')assert(d.battles[step.battleId]);
   if(step.kind==='production')assert.equal(step.display,false);
@@ -63,7 +69,7 @@ if(fs.existsSync(source)){
 console.log('Prologue part 2 data: 17 episodes, 520 exact source cards, 15 battles, rewards, source order, IDs, assets and fixed skills passed.');
 const scene=id=>d.episodes.flatMap(e=>e.steps).find(s=>s.id===id);
 assert.equal(scene('pb_22_pre_01').effect,'fracture');
-assert(scene('pb_22_pre_01').cast.includes('偽竜 code:alfa'));
+assert(scene('pb_22_pre_01').stage.right==='false_dragon_alfa');
 assert.equal(scene('pb_22_post_15').effect,'blackout');
 assert.equal(scene('pb_22_post_13').effect,'transfer');
 assert.equal(scene('pb_21_post_02').effect,'silhouette');
@@ -71,15 +77,32 @@ assert.equal(scene('pb_ep_dragon_03').effect,'eyeContact');
 assert.equal(scene('pb_ep_kenno_01').effect,'pledgeLight');
 for(const e of d.episodes)for(const s of e.steps){
  if(s.effect)assert(d.sceneEffects.includes(s.effect),s.effect);
- for(const name of s.cast||[]){assert(d.portraits[name],name);assert(fs.existsSync(d.portraits[name]),d.portraits[name]);}
+ assert(s.stage&&s.scene,s.id);
+ if(s.kind==='dialogue'&&!['契約者','門番','旅人','御者'].includes(s.speaker))assert(portraits[s.speaker],s.id);
+ const actors=Object.values(s.stage);
+ assert.equal(new Set(actors).size,actors.length,s.id);
+ for(const id of actors){assert(characters[id],id);assert(fs.existsSync(characters[id].portrait),s.id);}
+ if(s.kind==='production')assert(['picture','narration','skip'].includes(s.presentation),s.id);
+ if(s.faceArt)assert(fs.existsSync(characters[s.faceArt].facePortrait),s.id);
+ if(s.face&&s.faceArt)assert(fs.existsSync('images/story/faces/elna/erna_'+s.face+'.webp'),s.id);
 }
+for(const e of d.episodes){
+ for(let i=1;i<e.steps.length;i++){
+  const previous=e.steps[i-1],now=e.steps[i];
+  if(previous.scene!==now.scene)continue;
+  for(const [slot,id] of Object.entries(previous.stage)){
+   if(Object.values(now.stage).includes(id))assert.equal(now.stage[slot],id,now.id);
+  }
+ }
+}
+assert.equal(d.episodes.flatMap(e=>e.steps).length,533);
 assert.equal(d.optionalRoutes.length,6);
 for(const route of d.optionalRoutes){
  assert.equal(route.required,false);assert.equal(route.skippable,true);assert.equal(route.unlockTarget,false);assert.equal(route.rewards,false);
  for(const id of route.cardIds){const card=d.optionalCards.find(c=>c.id===id);assert(card,id);assert.notEqual(card.display,false,id);}
 }
 assert.equal(d.optionalRoutes.find(r=>r.id==='gacha').afterEpisode,'pb_ep');
-console.log('34 reviewed scene hints, full dragon asset, abstract silhouette and six non-blocking optional routes passed.');
+console.log('533 authored stages, full dragon assets, abstract silhouette and six non-blocking optional routes passed.');
 
 context.by=id=>context.master.find(unit=>unit.id===id);
 vm.runInContext(fs.readFileSync('js/prologue-part2.js','utf8'),context);
@@ -101,3 +124,51 @@ for(const battle of Object.values(d.battles)){
 assert.deepEqual(firstExplanation,['p2_07_b'],'explain contract restrictions only at the first restricted battle');
 assert.equal(context.prologuePart2BattlePreparationText(null),'','non-battle cards do not get prep text');
 console.log('PASS prologue prep: names and contract availability derive from all 15 encounters; first restricted encounter explains the rule');
+
+// Presentation may quote an exact narrative passage from a mixed direction.
+context.save={};
+const production=d.episodes.flatMap(e=>e.steps).filter(s=>s.kind==='production');
+assert.equal(production.length,119);
+for(const s of [...production,...d.battles.p2_14_a.interruptCards.filter(s=>s.kind==='production')]){
+ if(s.presentation==='narration'){
+  const body=context.prologuePart2ResolveText(s);
+  assert(body.length>0&&s.sourceText.includes(body),s.id);
+  assert.doesNotMatch(body,/制作注記|演出：|カメラ|戦闘なし|二戦目へ|勝利後|確定表示/,s.id);
+ }
+ if(s.presentation==='picture')assert(d.sceneEffects.includes(s.effect),s.id);
+}
+assert.equal(scene('pb_ep_post_08').presentation,'narration');
+assert.equal(scene('pb_ep_dragon_03').gesture,'bow');
+assert.equal(scene('pb_ep_dragon_05').gesture,'nod');
+const focus=['08','09','10','13','14','16','17','18','20'];
+for(const episode of focus)assert.equal(scene('pb_'+episode+'_pre_01').presentation,'narration');
+
+// The first visible step can be dialogue or an interactive boundary. Resuming
+// an old cursor only projects the page. A real advance writes the next ID.
+for(const boundary of [scene('pb_08_post_02'),scene('pb_08_battle'),scene('p2_19_b_start'),scene('pb_ep_complete')]){
+ const steps=[scene('pb_10_battle'),scene('pb_16_battle'),boundary];
+ const episode={id:'fixture',steps};
+ const state={};
+ context.save={prologuePart2:{episodes:{fixture:state},grants:{},evidence:{}}};
+ for(const cursor of [0,1,steps[0].id,steps[1].id]){
+  state.cursor=cursor;
+  assert.equal(context.prologuePart2Index(episode,{replay:false}),2);
+  assert.equal(state.cursor,cursor);
+ }
+ assert.equal(context.prologuePart2Index(episode,{replay:true,index:0}),2);
+ context.prologuePart2SetNext(episode,-1);
+ assert.equal(state.cursor,boundary.id);
+}
+const checkpoint=scene('pb_08_receive_stipend'),shop=scene('pb_08_battle');
+const episode={id:'fixture',steps:[scene('pb_10_battle'),checkpoint,scene('pb_16_battle'),shop]};
+const state={cursor:checkpoint.id};
+context.save={coins:0,prologuePart2:{episodes:{fixture:state},grants:{},evidence:{}}};
+assert.equal(context.prologuePart2Index(episode,{replay:false}),1);
+assert.equal(context.prologuePart2Index(episode,{replay:true,index:0}),3);
+assert.equal(context.save.coins,0);
+context.prologuePart2SetNext(episode,-1);
+assert.equal(state.cursor,shop.id);
+assert.equal(context.save.coins,checkpoint.coins);
+context.prologuePart2SetNext(episode,-1);
+assert.equal(context.save.coins,checkpoint.coins);
+console.log('PASS production text, nine former blank openings, consecutive directions and idempotent milestone boundaries');

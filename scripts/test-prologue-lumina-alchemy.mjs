@@ -47,9 +47,9 @@ assert.ok(luminaFlow.includes('素材4種類を各1個とコイン250枚'),'the 
 assert.ok(!/speaker:'ルミナ'[^\n]+(?:成功率|コイン250|契約体は消費しない)/.test(luminaFlow),'Lumina must not deliver meta rules');
 assert.ok(luminaFlow.includes("portrait:'images/tutorial/characters/galdra_story_v1.webp'"),'Galdra must use its transparent story art');
 assert.ok(luminaFlow.includes("storyMotion:'fly'")&&luminaFlow.includes("storyMotion:'bite'"),'Galdra fly and bite motions must both be authored');
-assert.match(tutorialCss,/@keyframes tutorial-galdra-fly/);
-assert.match(tutorialCss,/@keyframes tutorial-galdra-bite/);
-assert.ok(index.includes('id="tutorialStoryEffectLayer"')&&index.includes('id="tutorialStoryEffect"'),'Galdra motion needs an independent story-effect layer');
+assert.match(read('css/map-story.css'),/@keyframes story-hatchling-fly/);
+assert.match(read('css/map-story.css'),/@keyframes story-hatchling-bite/);
+assert.ok(index.includes('id="tutorialCast"'),'Galdra appears on the shared stage');
 
 for(const target of ['tutorialAlchemyRecipeCard','tutorialAlchemyMaterials','tutorialAlchemyCoin','tutorialAlchemyRate','tutorialAlchemyStartButton','tutorialAlchemyResult']){
   assert.ok(alchemy.includes(`id=\"${target}\"`)||alchemy.includes(`id=\"${target}\" `),`missing stable alchemy target: ${target}`);
