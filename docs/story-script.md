@@ -1,10 +1,10 @@
 # モンバトの会話台本を書く
 
-第1章の見本は、第1話「片方だけの手袋」の冒頭、世界の狭間に雪が降る場面の6行です。開発サーバーを起動して `/tools/story-preview/` を開くと、前後に送りながら確認できます。見本はゲームのセーブを読み書きしません。[見本の台本](../js/story-scenes/chapter-one-opening.js)
+第1章の見本は、第1話「片方だけの手袋」の冒頭、世界の狭間に雪が降る場面の6行です。開発サーバーを起動して `/tools/story-preview/` を開くと、前後に送りながら確認できます。見本はゲームのセーブを読み書きしません。[見本の台本](../tools/story-preview/scenes/chapter-one-opening.js)
 
 ## 場面と行
 
-新しい場面は `js/story-scenes/` に置き、`registerStoryScene` に固定の場面ID、タイトル、背景画像のパス、開始時の `stage`、掲載順の `lines` を渡します。左・中央・右は画面を見る側からの位置です。各行のIDは公開後も維持します。
+確認中の台本は `tools/story-preview/scenes/` に置きます。公開することが決まった場面だけを `js/story-scenes/` に移します。どちらも `registerStoryScene` に固定の場面ID、タイトル、背景画像のパス、開始時の `stage`、掲載順の `lines` を渡します。左・中央・右は画面を見る側からの位置です。各行のIDは公開後も維持します。
 
 | 書くもの | 指定方法 |
 | --- | --- |
@@ -26,3 +26,5 @@
 4. `npm run check:story-scripts` で全台本を点検し、`npm run check` を通します。Node 24とPlaywright Chromiumで `npm run story:gallery` を実行し、`artifacts/story-gallery/index.html` で話を開いて立ち絵と台詞欄を確認します。写真と内部処理の一覧は同じ場所の `manifest.json` に出ます。
 
 既存の序章とマップでは、公開済みの各行ID・ステップ番号・購入分岐を維持した台本から、同じ舞台描画に渡しています。手順を変更したときは序章前半の操作案内、戦闘直後の再開、報酬受領後の再読込、読み返し前後のセーブも確認します。
+
+公開前には `node scripts/check-story-preview-distribution.mjs <組み立て済みの配布フォルダー>` を実行します。開発用の見本ファイル・行ID・本文の混入を全ファイルで検出します。
