@@ -41,7 +41,7 @@ const mainSteps=[...main.matchAll(/\{id:'([^']+)'([^\n]*)/g)].map(([,id,rest])=>
 });
 const redirectStart=tutorial.indexOf('const TUTORIAL_REMOVED_STEP_REDIRECTS');
 const redirectEnd=tutorial.indexOf('function calculateTutorialStoryPlacement',redirectStart);
-const startFlowStart=tutorial.indexOf('function startTutorialFlow');
+const startFlowStart=tutorial.indexOf('function persistTutorialStep');
 const startFlowEnd=tutorial.indexOf('function tutorialPrevious',startFlowStart);
 assert.ok(redirectStart>=0&&redirectEnd>redirectStart&&startFlowStart>=0&&startFlowEnd>startFlowStart,
   'the runtime resume functions must be available for old-save execution checks');
@@ -57,6 +57,8 @@ const resumeContext=vm.createContext({
   clearTutorialUi:()=>{resumeContext.tutorialUiState.active=false;resumeContext.tutorialUiState.steps=[];resumeContext.tutorialUiState.index=0;},
   renderTutorialStep:()=>{resumeContext.rendered=true;},
   updateTutorialMenuSummary:()=>{},
+  currentTutorialState:()=>resumeContext.save.progress.tutorial,
+  commitSaveMutation:mutate=>{mutate();return resumeContext.saveGame();},
   setTutorialStep:id=>{resumeContext.save.progress.tutorial.stepId=id;resumeContext.save.progress.tutorial.status='in_progress';},
   saveGame:()=>{resumeContext.saveCalls+=1;return true;}
 });

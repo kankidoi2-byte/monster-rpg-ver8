@@ -50,17 +50,20 @@ assert.ok(dialogueStart>=0&&dialogueEnd>dialogueStart);
 const dialogueContext=vm.createContext({
   tutorialElnaContractBusy:false,
   tutorialDialogueState:{lockedUntil:0},
-  tutorialUiState:{active:true,index:0,replay:false,lastFocusedStep:null,steps:[
+  tutorialUiState:{active:true,index:0,replay:false,persist:true,lastFocusedStep:null,steps:[
     {id:'intro',mode:'dialogue',nextStepId:null,replayNextStepId:null},
     {id:'story',mode:'dialogue',nextStepId:'name',replayNextStepId:null},
     {id:'name',mode:'external_action',nextStepId:null,replayNextStepId:null}
   ]},
   tutorialStepRequiresAction:step=>step?.mode!=='dialogue',
   tutorialStepIndex:(steps,id)=>steps.findIndex(step=>step.id===id),
-  persistTutorialStep:()=>{dialogueContext.persisted=true;},
+  document:{getElementById:()=>null},
+  persistedTutorialStepId:step=>step.id,
+  persistTutorialStep:()=>{dialogueContext.persisted=true;return true;},
+  updateTutorialMenuSummary(){},
   renderTutorialStep:()=>{dialogueContext.rendered=true;}
 });
-vm.runInContext(tutorial.slice(dialogueStart,dialogueEnd),dialogueContext);
+vm.runInContext(tutorial.slice(tutorial.indexOf('function moveTutorialStep'),tutorial.indexOf('function startTutorialFlow'))+tutorial.slice(dialogueStart,dialogueEnd),dialogueContext);
 assert.equal(vm.runInContext('tutorialDialogueSkipTargetIndex()',dialogueContext),2,'dialogue skip must stop before the next operation');
 assert.equal(vm.runInContext('skipTutorialDialogue()',dialogueContext),true);
 assert.equal(dialogueContext.tutorialUiState.index,2);

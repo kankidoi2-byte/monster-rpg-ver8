@@ -114,12 +114,6 @@ function continuePrologueStory(){
   if(typeof currentTutorialState!=='function'||typeof startTutorialFlow!=='function')return false;
   const tutorial=currentTutorialState();
   if(tutorial.status==='completed'||tutorial.status==='skipped')return typeof openProloguePart2==='function'?openProloguePart2():false;
-  tutorial.chapterGate=false;
-  if(typeof saveGame==='function'&&!saveGame()){
-    tutorial.chapterGate=true;
-    if(typeof showUiNotice==='function')showUiNotice('物語の進行状態を保存できませんでした。','warning');
-    return false;
-  }
   const steps=tutorialFlowSteps(TUTORIAL_MAIN_FLOW_ID);
   return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:tutorial.stepId||steps[0]?.id,persist:true});
 }
