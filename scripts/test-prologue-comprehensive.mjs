@@ -42,7 +42,7 @@ assert.equal(elnaAsset.width,384,'Elna must use the corrected 2:3 portrait width
 assert.equal(elnaAsset.height,576,'Elna must use the corrected 2:3 portrait height');
 assert.equal(elnaAsset.validation.backgroundRemoved,true,'Elna must not contain the source scenery');
 assert.equal(crypto.createHash('sha256').update(elnaPng).digest('hex'),elnaAsset.cutoutSha256,'the deployed Elna cutout must match the reviewed transparent asset');
-assert.ok(tutorialCss.includes('[data-portrait="elna_beginner"] img')&&tutorialCss.includes('aspect-ratio:2/3'),'Elna must preserve her portrait ratio in the tutorial layer');
+assert.match(fs.readFileSync(new URL('../css/map-story.css',import.meta.url),'utf8'),/\.story-authored-stage [^{]+\{[^}]*object-fit:contain/,'story portraits preserve their native ratio');
 
 const dialogueStart=tutorial.indexOf('function tutorialLinkedStepIndex');
 const dialogueEnd=tutorial.indexOf('function tutorialStepCanAdvance',dialogueStart);
@@ -154,16 +154,16 @@ for(const viewport of [{width:360,height:640},{width:412,height:915},{width:1366
   }
 }
 assert.match(tutorialCss,/\.tutorial-overlay\{[^}]*pointer-events:none/,'the overlay must not block operation targets');
-assert.match(tutorialCss,/@media\(max-width:719px\)\{[^}]*bottom:43svh/,'portrait art must stay above the phone dialogue region');
+assert.match(tutorialCss,/\.tutorial-overlay\.is-story-step \.tutorial-bubble\{[^}]*grid-row:2/,'the dialogue occupies the row below the stage');
 assert.match(tutorialCss,/\.tutorial-overlay\.is-story-step \.tutorial-bubble\{max-height:calc\(100svh - 20px\)/,'phone story dialogue must expose its full natural content height');
-assert.match(tutorialCss,/\.tutorial-overlay\.is-ui-guide-step \.tutorial-character-layer\{display:none\}/,'feature explanations must keep their highlighted UI unobstructed');
+assert.match(tutorialCss,/\.tutorial-overlay\.is-ui-guide-step #tutorialCast\{display:none\}/,'feature explanations must keep their highlighted UI unobstructed');
 assert.match(tutorialCss,/@media\(max-width:480px\)[^\n]+grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,'phone controls must fit Back, dialogue skip, and full skip');
 assert.ok(!index.includes('homeStoryPreview'),'the completed prologue must return to free play without a Chapter 1 route');
 assert.ok(!tutorial.includes('chapter1Unlocked'),'full skip must not unlock an unimplemented Chapter 1');
 
 assert.ok(index.includes('id="tutorialDialogueSkipButton"')&&index.includes('>会話スキップ</button>'));
 assert.ok(index.includes('id="tutorialSkipButton"')&&index.includes('>全体スキップ</button>'));
-assert.ok(index.indexOf('tutorialStoryBackdrop')<index.indexOf('tutorialCharacterLayer')&&index.indexOf('tutorialCharacterLayer')<index.indexOf('tutorialBubble'),'background, transparent portrait, and dialogue must remain separate layers');
+assert.ok(index.indexOf('tutorialStoryBackdrop')<index.indexOf('tutorialCast')&&index.indexOf('tutorialCast')<index.indexOf('tutorialBubble'),'background, transparent portrait, and dialogue must remain separate layers');
 assert.ok(index.includes('css/tutorial.css?v=prologue-stella-intro-1-prologue-lumina-alchemy-1-prologue-comprehensive-1'),'tutorial CSS cache key must be refreshed');
 assert.match(index, /js\/tutorial\.js\?v=[^"]*tutorial-replay-scope-1-tutorial-replay-retired-1-tutorial-skill-button-layout-1-prologue-story-mode-1-prologue-episode-break-fix-1[^"]*"><\/script>/, 'tutorial JS cache key must retain episode-break fixes and allow newer revisions');
 assert.equal(packageJson.scripts['check:prologue-comprehensive'],'node scripts/test-prologue-comprehensive.mjs');

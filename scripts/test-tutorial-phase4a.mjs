@@ -47,11 +47,11 @@ assert.ok(intro.includes('{{playerName}}')&&intro.includes('そのための力�
 assert.ok(!intro.includes('契約した相手の力を「契約体」として呼び出せる'),'do not restore the explanation deleted from the opening');
 assert.ok(intro.includes("id:'gnosis_descent'")&&intro.includes("scene:'world_descent'")&&intro.includes("persistAs:'elna_encounter'")&&intro.includes("nextStepId:'elna_encounter'"),'world descent must checkpoint the next prologue encounter without marking the tutorial complete');
 
-['tutorialStoryBackdrop','tutorialCharacterLayer','tutorialCharacterPortrait','tutorialNameForm','tutorialPlayerNameInput']
+['tutorialStoryBackdrop','tutorialCast','tutorialGuidePortrait','tutorialNameForm','tutorialPlayerNameInput']
   .forEach(id=>assert.ok(index.includes(`id="${id}"`),`missing layered story UI contract: #${id}`));
-assert.ok(index.indexOf('tutorialStoryBackdrop')<index.indexOf('tutorialCharacterLayer')&&index.indexOf('tutorialCharacterLayer')<index.indexOf('tutorialBubble'),'background, transparent portrait, and dialogue must be separate layers');
+assert.ok(index.indexOf('tutorialStoryBackdrop')<index.indexOf('tutorialCast')&&index.indexOf('tutorialCast')<index.indexOf('tutorialBubble'),'background, transparent portrait, and dialogue must be separate layers');
 assert.match(css,/\.tutorial-story-backdrop\{/,'story backdrop styling is missing');
-assert.match(css,/\.tutorial-character-layer\{/,'transparent character layer styling is missing');
+assert.match(css,/#tutorialCast\{/,'transparent character layer styling is missing');
 assert.match(css,/@media\(max-width:719px\)/,'portrait-phone story layout is missing');
 assert.match(css,/\.tutorial-overlay\.is-story-step \.tutorial-bubble\{max-height:calc\(100svh - 20px\)/,'mobile story dialogue must expose its full natural content height');
 assert.ok(tutorial.includes('function renderTutorialStoryStep')&&tutorial.includes('function confirmTutorialPlayerName'),'story rendering and name confirmation contracts are missing');

@@ -73,7 +73,7 @@ for(const choice of ['left','right']){
   assert.equal(saved.stepId,'talk');assert.equal(saves,atStart,'page turns do not save or execute gameplay');
   assert.equal(get('tutorialTitle').textContent,'A・B');
   assert.equal(get('tutorialStoryBackdrop').dataset.scene,'grassland','scene inherited across speakers');
-  assert.equal(get('tutorialCharacterPortrait').hidden,true,'explicit null removes portrait');
+  assert.equal(run('tutorialDialogueView(tutorialDialogueState.step).portrait'),null,'explicit null removes portrait');
   tick();run('tutorialPrevious();');assert.equal(run('tutorialDialogueState.page'),0,'Back works inside the first step');
   tick();run('tutorialNext();');tick();run('tutorialNext();');
   assert.equal(get('tutorialStoryBackdrop').dataset.scene,'workshop');
@@ -112,12 +112,9 @@ run(`registerTutorialFlow('effect_test',[
   {id:'effect',speaker:'G',portrait:'g.webp',scene:'workshop',
     dialogue:[{text:'Fly',storyEffect:'galdra.webp',storyMotion:'fly'},{text:'Clear'}]}]);
   startTutorialFlow('effect_test');`);
-assert.equal(get('tutorialStoryEffectLayer').hidden,false);
-assert.equal(get('tutorialStoryEffectLayer').dataset.motion,'fly');
-assert.equal(get('tutorialStoryEffect').getAttribute('src'),null);
-assert.equal(get('tutorialStoryEffect').hidden,false);
+assert.equal(run('tutorialDialogueView(tutorialDialogueState.step).storyMotion'),'fly');
 tick();run('tutorialNext()');
-assert.equal(get('tutorialStoryEffectLayer').hidden,true,'story effects must not leak into the next page');
+assert.equal(run('tutorialDialogueView(tutorialDialogueState.step).storyMotion'),null,'story effects must not leak into the next page');
 
 run(`registerTutorialFlow('chapter_test',[
   {id:'chapter',dialogue:[{text:'One'},{text:'Two'}],chapterBreak:true,nextStepId:'next'},
@@ -170,7 +167,7 @@ assert.equal(run('tutorialFlowSteps(TUTORIAL_MAIN_FLOW_ID).find(s=>s.id==="lumin
 const beforeWorkshop=saves;
 for(let i=0;i<4;i++){tick();run('tutorialNext()');}
 assert.equal(get('tutorialTitle').textContent,'ステラ・ルミナ');
-assert.equal(get('tutorialCharacterPortrait').hidden,true,'shared speech does not misrepresent one portrait as both people');
+assert.equal(run('tutorialDialogueView(tutorialDialogueState.step).portrait'),null,'shared speech does not misrepresent one portrait as both people');
 assert.equal(get('tutorialStoryBackdrop').dataset.scene,'workshop');
 assert.equal(saved.stepId,'lumina_encounter');
 assert.equal(saves,beforeWorkshop,'workshop page changes do not mutate or prepare alchemy');

@@ -1,11 +1,10 @@
 // Ephemeral display state only. The tutorial engine remains the sole owner of progress.
-const tutorialPresentation={writer:null,auto:false,timer:null,episode:null,scene:null,portraits:new Map(),log:[],seen:new Set(),key:null};
-const TUTORIAL_PORTRAIT_LAYOUT=Object.freeze({gnosis:{height:'50svh',bottom:'29svh',float:true},galdra:{height:'34svh',bottom:'26svh',float:true},human:{height:'60svh',bottom:'21svh',float:false}});
+const tutorialPresentation={writer:null,auto:false,timer:null,episode:null,scene:null,log:[],seen:new Set(),key:null};
 function tutorialPresentationStop(){
   tutorialPresentation.writer?.cancel();clearTimeout(tutorialPresentation.timer);
   tutorialPresentation.writer=null;tutorialPresentation.key=null;tutorialPresentation.auto=false;
   tutorialPresentation.episode=null;tutorialPresentation.scene=null;tutorialPresentation.log=[];
-  tutorialPresentation.seen.clear();tutorialPresentation.portraits.clear();
+  tutorialPresentation.seen.clear();document.getElementById('tutorialCast')?.replaceChildren?.();
   document.getElementById('tutorialAutoButton')?.setAttribute('aria-pressed','false');
   for(const id of ['tutorialLog','tutorialSkipMenu','tutorialSceneTransition','tutorialEpisodeCaption']){const el=document.getElementById(id);if(el)el.hidden=true;}
 }
@@ -75,7 +74,7 @@ function tutorialPresentationRender(step,view){
   const state=tutorialPresentation,story=Boolean((view.scene||view.portrait)&&!step.target);
   const {episode,label}=tutorialPresentationContext(step);
   const episodeKey=tutorialUiState.flowId+':'+(episode?.id||'guide');
-  if(state.episode!==episodeKey){state.episode=episodeKey;state.log=[];state.seen.clear();state.portraits.clear();state.scene=null;}
+  if(state.episode!==episodeKey){state.episode=episodeKey;state.log=[];state.seen.clear();state.scene=null;}
   const key=episodeKey+':'+step.id+':'+tutorialDialogueState.page;
   if(state.key!==key&&episode?.startStepId===step.id&&tutorialDialogueState.page===0){
     const caption=document.getElementById('tutorialEpisodeCaption');caption.textContent=`第${episode.number}話　${episode.title}`;caption.hidden=false;caption.classList.remove('is-visible');void caption.offsetWidth;caption.classList.add('is-visible');
@@ -87,7 +86,7 @@ function tutorialPresentationRender(step,view){
   }
   const text=tutorialResolvedText(view),speaker=tutorialResolvedText({text:view.speaker||''});
   if(!state.seen.has(key)){state.seen.add(key);state.log.push({speaker,text});}
-  overlay.classList.toggle('is-story-step',story);overlay.classList.toggle('is-ui-guide-step',!story);
+  overlay.classList.toggle('story-authored-scene',story);overlay.classList.toggle('is-story-step',story);overlay.classList.toggle('is-ui-guide-step',!story);
   document.getElementById('tutorialSceneLabel').textContent=label;
   const title=document.getElementById('tutorialTitle'),guideTitle=document.getElementById('tutorialGuideTitle');
   title.textContent=story?speaker:'グノーシス';title.hidden=story&&!speaker;
@@ -109,34 +108,15 @@ function tutorialPresentationRender(step,view){
   document.getElementById('tutorialSkipButton').textContent=tutorialUiState.persist?'チュートリアル全体をスキップ':'閉じる';
   document.getElementById('tutorialSkipMenu').hidden=true;
   const backdrop=document.getElementById('tutorialStoryBackdrop');backdrop.hidden=!story||!view.scene;
-  if(state.scene!==view.scene){state.scene=view.scene;state.portraits.clear();backdrop.classList.remove('scene-enter');void backdrop.offsetWidth;backdrop.classList.add('scene-enter');}
-  if(story&&view.portrait)state.portraits.set(view.portrait,speaker);
-  while(state.portraits.size>2)state.portraits.delete(state.portraits.keys().next().value);
+  if(state.scene!==view.scene){state.scene=view.scene;backdrop.classList.remove('scene-enter');void backdrop.offsetWidth;backdrop.classList.add('scene-enter');}
   const cast=document.getElementById('tutorialCast');
-  const previous=new Map([...cast.querySelectorAll('img:not([data-face-underlay])')].map(img=>[img.alt,img]));
-  let faces=new Map();
-  if(story && episode){
-    const steps=tutorialUiState.steps;
-    const start=steps.findIndex(s=>s.id===episode.startStepId);
-    const end=steps.findIndex(s=>s.id===episode.endStepId);
-    const pages=steps.slice(start,end+1).flatMap(s=>s.dialogue||[s]);
-    const index=pages.indexOf(step.dialogue?.[tutorialDialogueState.page]||step);
-    if(index>=0){
-      const scene=storyFaceScene(pages,index,p=>p.scene);
-      faces=scene.faces;
-      if(scene.hasFaceArtwork)state.portraits=scene.cast;
-    }
-  }
-  cast.replaceChildren();cast.hidden=!story;
-  [...state.portraits].forEach(([src,name],i)=>{
-    const image=document.createElement('img');image.alt=name;image.className='story-scene-portrait'+(src===view.portrait?' is-speaking':'');
-    const kind=src.includes('gnosis')?'gnosis':src.includes('galdra')?'galdra':'human';image.dataset.character=kind;
-    image.style.height=TUTORIAL_PORTRAIT_LAYOUT[kind].height;image.style.bottom=TUTORIAL_PORTRAIT_LAYOUT[kind].bottom;
-    image.style.left=state.portraits.size===1?'50%':i===0?'26%':'74%';cast.append(image);
-    showStoryFace(image,src,faces.get(name),previous.get(name));
-  });
+  cast.hidden=!story;
+  if(story){
+    const previous=new Map([...cast.querySelectorAll('img:not([data-face-underlay])')].map(img=>[img.alt,img]));
+    const card=earlyPrologueStoryCard(step.id,tutorialDialogueState.page+1,view);
+    presentStoryCard(overlay,{...card,speaker},STORY_CHARACTERS,text,previous);
+  }else cast.replaceChildren();
   const guidePortrait=document.getElementById('tutorialGuidePortrait');guidePortrait.hidden=story;
-  document.getElementById('tutorialCharacterLayer').hidden=true;
   const autoBlocked=Boolean(step.input||step.choices||!story||tutorialStepRequiresAction(step));
   document.getElementById('tutorialAutoButton').disabled=autoBlocked;
   if(autoBlocked){state.auto=false;clearTimeout(state.timer);document.getElementById('tutorialAutoButton').setAttribute('aria-pressed','false');}

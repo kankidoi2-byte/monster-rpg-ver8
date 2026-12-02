@@ -9,8 +9,8 @@ const tutorialRows = [
   ['elna_contract_departure',1,'wry'],['elna_contract_departure',3,'smile']
 ];
 const lateRows = [
-  ['pb_09_pre_03','panic'],['pb_09_pre_05','surprise'],['pb_09_post_02','panic'],
-  ['pb_09_post_10','wry'],['pb_10_pre_08','wry'],['pb_10_post_10','normal'],['pb_16_pre_05','smile']
+  ['pb_09_pre_03','normal'],['pb_09_pre_05','surprise'],['pb_09_post_02','normal'],
+  ['pb_09_post_10','normal'],['pb_10_pre_08','fullbody'],['pb_10_post_10','fullbody'],['pb_16_pre_05','smile']
 ];
 const server = spawn(process.execPath,['scripts/dev-server.mjs','--port','4583'],{stdio:['ignore','pipe','inherit']});
 let browser;
@@ -41,9 +41,11 @@ try {
     console.log(id,n,face,await check('#tutorialCast',face));
   }
   await turn();
-  await check('#tutorialCast','smile',false);
+  assert.equal(await page.locator('#tutorialCast img[alt="エルナ"]').count(),0,'Elna has left');
+  await start('elna_contract_departure');await turn();
+  await check('#tutorialCast','wry',false);
   await page.evaluate(()=>tutorialPresentationLog());
-  await check('#tutorialCast','smile',false);
+  await check('#tutorialCast','wry',false);
   await page.evaluate(()=>tutorialPresentationLog());
   await start('elna_encounter');
   await turn();await turn();
@@ -72,7 +74,11 @@ try {
       prologuePart2Ui={id:ep.id,replay:true,index:ep.steps.findIndex(s=>s.id===id),identity:saveTransactionIdentity(),seen:[],captionShown:true};
       renderProloguePart2();
     },id);
-    console.log(id,face,await check('#prologuePart2Content',face));
+    if(face==='fullbody'){
+      const img=page.locator('#prologuePart2Content img.is-speaking');
+      await img.evaluate(i=>i.decode());
+      assert.match(await img.getAttribute('src'),/elna_beginner_fullbody_20261104.webp$/);
+    }else console.log(id,face,await check('#prologuePart2Content',face));
   }
   const unused = ['laugh','shy','angry','pout','sleepy'];
   assert(await page.evaluate(faces=>faces.every(f=>!performance.getEntriesByType('resource').some(e=>e.name.endsWith('erna_'+f+'.webp'))),unused));
@@ -80,13 +86,14 @@ try {
   for(const reduced of [false,true]){
     await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
     const results=await page.evaluate(async()=>{
-      const root=document.createElement('div');document.body.append(root);
-      const base='images/tutorial/characters/elna_beginner.compact.png';
+      const root=document.createElement('div');
+      root.style.cssText='position:relative;height:400px;width:360px';document.body.append(root);
       const faces=['normal','smile','laugh','shy','wry','surprise','surprise','panic','angry','pout','sleepy','missing'];
       const rows=[];let previous;
       for(const face of faces){
-        const img=document.createElement('img');img.alt='エルナ';img.className='story-scene-portrait is-speaking';root.replaceChildren(img);
-        showStoryFace(img,base,face,previous);
+        renderStoryStage(root,{kind:'dialogue',speaker:'エルナ',stage:{right:'elna'},faceArt:'elna',face},
+          STORY_CHARACTERS,new Map([['エルナ',previous]]));
+        const img=root.querySelector('img');
         await img.storyFaceReady;await img.decode();
         const effects=img.getAnimations().map(a=>a.effect).filter(e=>e.getKeyframes().some(k=>k.translate));
         rows.push({face,src:img.getAttribute('src'),motion:effects.map(e=>e.getTiming().duration),height:img.offsetHeight,bottom:getComputedStyle(img).bottom});

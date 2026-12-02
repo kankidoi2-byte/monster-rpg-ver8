@@ -144,11 +144,6 @@ function renderMapStoryDialogue(){
   const nodes=ui.phase==='post'?episode.postNodes:episode.preNodes;
   const index=ui.replay?ui.cursor:resume?.nodeId?nodes.findIndex(n=>n.id===resume.nodeId):nodes.length;
   const node=nodes[index],root=document.getElementById('mapStoryContent');
-  const names={gnosis:'グノーシス',galdra:'ガルドラ',contractor:'契約者',system:'システム',tsubaki:'ツバキ'};
-  const label=node?(names[node.speaker]||(isVolcano?'':'情景')):ui.phase==='pre'?(ui.replay?'戦闘の記録':'戦闘の準備'):'この話の終わり';
-  const narration=!node||node.kind==='stage'||!node.speaker;
-  const speaker=node?.speaker;
-  const portraitFor=id=>id==='gnosis'?'images/tutorial/characters/gnosis-dialogue-transparent-final.compact.png':(id==='galdra'||id==='tsubaki')?IMG[by(id).imgKey]:null;
   const lighting=isVolcano?(episode.number>=7&&episode.number<=8?'ash':episode.number>=5&&episode.number<=6?'warm':''):'';
   const text=node?mapStoryNodeText(node):ui.phase==='pre'?(ui.replay?`${mapStoryEnemiesLabel(episode)}との戦闘を切り抜けた。`:`敵：${mapStoryEnemiesLabel(episode)}／推奨Lv.${episode.recommendedLevel}。ストーリー戦では契約できません。`):ui.replay?'戦闘後の会話を読み終えました。':finalEpisode?`${map.name}の物語を読み終えました。`:'戦闘後の会話を読み終えました。次の話へ進めます。';
   const primary=node?'<button type="button" class="map-story-next is-advance-arrow" onclick="mapStoryTap(event)" aria-label="次へ"></button>':ui.phase==='pre'?(ui.replay?'<button type="button" class="map-story-next" onclick="advanceMapStoryNode()">戦闘後へ</button>':`<button type="button" class="map-story-next" onclick="launchMapStoryBattle('${episode.id}')">戦闘開始</button>`):`<button type="button" class="map-story-next" onclick="completeMapStoryEpisode()">${ui.replay?'読み返しを終える':finalEpisode?`${mapName}の物語を終える`:`第${episode.number}話を終える`}</button>`;
@@ -157,15 +152,11 @@ function renderMapStoryDialogue(){
   presentation.seen[ui.phase]=Math.max(presentation.seen[ui.phase]??-1,index);
   if(!node)presentation.auto=false; // Never auto-start battles or grant completion/rewards.
   const seen=nodes.slice(0,Math.min(nodes.length,(presentation.seen[ui.phase]??index)+1));
-  const cast=[...new Set(nodes.slice(0,Math.min(index+1,nodes.length)).map(n=>n.speaker).filter(id=>portraitFor(id)))].slice(-2);
-  if(speaker&&portraitFor(speaker)&&!cast.includes(speaker))cast[1]=speaker;
-  const portraits=cast.map((id,i)=>`<img class="map-story-speaker story-scene-portrait${id===speaker?' is-speaking':''}" data-character="${id}" style="left:${cast.length===1?50:i===0?26:74}%" src="${portraitFor(id)}" alt="${names[id]}">`).join('');
   const showCaption=!presentation.captionShown;presentation.captionShown=true;
-  const log=seen.map(n=>`<article>${n.kind!=='stage'&&names[n.speaker]?`<b>${names[n.speaker]}</b>`:''}<p>${mapStoryEscape(mapStoryNodeText(n))}</p></article>`).join('');
   const secondary=!node&&ui.phase==='pre'&&!ui.replay?'<button type="button" class="map-story-party" onclick="editMapStoryParty()">編成を確認</button>':'';
-  root.innerHTML=`<div class="map-story-scene${node?.id==='vc_09_post_05'?' map-story-time-skip':''}" data-lighting="${lighting}" onclick="mapStoryTap(event)">
+  root.innerHTML=`<div class="map-story-scene story-authored-scene${node?.id==='vc_09_post_05'?' map-story-time-skip':''}" data-lighting="${lighting}" onclick="mapStoryTap(event)">
     <img class="map-story-bg story-scene-bg" src="${mapStoryEscape(BATTLE_MAPIMG[map.id]||map.image)}" alt="${mapName}">
-    <div class="map-story-character-stage">${portraits}</div>
+    <div class="map-story-character-stage"></div>
     <header class="map-story-heading"><span>${mapName} · ${ui.replay?'読み返し · ':''}${ui.phase==='pre'?'戦闘前':'戦闘後'}</span><h2 id="mapStoryEpisodeTitle" class="${showCaption?'is-intro':''}">第${episode.number}話「${mapStoryEscape(episode.title)}」</h2></header>
     <nav class="story-scene-tools map-story-tools" aria-label="会話の操作">
       <button type="button" id="mapStoryLogButton" onclick="toggleMapStoryLog()">ログ</button>
@@ -174,18 +165,31 @@ function renderMapStoryDialogue(){
       <button type="button" class="map-story-close" onclick="closeMapStoryDialogue()" aria-label="会話を閉じて話一覧へ戻る">×</button>
     </nav>
     <section class="map-story-dialogue story-scene-panel" aria-labelledby="mapStoryEpisodeTitle">
-      ${!narration&&label?`<strong class="story-scene-nameplate">${label}</strong>`:''}
-      <div class="map-story-message"><p class="story-scene-text${narration?' is-narration':''}" id="mapStoryText"></p></div>
+      <strong class="story-scene-nameplate" hidden></strong>
+      <div class="map-story-message"><p class="story-scene-text" id="mapStoryText"></p></div>
       <div class="map-story-actions${node?' is-conversation':''}">${primary}${secondary}</div>
     </section>
     <section id="mapStoryLog" class="story-scene-log" role="dialog" aria-modal="true" aria-label="会話ログ" hidden>
       <header><strong>会話ログ</strong><button type="button" onclick="toggleMapStoryLog(false)">閉じる</button></header>
-      <div class="map-story-log-lines">${log}</div>
+      <div class="map-story-log-lines"></div>
       <div><button type="button" class="map-story-back" onclick="previousMapStoryNode()" ${index>0?'':'disabled'}>1つ戻る</button><button type="button" class="map-story-list-button" onclick="closeMapStoryDialogue()">話一覧へ</button></div>
     </section>
   </div>`;
   const cue=document.querySelector('#mapStoryContent .is-conversation .map-story-next');if(cue)cue.classList.add('is-typing');
-  const textElement=document.querySelector('#mapStoryText');if(!textElement)return;
+  const scene=document.querySelector('#mapStoryContent .story-authored-scene');
+  if(!scene)return;
+  const speaker=storySpeakerName(node?.speaker);
+  const card={
+    stage:node?node.stage:MAP_STORY_STAGES.scenery,
+    kind:node?.kind==='dialogue'?'dialogue':'narration',
+    speaker,
+    nameplate:node?.speaker==='narrator'&&isVolcano?'':speaker
+  };
+  const textElement=presentStoryCard(scene,card,STORY_CHARACTERS,'');
+  scene.querySelector('.map-story-log-lines').innerHTML=seen.map(line=>{
+    const name=line.speaker==='narrator'?'':storySpeakerName(line.speaker);
+    return `<article>${name?`<b>${mapStoryEscape(name)}</b>`:''}<p>${mapStoryEscape(mapStoryNodeText(line))}</p></article>`;
+  }).join('');
   mapStoryTypewriter=createStoryTypewriter(textElement,text,()=>{
     if(!mapStoryPresentationCurrent(ui))return;
     if(cue){cue.classList.remove('is-typing');cue.classList.add('story-scene-cue');}

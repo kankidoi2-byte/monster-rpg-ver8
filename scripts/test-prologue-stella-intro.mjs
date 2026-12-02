@@ -49,7 +49,7 @@ for(const token of [
 assert.ok(index.includes('js/tutorial.js?v=prologue-rescue-stability-1-prologue-elna-contract-1-prologue-home-front-1-prologue-home-back-1-prologue-stella-intro-1'));
 assert.match(css,/tutorial-story-backdrop\[data-scene="academy"\]/);
 assert.match(css,/\.tutorial-stella-skill-card\{/);
-assert.ok(index.indexOf('tutorialStoryBackdrop')<index.indexOf('tutorialCharacterLayer')&&index.indexOf('tutorialCharacterLayer')<index.indexOf('tutorialBubble'),'background, transparent portrait, and dialogue must stay on separate layers');
+assert.ok(index.indexOf('tutorialStoryBackdrop')<index.indexOf('tutorialCast')&&index.indexOf('tutorialCast')<index.indexOf('tutorialBubble'),'background, transparent portrait, and dialogue must stay on separate layers');
 assert.ok(ui.includes('id="typeBasicChart"')&&ui.includes('id="typeSpecialChart"'),'attribute groups need stable spotlight targets');
 assert.ok(skills.includes('data-tutorial-stella-unequip')&&skills.includes('data-tutorial-stella-skill-card')&&skills.includes('data-tutorial-stella-skill-equip'),'actual skill operations need stable targets');
 assert.ok(skills.includes('handleTutorialStellaSkillUnequipped')&&skills.includes('handleTutorialStellaSkillEquipped'),'only successful skill operations may advance the tutorial');

@@ -33,6 +33,62 @@ const PROLOGUE_REPLAY_BACKGROUNDS=Object.freeze({
   capital:'images/maps/capital_market_story_v1.webp',
   workshop:'images/maps/lumina_secret_workshop_story_v1.webp'
 });
+// Page numbers here are one-based within the original tutorial step. A cut
+// replaces the whole stage, so a direct resume needs no previous frame.
+const EARLY_STORY_STAGES=Object.freeze({
+  empty:{},
+  awakening:{center:'gnosis'},
+  road:{left:'gnosis'},
+  rescue:{left:'gnosis',right:'elna'},
+  city:{left:'gnosis',right:'stella'},
+  students:{center:'lumina',right:'stella'},
+  workshop:{left:'gnosis',center:'lumina',right:'stella'},
+  hatchling:{left:'gnosis',center:'lumina',right:'galdra'},
+  companions:{left:'gnosis',right:'galdra'}
+});
+const EARLY_STORY_CUTS=Object.freeze({
+  intro_gnosis:{1:'awakening'},gnosis_call_2:{1:'awakening'},gnosis_call_3:{1:'awakening'},
+  gnosis_reveal:{1:'awakening'},gnosis_name:{1:'awakening'},gnosis_contract_power:{1:'awakening'},gnosis_descent:{1:'awakening'},
+
+  elna_encounter:{1:'road',3:'rescue'},gnosis_rescue_alert:{1:'rescue'},gnosis_starter_contracts:{1:'rescue'},
+  starter_contracts_received:{1:'rescue'},elna_guest_join:{1:'rescue'},elna_rescue_start:{1:'rescue'},
+  elna_rescue_complete:{1:'rescue'},elna_contract_intro:{1:'rescue'},elna_contract_consent:{1:'rescue'},
+  elna_contract_execute:{1:'rescue'},elna_contract_departure:{1:'rescue',4:'road'},elna_contract_body:{1:'road'},
+
+  home_requests:{1:'empty'},request_accept:{1:'empty'},request_reward_received:{1:'road'},
+
+  stella_intro:{1:'road'},stella_road_response:{1:'road',5:'city'},stella_encounter:{1:'city'},
+  stella_card_receive:{1:'city'},stella_mock_battle:{1:'city'},stella_mock_enemy:{1:'city'},stella_mock_victory:{1:'city'},
+
+  lumina_intro:{1:'city',4:'road'},lumina_academy_arrival:{1:'road'},lumina_world_map_visit:{1:'empty'},
+  lumina_encounter:{1:'students',4:'workshop'},lumina_alchemy:{1:'workshop'},lumina_wait:{1:'workshop'},
+  // Cut to Stella's reaction, then back to the hatchling at the same spot.
+  lumina_alchemy_result:{1:'workshop',2:'hatchling',3:'workshop',4:'hatchling'},lumina_farewell:{1:'workshop'},
+  lumina_alchemy_replay:{1:'road'},
+
+  expedition_intro:{1:'companions'},expedition_party_plan:{1:'companions'},
+  expedition_replay:{1:'companions'},prologue_epilogue:{1:'companions'}
+});
+const EARLY_STORY_MASKED_SPEAKERS=Object.freeze({
+  intro_gnosis:['gnosis'],gnosis_call_2:['gnosis'],gnosis_call_3:['gnosis'],stella_road_response:['stella']
+});
+const EARLY_ELNA_LISTENER_FACES=Object.freeze({
+  gnosis_rescue_alert:'panic',gnosis_starter_contracts:'panic',starter_contracts_received:'panic',
+  elna_guest_join:'surprise',elna_rescue_start:'surprise',elna_contract_intro:'smile',
+  elna_contract_consent:'surprise',elna_contract_departure:'wry'
+});
+function earlyPrologueStoryCard(stepId,pageNumber,page){
+  const cuts=EARLY_STORY_CUTS[stepId];
+  const cut=Object.keys(cuts).map(Number).filter(n=>n<=pageNumber).pop();
+  const stage=EARLY_STORY_STAGES[cuts[cut]];
+  const speakers=page.speaker==='？？？'?EARLY_STORY_MASKED_SPEAKERS[stepId]
+    :page.speaker==='ステラ・ルミナ'?['stella','lumina']:undefined;
+  return {stage,kind:page.speaker?'dialogue':'narration',speaker:page.speaker,speakers,
+    faceArt:stage.right==='elna'?'elna':undefined,face:page.face,
+    listenerFace:stage.right==='elna'?EARLY_ELNA_LISTENER_FACES[stepId]:undefined,
+    motion:page.storyMotion?{character:'galdra',name:page.storyMotion}:undefined};
+}
+
 function storyPrologueReplayEpisode(id){
   const entry=PROLOGUE_STORY_EPISODES.find(episode=>episode.id===id);
   if(!entry||typeof tutorialFlowSteps!=='function')return null;
@@ -53,11 +109,11 @@ function storyPrologueReplayEpisode(id){
       if(end<=0)return;
       if(Object.hasOwn(PROLOGUE_REPLAY_BACKGROUNDS,page.scene))background=PROLOGUE_REPLAY_BACKGROUNDS[page.scene];
       steps.push({id:step.dialogue?`${step.id}:${i+1}`:step.id,sourceId:step.id,
-        kind:page.speaker?'dialogue':'narration',speaker:page.speaker,portrait:page.portrait,face:page.face,text:page.text.slice(0,end),background});
+        ...earlyPrologueStoryCard(step.id,i+1,page),text:page.text.slice(0,end),background});
     });
   }
   if(!steps.length)return null;
-  steps.push({id:`${id}:complete`,kind:'complete',background});
+  steps.push({id:`${id}:complete`,kind:'complete',stage:EARLY_STORY_STAGES.empty,background});
   return {...entry,steps};
 }
 function storyPrologueReplayAvailable(index,snapshot=storyProgressSnapshot()){

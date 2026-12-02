@@ -14,10 +14,8 @@
 .story-scene-log b{color:#e2cd96;font-family:Georgia,"Noto Serif JP",serif}
 .story-scene-log p{white-space:pre-wrap;line-height:1.7}
 .story-scene-bg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;animation:story-scene-drift 26s ease-in-out infinite alternate}
-.story-scene-portrait{position:absolute;left:50%;height:60%;bottom:21%;max-width:94%;object-fit:contain;transform:translateX(-50%) scale(.97);transform-origin:50% 70%;filter:brightness(.5) saturate(.75);transition:opacity .38s,filter .3s,transform .3s,left .4s}
-.story-scene-portrait.is-speaking{filter:drop-shadow(0 0 12px rgba(0,0,0,.35));transform:translateX(-50%) scale(1.02)}
-.story-scene-portrait[data-character="gnosis"]{height:50%;bottom:29%;animation:story-scene-bob 3.4s ease-in-out infinite}
-.story-scene-portrait[data-character="galdra"]{height:34%;bottom:26%;animation:story-scene-bob 3.4s ease-in-out infinite}
+.story-scene-portrait{object-fit:contain;filter:brightness(.5) saturate(.75);transition:opacity .38s,filter .3s,transform .3s,left .4s}
+.story-scene-portrait.is-speaking{filter:drop-shadow(0 0 12px rgba(0,0,0,.35))}
 .story-scene-cue{color:#e2cd96;animation:story-scene-cue 1s ease-in-out infinite}
 @keyframes story-scene-drift{from{transform:scale(1) translateY(0)}to{transform:scale(1.06) translateY(-1.2%)}}
 @keyframes story-scene-bob{0%,100%{translate:0 0}50%{translate:0 -2.2%}}
