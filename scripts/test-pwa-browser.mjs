@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {chromium} from 'playwright';
 const root=fs.realpathSync(process.argv[2]),scope='/monster-rpg-ver8/';
@@ -15,14 +16,22 @@ const server=http.createServer((q,r)=>{
   const name=p.slice(scope.length).replace(/\/$/,'/index.html')||'index.html',file=path.resolve(root,name);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){r.writeHead(404).end();return;}
   r.setHeader('Content-Type',mime[file.split('.').at(-1)]||'application/octet-stream');r.setHeader('Cache-Control','no-store');
-  if(revision&&name==='pwa-assets.js'){r.end('self.PWA_ASSETS='+JSON.stringify({...inventory,version:'fixture-'+revision})+';');return;}
+  // Each simulated release really changes its HTML bytes. A correct restart
+  // can go straight to the new worker or activate and reload once.
+  if(revision&&(name==='index.html'||name==='pwa-assets.js')){
+    const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('</head>','<meta name="fixture-release" content="'+revision+'"></head>');
+    if(name==='index.html'){r.end(html);return;}
+    const n=Buffer.byteLength(html),h=createHash('sha256').update(html).digest('hex'),delta=n-inventory.rows.find(row=>row.p==='index.html').n;
+    r.end('self.PWA_ASSETS='+JSON.stringify({...inventory,initial:inventory.initial+delta,total:inventory.total+delta,version:'fixture-'+revision,
+      rows:inventory.rows.map(row=>row.p==='index.html'?{...row,n,h}:row)})+';');return;
+  }
   fs.createReadStream(file).on('error',()=>r.destroy()).pipe(r);
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
 let browser;try{
  browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--autoplay-policy=no-user-gesture-required']});
  const ctx=await browser.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
- const page=await ctx.newPage();await page.addInitScript(()=>{sessionStorage.pwaTestLoads=String(1+Number(sessionStorage.pwaTestLoads||0));});page.setDefaultTimeout(12000);
+ const page=await ctx.newPage();page.setDefaultTimeout(12000);
  const feedback=new Set(),seen=[],acks=new Set();let loseReply=true;
  await ctx.route('**/*',async r=>{
    const u=new URL(r.request().url());if(u.origin===origin)return r.continue();
@@ -114,13 +123,15 @@ let browser;try{
  await off(false);await page.evaluate(()=>show('audioSettings'));await page.locator('#pwaDownload').click();await page.getByRole('button',{name:'中断',exact:true}).click();
  await page.getByRole('button',{name:'すべてダウンロード',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#pwaProgress').textContent==='保存済み',null,{timeout:120000});
  revision++;await page.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting,null,{timeout:120000});
- assert(await page.locator('#audioSettings.active').isVisible());const loads=await page.evaluate(()=>+sessionStorage.pwaTestLoads);await page.reload();await page.waitForFunction(n=>+sessionStorage.pwaTestLoads>=n+2,loads,{timeout:120000});await page.waitForFunction(async()=>(await caches.keys()).some(k=>k.endsWith('shell:fixture-1')),null,{timeout:120000});
- await checkControl();await page.waitForFunction(()=>document.body.classList.contains('title-mode'));
+ assert(await page.locator('#audioSettings.active').isVisible());assert.equal(await page.locator('meta[name="fixture-release"]').count(),0);
+ await page.reload();await page.locator('meta[name="fixture-release"][content="1"]').waitFor({state:'attached',timeout:120000});
+ await checkControl();await page.locator('#titleScreen').waitFor();
  await off(true);assert.equal(await page.evaluate(async p=>(await fetch(p,{headers:{Range:'bytes=1-1'}})).status,movie),206);
- await off(false);revision++;const loadsAtTitle=await page.evaluate(()=>+sessionStorage.pwaTestLoads);
- await page.evaluate(()=>{void navigator.serviceWorker.getRegistration().then(r=>r.update());});await page.waitForFunction(n=>+sessionStorage.pwaTestLoads>n,loadsAtTitle,{timeout:120000});await page.waitForLoadState();
+ await off(false);revision++;
+ await page.evaluate(()=>{void navigator.serviceWorker.getRegistration().then(r=>r.update());});
+ await page.locator('meta[name="fixture-release"][content="2"]').waitFor({state:'attached',timeout:120000});
  assert(await page.locator('#titleScreen').isVisible());
- assert((await page.evaluate(()=>caches.keys())).some(k=>k.endsWith('shell:fixture-2')));
+ assert.deepEqual((await page.evaluate(()=>caches.keys())).filter(k=>k.includes('shell:')).map(k=>k.split('shell:')[1]),['fixture-2']);
  console.log('PASS interrupted/resumed full download and delayed update outside title');
  assert.deepEqual(errors,[]);console.log('PASS',inventory.initial,inventory.total);
 }finally{await browser?.close();server.closeAllConnections();server.close();}
