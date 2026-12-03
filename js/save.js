@@ -342,8 +342,8 @@ function initSave() {
 function normalizeAlchemyResonance(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?Math.floor(value):0;}
 function isSaveObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
 function safeStorageGet(key){try{return localStorage.getItem(typeof MonsterProfiles!=='undefined'?MonsterProfiles.key(key):key);}catch(error){lastSaveError=error;return null;}}
-function safeStorageSet(key,value){if((primaryReadFailed||soulContractReplacementBlocked)&&(key===SAVE_KEY||key===SAVE_BACKUP_KEY))return false;try{if(typeof MonsterProfiles!=='undefined'&&MonsterProfiles.available?.()===false)return false;if(key===SAVE_KEY&&typeof MonsterProfiles!=='undefined'&&!MonsterProfiles.beforeSave())return false;localStorage.setItem(typeof MonsterProfiles!=='undefined'?MonsterProfiles.key(key):key,value);lastSaveError=null;if(key===SAVE_KEY&&typeof MonsterProfiles!=='undefined')MonsterProfiles.afterSave(value);return true;}catch(error){lastSaveError=error;return false;}}
-function safeStorageRemove(key){if((primaryReadFailed||soulContractReplacementBlocked)&&(key===SAVE_KEY||key===SAVE_BACKUP_KEY))return false;try{if(key===SAVE_KEY&&typeof MonsterProfiles!=='undefined'&&!MonsterProfiles.beforeSave())return false;localStorage.removeItem(typeof MonsterProfiles!=='undefined'?MonsterProfiles.key(key):key);return true;}catch(error){lastSaveError=error;return false;}}
+function safeStorageSet(key,value){if((primaryReadFailed||soulContractReplacementBlocked||saveHold!==null)&&(key===SAVE_KEY||key===SAVE_BACKUP_KEY))return false;try{if(typeof MonsterProfiles!=='undefined'&&MonsterProfiles.available?.()===false)return false;if(key===SAVE_KEY&&typeof MonsterProfiles!=='undefined'&&!MonsterProfiles.beforeSave())return false;localStorage.setItem(typeof MonsterProfiles!=='undefined'?MonsterProfiles.key(key):key,value);lastSaveError=null;if(key===SAVE_KEY&&typeof MonsterProfiles!=='undefined')MonsterProfiles.afterSave(value);return true;}catch(error){lastSaveError=error;return false;}}
+function safeStorageRemove(key){if((primaryReadFailed||soulContractReplacementBlocked||saveHold!==null)&&(key===SAVE_KEY||key===SAVE_BACKUP_KEY))return false;try{if(key===SAVE_KEY&&typeof MonsterProfiles!=='undefined'&&!MonsterProfiles.beforeSave())return false;localStorage.removeItem(typeof MonsterProfiles!=='undefined'?MonsterProfiles.key(key):key);return true;}catch(error){lastSaveError=error;return false;}}
 function saveHash(payload){
   const copy=JSON.parse(JSON.stringify(payload));
   if(copy.saveMeta)copy.saveMeta.integrityHash=null;
@@ -386,8 +386,12 @@ function migrate_v3_to_v4(payload,report){
 }
 function migrateSave(payload,report=[]){
   if(!isSaveObject(payload))throw new Error('セーブデータのルートがオブジェクトではありません。');
-  let version=Number.isInteger(payload.schemaVersion)?payload.schemaVersion:0;
+  const versionInfo=classifySaveSchemaVersion(payload);
+  if(versionInfo.kind==='invalid')throw new Error('セーブの版番号を解釈できません。');
+  let version=versionInfo.version;
   if(version>SAVE_SCHEMA_VERSION)throw new Error(`未対応の新しいセーブ形式です（v${version}）。`);
+  // A numeric string names its real version; never re-run earlier migrations over it.
+  if(versionInfo.fromString){payload.schemaVersion=version;report.push(`版番号を数値 ${version} として読み込み`);}
   while(version<SAVE_SCHEMA_VERSION){if(version===0)payload=migrate_v0_to_v1(payload,report);else if(version===1)payload=migrate_v1_to_v2(payload,report);else if(version===2)payload=migrate_v2_to_v3(payload,report);else if(version===3)payload=migrate_v3_to_v4(payload,report);else throw new Error(`v${version}からの移行処理がありません。`);version=payload.schemaVersion;}
   return payload;
 }
@@ -748,12 +752,144 @@ function resumeSoulContractReplacement(){
     refreshReplacementRecoveryStatus();location.reload();return true;
   });
 }
+// ===== Startup recovery hold =====
+// A primary that is missing, unreadable or inconsistent never overwrites the last
+// good generation automatically. The player chooses; until then nothing is written.
+const SAVE_HELD_ORIGINALS_KEY=`${SAVE_KEY}_heldOriginals_v1`;
+let saveHold=null;
+let startupRecoveryChoice=null;
+let backupStaleNotice=null;
+function saveHoldActive(){return saveHold!==null;}
+function saveHoldState(){
+  if(!saveHold)return null;
+  return {reason:saveHold.reason,message:saveHold.message,candidates:saveHold.candidates.map(c=>c.source),
+    showing:saveHold.showing,originals:[saveHold.primaryRaw,saveHold.backupRaw].filter(raw=>raw!==null)};
+}
+function classifySaveSchemaVersion(payload){
+  if(!isSaveObject(payload)||!Object.hasOwn(payload,'schemaVersion'))return {kind:'legacy',version:0};
+  const value=payload.schemaVersion;
+  let version=null;
+  if(Number.isInteger(value)&&value>=0)version=value;
+  else if(typeof value==='string'&&/^\s*\d{1,6}\s*$/.test(value))version=Number(value.trim());
+  if(version===null)return {kind:'invalid',version:null};
+  return {kind:version>SAVE_SCHEMA_VERSION?'future':'known',version,fromString:typeof value==='string'};
+}
+// Structural damage that the additive repair would otherwise "fix" by inventing data.
+function saveIntegrityProblems(payload,versionInfo=classifySaveSchemaVersion(payload)){
+  const problems=[];
+  if(!isSaveObject(payload))return ['root'];
+  const hash=payload.saveMeta?.integrityHash;
+  if(hash!=null&&hash!==saveHash(payload))problems.push('ハッシュ不一致');
+  for(const key of ['instances','caught','party'])if(Object.hasOwn(payload,key)&&!Array.isArray(payload[key]))problems.push(`${key}の型`);
+  if(Object.hasOwn(payload,'items')&&!isSaveObject(payload.items))problems.push('itemsの型');
+  if(Object.hasOwn(payload,'coins')&&!(Number.isInteger(payload.coins)&&payload.coins>=0))problems.push('コインの値');
+  if(isSaveObject(payload.items)&&Object.values(payload.items).some(value=>!(Number.isInteger(value)&&value>=0)))problems.push('所持数の値');
+  if(versionInfo.kind==='known'&&versionInfo.version>=SAVE_SCHEMA_VERSION){
+    for(const key of ['instances','caught','party','coins','items','progress'])if(!Object.hasOwn(payload,key))problems.push(`${key}の欠落`);
+  }
+  if(Object.hasOwn(payload,'progress')&&!isSaveObject(payload.progress))problems.push('progressの型');
+  return problems;
+}
+function describeSaveCandidate(data){
+  const at=data?.saveMeta?.lastSavedAt;
+  const date=at&&Number.isFinite(Date.parse(at))?new Date(at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'日時不明';
+  return `個体 ${Array.isArray(data?.instances)?data.instances.length:0}体／コイン ${Number(data?.coins)||0}（${date}保存）`;
+}
+function prepareRecoveryCandidate(raw,source){
+  if(typeof raw!=='string'||!raw)return null;
+  try{
+    const parsed=JSON.parse(raw);
+    const info=classifySaveSchemaVersion(parsed);
+    if(info.kind==='future'||info.kind==='invalid')return null;
+    const problems=saveIntegrityProblems(parsed,info);
+    if(source==='backup'&&problems.length)return null;
+    const report=[];
+    return {source,raw,data:parseAndPrepareSave(raw,report),report};
+  }catch(_error){return null;}
+}
+function readHeldOriginals(){
+  const read=readSoulReplacementStorage(SAVE_HELD_ORIGINALS_KEY);
+  if(!read.ok)return null;
+  if(read.raw===null)return {version:1,records:[]};
+  try{const archive=JSON.parse(read.raw);if(archive?.version===1&&Array.isArray(archive.records))return archive;}catch(_error){}
+  return null;
+}
+// Keep the newest originals; drop older records first when storage is short.
+function archiveHeldOriginals(reason,primaryRaw,backupRaw){
+  const record={reason,at:new Date().toISOString(),primary:primaryRaw,backup:backupRaw};
+  const archive=readHeldOriginals();
+  if(!archive)return false;
+  const latest=archive.records.at(-1);
+  if(latest&&latest.primary===primaryRaw&&latest.backup===backupRaw)return true;
+  const records=[...archive.records.slice(-2),record];
+  while(records.length){
+    const raw=JSON.stringify({version:1,records});
+    if(safeStorageSet(SAVE_HELD_ORIGINALS_KEY,raw)&&safeStorageGet(SAVE_HELD_ORIGINALS_KEY)===raw)return true;
+    records.shift();
+  }
+  return false;
+}
+function isolateHeldOriginals(reason,primaryRaw,backupRaw){
+  const archived=archiveHeldOriginals(reason,primaryRaw,backupRaw);
+  let primaryKept=primaryRaw===null||archived;
+  if(primaryRaw!==null){
+    const corruptSaved=safeStorageSet(SAVE_CORRUPT_KEY,primaryRaw)&&safeStorageGet(SAVE_CORRUPT_KEY)===primaryRaw;
+    primaryKept=primaryKept||corruptSaved;
+  }
+  return backupRaw!==null?archived:primaryKept;
+}
+function holdMessage(reason){
+  return ({
+    missing_primary:'セーブ本体が見つかりません。バックアップを保護したまま保存を停止しています。',
+    corrupt:'セーブ本体が破損しています。元データを保護したまま保存を停止しています。',
+    integrity:'セーブの内容に不整合があります。元データとバックアップを保護したまま保存を停止しています。',
+    invalid_version:'セーブの版番号を解釈できません。元データを保護したまま保存を停止しています。',
+    backup_read_failed:'バックアップを読み取れません。再読み込みしてから、もう一度確認してください。',
+    future:'このセーブは新しいバージョン用です。この枠の保存を停止しています。',
+    cannot_isolate:'元データを退避できないため、復旧候補を表示したまま保存を停止しています。',
+    cannot_commit:'復旧候補を保存できませんでした。端末の空き容量を確認してください。'
+  })[reason]||'セーブを保護するため保存を停止しています。';
+}
+function enterSaveHold(reason,primaryRaw,backupRaw,candidates,showing){
+  saveHold={reason,message:holdMessage(reason),primaryRaw,backupRaw,candidates,showing:showing?.source||null};
+  if(primaryRaw!==null)protectedPrimaryRaw=primaryRaw;
+  rejectedPrimaryRaw=primaryRaw;
+  saveRecoveryReport.push(saveHold.message);
+  return showing?JSON.parse(JSON.stringify(showing.data)):initSave();
+}
+// Adopt a recovery candidate only after the originals are kept somewhere durable.
+function adoptRecoveryCandidate(reason,primaryRaw,backupRaw,candidate){
+  if(!isolateHeldOriginals(reason,primaryRaw,backupRaw)){
+    const shown=enterSaveHold('cannot_isolate',primaryRaw,backupRaw,[candidate],candidate);
+    if(typeof alert==='function')alert(holdMessage('cannot_isolate')+'\n画面上部の案内から、元データと復旧候補を別々に書き出せます。');
+    return shown;
+  }
+  startupRecoveryChoice={reason,primaryRaw,backupRaw,candidate};
+  rejectedPrimaryRaw=primaryRaw;
+  saveRecoveryReport.push(...candidate.report,candidate.source==='backup'?(reason==='corrupt'?'破損データをバックアップから復旧（元データは保管）':'バックアップから再開（元データは保管）'):'修復したデータで再開（元データは保管）');
+  return candidate.data;
+}
+function chooseRecovery(reason,primaryRaw,backupRaw,repaired=null){
+  const backup=prepareRecoveryCandidate(backupRaw,'backup');
+  const candidates=[backup,repaired].filter(Boolean);
+  const ask=message=>typeof confirm==='function'&&confirm(message);
+  const intro={missing_primary:'セーブ本体が見つかりません。',corrupt:'セーブデータが破損しています。',
+    integrity:'セーブの内容に不整合があります。',invalid_version:'セーブの版番号を解釈できません。'}[reason]||'';
+  if(reason!=='missing_primary'&&backup&&typeof confirm==='function'&&confirm(`${reason==='corrupt'?'セーブデータが破損しています。':intro}\n直前のバックアップから復旧しますか？\nバックアップ：${describeSaveCandidate(backup.data)}${repaired?`\n修復候補：${describeSaveCandidate(repaired.data)}`:''}\n元データは保管します。`))
+    return adoptRecoveryCandidate(reason,primaryRaw,backupRaw,backup);
+  if(!backup&&repaired&&ask(`修復したデータで再開しますか？\n修復候補：${describeSaveCandidate(repaired.data)}\n元データ${backup?'とバックアップ':''}は保管します。`))
+    return adoptRecoveryCandidate(reason,primaryRaw,backupRaw,repaired);
+  const shown=enterSaveHold(reason,primaryRaw,backupRaw,candidates,backup||repaired);
+  if(typeof alert==='function')alert(`${holdMessage(reason)}\n新規開始はしていません。画面上部の案内から再開方法を選べます。`);
+  return shown;
+}
 function loadSave(){
   protectedPrimaryRaw=null;
   rejectedPrimaryRaw=null;
   primaryReadFailed=false;
   soulContractReplacementBlocked=false;
   soulContractReplacementExported=null;
+  saveHold=null;startupRecoveryChoice=null;
   const archiveState=readSoulReplacementStorage(SOUL_ARCHIVE_STORAGE_KEY);
   let archive=null,archiveInvalid=!archiveState.ok;
   try{archive=parseSoulReplacementArchive(archiveState.raw);}catch(_error){archiveInvalid=true;}
@@ -774,35 +910,117 @@ function loadSave(){
       else if(!resolved)notifySoulReplacementBlocked();
     }else notifySoulReplacementBlocked();
   }
-  if(raw===null)return initSave();
+  const backupRead=readSoulReplacementStorage(SAVE_BACKUP_KEY);
+  const backupRaw=backupRead.raw;
+  if(!backupRead.ok){
+    primaryReadFailed=true;
+    return enterSaveHold('backup_read_failed',raw,null,[],null);
+  }
+  if(raw===null){
+    // A brand-new player has neither record. A lone backup is a player's progress.
+    if(backupRaw===null)return initSave();
+    return chooseRecovery('missing_primary',null,backupRaw);
+  }
+  let parsed;
+  try{parsed=JSON.parse(raw);}catch(_error){parsed=undefined;}
+  if(!isSaveObject(parsed)){
+    return chooseRecovery('corrupt',raw,backupRaw);
+  }
+  const versionInfo=classifySaveSchemaVersion(parsed);
+  if(versionInfo.kind==='future'){
+    const message='このセーブは新しいバージョン用です。この枠の保存を停止しました。セーブ管理から元データを書き出せます。';
+    if(typeof alert==='function')alert(message);
+    return enterSaveHold('future',raw,backupRaw,[],null);
+  }
+  if(versionInfo.kind==='invalid')return chooseRecovery('invalid_version',raw,backupRaw);
+  const problems=saveIntegrityProblems(parsed,versionInfo);
+  if(problems.length){
+    saveRecoveryReport.push(`主セーブの不整合を検出：${problems.join('、')}`);
+    return chooseRecovery('integrity',raw,backupRaw,prepareRecoveryCandidate(raw,'repaired'));
+  }
   try{
-    const parsed=JSON.parse(raw);
-    if(Number.isInteger(parsed?.schemaVersion)&&parsed.schemaVersion>SAVE_SCHEMA_VERSION){
-      protectedPrimaryRaw=raw;
-      const message='このセーブは新しいバージョン用です。この枠の保存を停止しました。セーブ管理から元データを書き出せます。';
-      saveRecoveryReport.push(message);
-      if(typeof alert==='function')alert(message);
-      return initSave();
-    }
     const prepared=parseAndPrepareSave(raw,saveRecoveryReport);
-    if(!safeStorageGet(SAVE_BACKUP_KEY))safeStorageSet(SAVE_BACKUP_KEY,raw);
+    if(backupRaw===null)safeStorageSet(SAVE_BACKUP_KEY,raw);
     return prepared;
   }catch(error){
-    rejectedPrimaryRaw=raw;
-    if(!safeStorageSet(SAVE_CORRUPT_KEY,raw))protectedPrimaryRaw=raw;
-    const backup=safeStorageGet(SAVE_BACKUP_KEY);
-    if(backup&&typeof confirm==='function'&&confirm('セーブデータが破損しています。直前のバックアップから復旧しますか？')){
-      try{
-        const restored=parseAndPrepareSave(backup,saveRecoveryReport);
-        saveRecoveryReport.push('破損データをバックアップから復旧');
-        return restored;
-      }catch(backupError){saveRecoveryReport.push(backupError.message);}
-    }
     saveRecoveryReport.push(error.message);
-    if(typeof alert==='function')alert(protectedPrimaryRaw!==null?'破損データを退避できません。元データを保護するため保存を停止しました。':'破損したセーブを隔離して新規データで起動します。');
-    return initSave();
+    return chooseRecovery('corrupt',raw,backupRaw);
   }
 }
+// Explicit choices offered by the hold banner and the save menu.
+function resumeFromSaveHold(source){
+  if(!saveHold)return false;
+  const candidate=saveHold.candidates.find(c=>c.source===source);
+  if(!candidate)return false;
+  const label=source==='backup'?'バックアップ':'修復したデータ';
+  if(typeof confirm==='function'&&!confirm(`${label}で再開しますか？\n${describeSaveCandidate(candidate.data)}\n元データは保管してから保存を再開します。`))return false;
+  return commitHeldChoice(candidate.data);
+}
+function startFreshFromSaveHold(){
+  if(!saveHold||['future','backup_read_failed'].includes(saveHold.reason))return false;
+  if(typeof confirm!=='function'||!confirm('新しく始めますか？\n今のセーブとバックアップの元データは端末に保管しますが、この枠は序章の最初からになります。'))return false;
+  return commitHeldChoice(initSave());
+}
+function commitHeldChoice(data){
+  const hold=saveHold,previous=save;
+  // Either generation could have changed in another tab since the banner appeared.
+  const p=readSoulReplacementStorage(SAVE_KEY),b=readSoulReplacementStorage(SAVE_BACKUP_KEY);
+  if(!p.ok||!b.ok||p.raw!==hold.primaryRaw||b.raw!==hold.backupRaw){
+    saveTransactionNotice('元データを再確認できません。再読み込みしてください。');return false;
+  }
+  if(!isolateHeldOriginals(hold.reason,p.raw,b.raw)){
+    saveTransactionNotice('元データを保管できません。画面上部から書き出し、端末の空き容量を確認してください。');return false;
+  }
+  saveHold=null;protectedPrimaryRaw=null;rejectedPrimaryRaw=p.raw;
+  save=JSON.parse(JSON.stringify(data));
+  if(!saveGame()){
+    save=previous;saveHold=hold;protectedPrimaryRaw=p.raw;
+    renderSaveHoldBanner();return false;
+  }
+  try{location.reload();}catch(_error){saveTransactionNotice('再開した内容は保存済みです。画面を再読み込みしてください。');}
+  return true;
+}
+function exportSaveHoldOriginal(kind='primary'){
+  const raw=saveHold?(kind==='backup'?saveHold.backupRaw:saveHold.primaryRaw):null;
+  if(raw===null||raw===undefined){saveTransactionNotice(kind==='backup'?'バックアップの元データはありません。':'セーブ本体の元データはありません。');return false;}
+  downloadTextFile(kind==='backup'?'monster-battle-original-backup.json':'monster-battle-original-save.json',raw);return true;
+}
+function exportSaveHoldCandidate(source){
+  const candidate=saveHold?.candidates.find(c=>c.source===(source||saveHold.showing));
+  if(!candidate){saveTransactionNotice('書き出せる復旧候補はありません。');return false;}
+  const data=JSON.parse(JSON.stringify(candidate.data));
+  if(!isSaveObject(data.saveMeta))data.saveMeta={};
+  data.saveMeta.integrityHash=saveHash(data);
+  downloadTextFile(`monster-battle-recovery-candidate-${candidate.source}.json`,JSON.stringify(data,null,2));return true;
+}
+function renderSaveHoldBanner(){
+  if(typeof document==='undefined'||!document.body)return;
+  let banner=document.getElementById('saveHoldBanner');
+  if(!saveHold){if(banner){banner.hidden=true;document.body.style.removeProperty('--save-hold-height');}return;}
+  if(!banner){
+    banner=document.createElement('section');banner.id='saveHoldBanner';banner.className='save-hold-banner';
+    banner.setAttribute('aria-label','セーブの復旧');document.body.prepend(banner);
+    if(typeof ResizeObserver==='function')new ResizeObserver(()=>updateSaveHoldHeight(banner)).observe(banner);
+  }
+  const hold=saveHold,label={backup:'バックアップで再開',repaired:'修復データで再開'};
+  const shown=hold.candidates.find(c=>c.source===hold.showing);
+  const open=banner.querySelector('details')?.open;
+  banner.innerHTML=`<details${open?' open':''}><summary><strong>保存停止中</strong>再開方法・書き出し</summary><p>${escapeSaveText(hold.message)}${shown?`<br>表示中：${escapeSaveText(shown.source==='backup'?'バックアップ':'修復候補')}（${escapeSaveText(describeSaveCandidate(shown.data))}）。この画面での変更は保存されません。`:''}</p><div class="save-hold-actions">${hold.reason==='future'?'':hold.candidates.map(c=>`<button type="button" data-hold-resume="${c.source}">${label[c.source]}</button>`).join('')}<button type="button" data-hold-export="primary"${hold.primaryRaw===null?' hidden':''}>元データを書き出す</button><button type="button" data-hold-export="backup"${hold.backupRaw===null?' hidden':''}>元のバックアップを書き出す</button>${hold.candidates.map(c=>`<button type="button" data-hold-candidate="${c.source}">${c.source==='backup'?'バックアップ':'修復'}候補を書き出す</button>`).join('')}${['future','cannot_isolate','backup_read_failed'].includes(hold.reason)?'':'<button type="button" data-hold-fresh>新しく始める</button>'}</div></details>`;
+  banner.hidden=false;
+  updateSaveHoldHeight(banner);
+  banner.querySelector('details').ontoggle=()=>updateSaveHoldHeight(banner);
+  banner.onclick=event=>{
+    const button=event.target.closest('button');if(!button)return;
+    if(button.dataset.holdResume)resumeFromSaveHold(button.dataset.holdResume);
+    else if(button.dataset.holdExport)exportSaveHoldOriginal(button.dataset.holdExport);
+    else if(button.dataset.holdCandidate)exportSaveHoldCandidate(button.dataset.holdCandidate);
+    else if(button.hasAttribute('data-hold-fresh'))startFreshFromSaveHold();
+  };
+}
+function updateSaveHoldHeight(banner){
+  document.body.style.setProperty('--save-hold-height',Math.ceil(banner.getBoundingClientRect().height)+'px');
+}
+function escapeSaveText(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);}
 let save = loadSave();
 globalThis.GameDiagnostics?.registerSaveProvider?.(() => save);
 
@@ -1073,15 +1291,35 @@ function acknowledgeReplacementRecovery(){
 }
 // Persist the delivered marker and inbox IDs together before displaying new gifts.
 function saveStartupState(){
-  if(typeof UpdateReleases==='undefined')return saveGame();
   const previous=save.updateRewards;
-  save.updateRewards=UpdateReleases.advance(previous);
-  if(saveGame())return true;
+  if(typeof UpdateReleases!=='undefined')save.updateRewards=UpdateReleases.advance(previous);
+  if(saveGame()){startupRecoveryChoice=null;return true;}
   save.updateRewards=previous;
+  if(startupRecoveryChoice){
+    const {primaryRaw,backupRaw,candidate}=startupRecoveryChoice;
+    enterSaveHold('cannot_commit',primaryRaw,backupRaw,[candidate],candidate);
+    startupRecoveryChoice=null;
+  }
   return false;
 }
+// The primary was saved; only the backup generation lags. Tell the player which one.
+function reportBackupRotation(ok){
+  if(ok){backupStaleNotice=null;refreshBackupGenerationStatus();return;}
+  let label='確認できません';
+  try{const raw=safeStorageGet(SAVE_BACKUP_KEY);label=raw===null?'ありません':describeSaveCandidate(JSON.parse(raw));}catch(_error){}
+  const message=`セーブは保存しました。空き容量が足りず、バックアップは更新できませんでした。戻せるバックアップ：${label}。セーブ管理から書き出しておくと安全です。`;
+  if(backupStaleNotice!==message){backupStaleNotice=message;saveRecoveryReport.push(message);if(typeof showUiNotice==='function')showCommittedSaveResult(()=>showUiNotice(message,'warning'));}
+  refreshBackupGenerationStatus();
+}
+function refreshBackupGenerationStatus(){
+  if(typeof document==='undefined')return;
+  const el=document.getElementById('backupGenerationStatus');if(!el)return;
+  let text='バックアップはありません。';
+  try{const raw=safeStorageGet(SAVE_BACKUP_KEY);if(raw)text=`バックアップ：${describeSaveCandidate(JSON.parse(raw))}`;}catch(_error){text='バックアップを確認できません。';}
+  el.textContent=backupStaleNotice?`${text}（空き容量不足のため最新の保存は反映されていません）`:text;
+}
 function saveGame({requireBackup=false,requireReadable=false,replacementKind}={}) {
-  if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null)return false;
+  if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||saveHold!==null)return false;
   if(typeof MonsterProfiles!=='undefined'&&!MonsterProfiles.beforeSave())return false;
   ensureContractScrollItem();
   syncItemDexFromInventory();
@@ -1096,7 +1334,8 @@ function saveGame({requireBackup=false,requireReadable=false,replacementKind}={}
   if(lastSaveError){saveTransactionNotice('現在のセーブを読み取れないため中止しました。');return false;}
   let replacementRecord=null;
   if(requireBackup){try{replacementRecord=stageReplacementRecovery(previous,raw,replacementKind);}catch(error){saveTransactionNotice(error.message);return false;}}
-  if(previous&&previous!==rejectedPrimaryRaw&&(requireBackup||!justReplacedPrimary(previous))){const backedUp=safeStorageSet(SAVE_BACKUP_KEY,previous);if(requireBackup&&!backedUp){rollBackReplacementRecord(replacementRecord);saveTransactionNotice('バックアップを保存できないため、データの置換を中止しました。');return false;}}
+  let backupPending=null,rotated=false;
+  if(previous&&previous!==rejectedPrimaryRaw&&(requireBackup||!justReplacedPrimary(previous))){const backedUp=safeStorageSet(SAVE_BACKUP_KEY,previous);if(requireBackup&&!backedUp){rollBackReplacementRecord(replacementRecord);saveTransactionNotice('バックアップを保存できないため、データの置換を中止しました。');return false;}if(backedUp)rotated=true;else backupPending=previous;}
   if(!safeStorageSet(SAVE_KEY,raw)){
     if(replacementRecord)rollBackReplacementRecord(replacementRecord);
     const message='セーブの保存に失敗しました。端末の空き容量やブラウザ設定を確認し、セーブ管理からデータを書き出してください。';
@@ -1105,7 +1344,12 @@ function saveGame({requireBackup=false,requireReadable=false,replacementKind}={}
   }
   rejectedPrimaryRaw=null;
   if(replacementRecord)completeReplacementRecovery(replacementRecord.raw);
-  if(!previous)safeStorageSet(SAVE_BACKUP_KEY,raw);
+  // The primary write may have freed space; retry the rotation once, never the mutation.
+  if(backupPending!==null)reportBackupRotation(safeStorageSet(SAVE_BACKUP_KEY,backupPending));
+  else if(rotated&&backupStaleNotice!==null)reportBackupRotation(true);
+  if(previous===null&&safeStorageGet(SAVE_BACKUP_KEY)===null){
+    if(!safeStorageSet(SAVE_BACKUP_KEY,raw))reportBackupRotation(safeStorageSet(SAVE_BACKUP_KEY,raw));
+  }
   if(typeof MonsterProfiles!=='undefined')MonsterProfiles.afterSave(raw);
   if(typeof gameAudioPlay==='function')gameAudioPlay('save');
   return true;
@@ -1116,6 +1360,7 @@ function downloadTextFile(filename,text){
   anchor.href=url;anchor.download=filename;document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function exportSaveData(){
+  if(saveHold)return exportSaveHoldOriginal(saveHold.primaryRaw!==null?'primary':'backup');
   if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||typeof MonsterProfiles!=='undefined'&&MonsterProfiles.available?.()===false){
     const raw=protectedPrimaryRaw??safeStorageGet(SAVE_KEY);
     if(raw!==null)downloadTextFile('monster-battle-original-save.json',raw);
@@ -1125,7 +1370,7 @@ function exportSaveData(){
   /* save-result-allow: export-current-save */saveGame();const date=new Date().toISOString().slice(0,10);downloadTextFile(`monster-battle-save-${date}.json`,JSON.stringify(save,null,2));}
 function openSaveImport(){document.getElementById('saveImportInput')?.click();}
 function replaceSaveExplicitly(replacement,report,kind){
-  if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null)return false;
+  if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||saveHold!==null)return false;
   const commit=()=>{
     const snapshot=captureSaveTransaction();
     save=replacement;saveRecoveryReport=report;
@@ -1337,6 +1582,7 @@ function ensureContractScrollItem(){
   if(save.items.doom_fragment==null) save.items.doom_fragment=0;
 }
 function resetSave() {
+  if(saveHold){saveTransactionNotice('保存停止中です。画面上部の案内から再開方法を選んでください。');return;}
   if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||typeof MonsterProfiles!=='undefined'&&MonsterProfiles.available?.()===false)return;
   if (confirm('セーブデータを削除しますか？\n序章の最初から再スタートします。')) {
     const finish=saved=>{if(saved)location.reload();return saved;};

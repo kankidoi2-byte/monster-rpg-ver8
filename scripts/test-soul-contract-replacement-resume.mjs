@@ -68,6 +68,8 @@ function fixture({slot=1,profiles=false}={}){
   const h=harness({slot,profiles});h.seed();
   const beforePrimary=h.storage.get(h.key),beforeRecovery=null;
   const after=JSON.parse(beforePrimary);after.coins=1700;after.soulContractAppliedId='replacement-resume-id';
+  // A durable primary is always stamped by saveGame; keep the fixture internally consistent.
+  after.saveMeta.integrityHash=h.run(`saveHash(${JSON.stringify(after)})`);
   const afterPrimary=JSON.stringify(after);
   const afterRecovery=JSON.stringify({version:1,id:after.soulContractAppliedId,status:'baseline',before:after,after,previous:null});
   const pending={beforePrimary,beforeRecovery,afterPrimary,afterRecovery};
@@ -92,7 +94,7 @@ for(const side of ['before','after']){
 }
 // Same after ID but different bytes does not qualify as automatic completion.
 {
-  const h=fixture();install(h,'after');const current=JSON.parse(h.storage.get(h.key));current.coins++;
+  const h=fixture();install(h,'after');const current=JSON.parse(h.storage.get(h.key));current.coins++;current.saveMeta.integrityHash=h.run(`saveHash(${JSON.stringify(current)})`);
   h.storage.set(h.key,JSON.stringify(current));const original=candidatePair(h);reload(h);
   assert.deepEqual(candidatePair(h),original);assert.equal(h.run('soulContractReplacementBlocked'),true);
   assert.equal(h.run('saveGame()'),false);assert.equal(h.run('primaryReadFailed'),false);

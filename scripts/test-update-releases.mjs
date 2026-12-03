@@ -32,7 +32,7 @@ console.log('PASS update release history: version order, date, one-line notice, 
 const read=f=>fs.readFileSync('js/'+f+'.js','utf8');
 const currentBaseline=run('UPDATE_RELEASES[0].version');
 const march=Array.from({length:24},(_,i)=>'9.0.'+(i+1));
-const seed={schemaVersion:4,coins:37,gBless:{reserve:3}};
+const seed={schemaVersion:4,instances:[],party:[],caught:[],items:{},progress:{},coins:37,gBless:{reserve:3}};
 const storage=new Map([['mb_v95c',JSON.stringify(seed)]]);
 function boot(versions,store=storage){
   let blockWrite=false;

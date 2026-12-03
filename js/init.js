@@ -7,6 +7,7 @@ function initSaveManagementUi(){
   panel.innerHTML=`<summary>セーブ管理</summary>
     <p>機種変更や破損に備えて、セーブデータを端末へ保存できます。</p>
     <p id="replacementRecoveryStatus">${replacementRecoveryStatusText()}</p>
+    <p id="backupGenerationStatus"></p>
     <div class="save-management-actions">
       <button type="button" onclick="exportSaveData()">セーブを書き出す</button>
       <button type="button" onclick="openSaveImport()">セーブを読み込む</button>
@@ -24,8 +25,10 @@ function initSaveManagementUi(){
       <button type="button" onclick="copySaveText('corrupt')">破損内容をコピー</button>
     </div>
     <input id="saveImportInput" type="file" accept="application/json,.json" hidden onchange="importSaveData(this)">`;
+  panel.addEventListener('toggle',()=>{if(panel.open)refreshBackupGenerationStatus();});
   resetButton.before(panel);
   refreshReplacementRecoveryStatus();
+  refreshBackupGenerationStatus();
 }
 initSaveManagementUi();
 if(typeof MonsterProfiles!=='undefined')MonsterProfiles.mount();
@@ -38,6 +41,7 @@ const evolutionNativeMigrationInstances = [...(save.instances || [])];
 initStarters();
 migrateSkillSystem(evolutionNativeMigrationInstances);
 saveStartupState();
+renderSaveHoldBanner();
 renderParty();
 
 function initTitleScreen(){
@@ -78,6 +82,8 @@ function startFromTitle(){
     document.body.classList.remove('title-mode');
     if(screen) screen.remove();
     show('home');
+    // While saving is held, never start story flows that would expect to persist.
+    if(typeof saveHoldActive==='function'&&saveHoldActive()){renderSaveHoldBanner();return;}
     showSkill110MigrationNotice();
     if(typeof autoResumeSavedRun==='function'&&autoResumeSavedRun())return;
     if (typeof resumeTutorialIfNeeded === 'function') setTimeout(resumeTutorialIfNeeded,0);
