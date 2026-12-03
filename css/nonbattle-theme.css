@@ -179,6 +179,5 @@ body[data-nonbattle-theme]:not(.title-mode)>.app-bottom-nav{max-width:100%;heigh
  #home.nonbattle-screen.active .home-portrait-frame>.home-favorite-caption{position:relative;inset:auto;transform:none;margin:8px auto 0;width:100%;}
 }
 
-.type-chart-intro{padding:12px 16px;border-radius:14px;background:#fff;color:#17263f}
-.type-chart-intro h1{margin-top:0}
-.type-chart-intro p:last-child{margin-bottom:0}
+/* Keep the guide's anchored chart in its normal position as the backdrop changes. */
+#typeChart > :is(h1,p.small){background:#fff;border-radius:4px}
