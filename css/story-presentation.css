@@ -5,7 +5,7 @@
 .story-scene-text{color:#fff;font-size:clamp(15px,4.5vw,23px);line-height:1.7;letter-spacing:.03em;white-space:pre-wrap;overflow-wrap:anywhere;line-break:strict;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .story-scene-text.is-narration{font-family:Georgia,"Noto Serif JP",serif;text-align:center;color:#e6e9f5;letter-spacing:.08em}
 .story-scene-tools{position:absolute;right:3vw;top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;z-index:6}
-.story-scene-tools button{color:#e9e4d3;background:rgba(8,13,28,.55);border:1px solid rgba(226,205,150,.55);border-radius:99px;min-height:44px;padding:6px 12px}
+.story-scene-tools button{min-width:44px;color:#e9e4d3;background:rgba(8,13,28,.55);border:1px solid rgba(226,205,150,.55);border-radius:99px;min-height:44px;padding:6px 12px}
 .story-scene-tools button[aria-pressed="true"]{background:#e2cd96;color:#141a2c}
 .story-scene-log{position:absolute;inset:0;z-index:9;background:rgba(5,9,20,.96);color:#eef0f8;display:flex;flex-direction:column;padding:20px;overflow:auto}
 .story-scene-log[hidden]{display:none}

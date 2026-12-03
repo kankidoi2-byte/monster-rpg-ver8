@@ -28,7 +28,7 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 .map-story-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
 :is(#mapStory,#prologuePart2) .map-story-actions .map-story-next{color:#141a2c;background:#e2cd96;border-color:#fff3cf}
 .map-story-actions.is-conversation{position:absolute;right:4vw;bottom:max(8px,3%,env(safe-area-inset-bottom));margin:0}
-:is(#mapStory,#prologuePart2) .is-conversation .map-story-next{color:#e2cd96;background:transparent;border:0;padding:6px 12px;font-size:18px}
+:is(#mapStory,#prologuePart2) .is-conversation .map-story-next{min-width:44px;min-height:44px;color:#e2cd96;background:transparent;border:0;padding:6px 12px;font-size:18px}
 :is(#mapStory,#prologuePart2) .is-conversation .map-story-next.is-typing{opacity:0}
 /* Keep the full 44px touch target above the clipped scene even at the
    lowest point of the cue. The generic 35% bounce also applies to small glyphs. */
@@ -116,6 +116,9 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 .story-authored-stage .story-scene-portrait[data-slot]{position:absolute;left:21%;bottom:var(--portrait-lift);height:calc(80% * var(--portrait-scale));max-width:calc(41% * min(1,var(--portrait-scale)));object-fit:contain;object-position:center bottom;transform-origin:50% 100%;transform:translateX(-50%);animation:none}
 .story-authored-stage .story-scene-portrait[data-slot="center"]{left:50%}
 .story-authored-stage .story-scene-portrait[data-slot="right"]{left:79%}
+/* Leave the center speaker clear of Gnosis's wider floating silhouette. */
+.story-authored-stage .story-scene-portrait[data-actor="gnosis"][data-slot="left"]{left:18%}
+.story-authored-stage .story-scene-portrait[data-actor="gnosis"][data-slot="right"]{left:82%}
 
 @media(prefers-reduced-motion:no-preference){
   .story-authored-stage .story-scene-portrait[data-motion="appear"]{animation:story-hatchling-appear .62s ease-out}

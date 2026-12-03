@@ -4,7 +4,7 @@ const STORY_CHARACTERS=Object.freeze({
     "name": "グノーシス",
     "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.compact.png",
     "artException": {"file": "images/tutorial/characters/gnosis-dialogue-transparent-final.compact.png", "reason": "浮遊するちび絵"},
-    "scale": 0.52,
+    "scale": 0.77,
     "lift": 10
   },
   "galdra": {

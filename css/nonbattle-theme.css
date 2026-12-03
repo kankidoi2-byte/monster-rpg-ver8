@@ -142,7 +142,7 @@ body[data-nonbattle-theme]:not(.title-mode) :is(#tutorialBubble,.contractor-rank
 /* Keep keyboard/programmatic focus and anchor scrolling clear of fixed chrome. */
 .nonbattle-screen :is(button,input,select,textarea,summary,a,[tabindex]){scroll-margin-top:82px;scroll-margin-bottom:calc(var(--ui-nav-height,78px) + 18px);}
 #home.nonbattle-screen.active .home-favorite-stage{background:none;}
-.nonbattle-screen :is(#dexDetail,#characterDexDetail,#mapDexDetail,#itemDexDetail,#skillDexDetail){scroll-margin-top:82px;scroll-margin-bottom:calc(var(--ui-nav-height,78px) + 18px);}
+.nonbattle-screen :is(#dexDetail,#characterDexDetail,#mapDexDetail,#itemDexDetail,#skillDexDetail){scroll-margin-top:max(82px, calc(var(--g-bless-bar-height, 58px) + 6px));scroll-margin-bottom:calc(var(--ui-nav-height,78px) + 18px);}
 
 /* Cinematics inherit the original runtime foreground, not their host page ink. */
 body[data-nonbattle-theme] :is(#contractAnimation,#skillGachaPresentation){color:#e8eaf6;overflow-wrap:normal;}
@@ -178,3 +178,6 @@ body[data-nonbattle-theme]:not(.title-mode)>.app-bottom-nav{max-width:100%;heigh
  #home.nonbattle-screen.active .home-portrait-frame img{height:auto!important;}
  #home.nonbattle-screen.active .home-portrait-frame>.home-favorite-caption{position:relative;inset:auto;transform:none;margin:8px auto 0;width:100%;}
 }
+
+/* Keep the guide's anchored chart in its normal position as the backdrop changes. */
+#typeChart > :is(h1,p.small){background:#fff;border-radius:4px}

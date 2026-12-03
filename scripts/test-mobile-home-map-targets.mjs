@@ -1,0 +1,65 @@
+// Exercise the mobile hit targets with touch input and an isolated finale save.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {chromium} from 'playwright';
+
+const server = spawn(process.execPath, ['scripts/dev-server.mjs', '--port', '0']);
+let browser;
+try {
+  const [address] = await once(server.stdout, 'data');
+  const origin = 'http://' + address.toString().match(/127\.0\.0\.1:\d+/)[0];
+  browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+  for (const [width, height] of [[360, 640], [390, 844], [412, 915]]) {
+    const context = await browser.newContext({viewport: {width, height}, isMobile: true,
+      hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block'});
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await page.goto(origin + '/?legacy=1');
+    await page.locator('#titleScreen').dblclick();
+    await page.locator('#titleScreen').waitFor({state: 'detached'});
+    await page.evaluate(() => {
+      clearTutorialUi();
+      save = initSave();
+      save.progress.tutorial = tutorialSaveDefaults({legacy: true});
+      for (const id of TUTORIAL_GUIDE_IDS) save.progress.tutorial.guides[id] = true;
+      for (const episode of prologuePart2Episodes()) {
+        Object.assign(prologuePart2WritableEpisode(episode.id), {completed: true, rewardClaimed: true});
+      }
+      save.prologuePart2.completed = true;
+      save.party = ['freigal', 'aquaron', 'elna_beginner'].map(id => addInstance(id, 25).uid);
+      save.worldMap = normalizeWorldMapState(save.worldMap);
+      save.worldMap.guides.map_intro = true;
+      show('home');
+    });
+    for (const title of ['キャラクターガチャ', '地上との往復']) {
+      const button = page.getByRole('button', {name: title + 'を詳しく聞く', exact: true});
+      const box = await button.boundingBox();
+      assert(box.width >= 44 && box.height >= 44);
+      const points = [[box.width / 2, box.height / 2], [6, 6], [box.width - 6, 6],
+        [6, box.height - 6], [box.width - 6, box.height - 6]];
+      for (const [x, y] of points) {
+        await page.touchscreen.tap(box.x + x, box.y + y);
+        const dialog = page.locator('#prologuePart2Optional[open]');
+        assert.equal(await dialog.locator('h2').innerText(), title);
+        assert((await dialog.locator('.story-scene-text').innerText()).trim());
+        await dialog.getByRole('button', {name: 'スキップ・閉じる'}).tap();
+      }
+    }
+    await page.locator('#homeBannerDots button').nth(2).tap();
+    await page.locator('#homeBannerTrack button[aria-hidden=false]').tap();
+    await page.locator('#notices.active').waitFor();
+    await page.evaluate(() => { openBattleHub(); showWorldMapOverview(); });
+    const snow = await page.locator('.wm-pin [data-wm-place=snow_mountain]').boundingBox();
+    await page.touchscreen.tap(snow.x + snow.width / 2, snow.y + snow.height / 2);
+    await page.locator('.wm-sheet h2').filter({hasText: '雪山'}).waitFor();
+    await page.locator('#gBlessChip').tap();
+    await page.locator('#gBlessDialog[open]').waitFor();
+    await context.close();
+    console.log('PASS mobile home conversations, banner, snow and G-BLESS at', width, height);
+  }
+} finally {
+  await browser?.close();
+  server.kill();
+}

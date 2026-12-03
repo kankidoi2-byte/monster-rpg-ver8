@@ -63,6 +63,28 @@ async function route(page,id){
  if(['itemGacha','skillGacha','characterGacha'].includes(id)){assert(await page.locator('#gachaHub').isVisible());assert.equal(await page.evaluate(()=>gachaTab),{itemGacha:'item',skillGacha:'skill',characterGacha:'character'}[id]);}
  else assert(await page.locator(`#${id}`).isVisible(),`${id} route is visible`);
 }
+async function captureFullDocument(page,filename){
+ const pageSize=await page.evaluate(()=>({
+  width:document.documentElement.scrollWidth,
+  height:document.documentElement.scrollHeight
+ }));
+ // JPEG dimensions are 16-bit. Preserve the full resolution and all rows for very long inventories.
+ if(pageSize.height<=65500){
+  await page.screenshot({path:`${out}/${filename}`,type:'jpeg',quality:75,fullPage:true,animations:'disabled'});
+  return [filename];
+ }
+ const tiles=[],client=await page.context().newCDPSession(page);
+ try{
+  for(let top=0;top<pageSize.height;top+=12000){
+   const file=tiles.length?filename.replace(/\.jpg$/,`-part-${tiles.length+1}.jpg`):filename;
+   const clip={x:0,y:top,width:pageSize.width,height:Math.min(12000,pageSize.height-top),scale:1};
+   const result=await client.send('Page.captureScreenshot',{format:'jpeg',quality:75,captureBeyondViewport:true,clip});
+   fs.writeFileSync(`${out}/${file}`,Buffer.from(result.data,'base64'));
+   tiles.push(file);
+  }
+ }finally{await client.detach();}
+ return tiles;
+}
 async function capture(page,name,{validate=true}={}){
  // Route changes intentionally preserve gameplay scroll. Normalize the two QA
  // documents so paired evidence is not affected by the previous case's position.
@@ -74,7 +96,8 @@ async function capture(page,name,{validate=true}={}){
  for(const [enabled,label] of [[false,'before'],[true,'after']]){
   const target=enabled?page:baselines.get(page);
   if(enabled)await theme(page,true);entry[label]=`${name}-${label}.jpg`;
-  await target.screenshot({path:`${out}/${entry[label]}`,type:'jpeg',quality:75,fullPage:true,animations:'disabled'});
+  const photos=await captureFullDocument(target,entry[label]);
+  if(photos.length>1)entry[label+'Tiles']=photos;
  }
  entry.layout=await page.evaluate(()=>{
   const screen=document.querySelector('.screen.active');
