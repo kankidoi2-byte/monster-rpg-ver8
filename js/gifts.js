@@ -132,6 +132,7 @@ function commitGiftClaim(keys,identity,owner){
     }
     save.giftHistory=[...selected.map(g=>({...g,receivedAt})),...giftHistoryEntries()].slice(0,200);
     if(!saveGame())throw Error('保存できなかったため、報酬を受け取れませんでした。');
+    globalThis.PersonalGifts?.claimed?.(selected.filter(g=>g.personal).map(g=>g.id));
     return {ok:true,rewards};
   }catch(error){
     if(snapshot){rollbackSaveTransaction(snapshot);if(typeof PersonalGifts!=='undefined')PersonalGifts.afterRollback(owner);}

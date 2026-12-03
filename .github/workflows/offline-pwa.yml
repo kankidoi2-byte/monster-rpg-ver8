@@ -1,0 +1,29 @@
+name: Verify offline distribution
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: game
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: pactforge-studio/monster-rpg-ver8
+          ref: 6d345d8fde551c1953382710f4fc70ab1517da9b
+          path: deployment
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - working-directory: game
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+          node scripts/assemble-pwa-preview.mjs ../deployment ../site
+          node scripts/test-pwa-browser.mjs ../site

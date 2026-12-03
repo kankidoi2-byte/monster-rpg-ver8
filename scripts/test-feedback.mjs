@@ -19,8 +19,8 @@ function setup(storage=new Map(),which=0,build='8.0.6'){
 }
 const wireKeys=['body','createdAt','device','id','kind','profileId','profileName','progress','screen','token','version'];
 const assertLegacyWire=payload=>{
- assert.deepEqual(Object.keys(payload).sort(),wireKeys);
- assert.equal(payload.version,'Ver8.0-feedback-thanks-20261113');
+ assert.deepEqual(Object.keys(payload).sort(),payload.version==='Ver8.0-pwa-feedback-1'?[...wireKeys,'localThanks'].sort():wireKeys);
+ assert(['Ver8.0-feedback-thanks-20261113','Ver8.0-pwa-feedback-1'].includes(payload.version));
 };
 const app=setup();app.open();
 const visibleText=node=>[node.textContent,...node.children.map(visibleText)].join(' ');
@@ -32,7 +32,7 @@ app.find('#fb-body').value='x';app.find('#fb-body').oninput();app.find('.kinds')
 app.find('#fb-body').value='x'.repeat(1001);app.find('#fb-body').oninput();assert.equal(app.find('#fb-send').disabled,true);assert(app.find('#fb-count').classList.contains('over'));
 await app.submit('<script>globalThis.pwned=1</script>');assert.equal(app.calls.length,1);assertLegacyWire(app.calls[0]);assert.equal(app.calls[0].screen,'battleChoices');assert.equal(app.calls[0].device.model,'SCG30');assert.equal(app.calls[0].progress,'序章 step42');assert.equal(app.read().history[0].state,'sent');assert.equal(app.read().queue.length,0);assert(!JSON.stringify(app.read()).includes('token-'));assert.equal(app.context.pwned,undefined);assert.equal(app.find('.hist-item').querySelector('p').textContent,'<script>globalThis.pwned=1</script>');
 for(let i=0;i<4;i++){app.open();await app.submit('追加'+i);}app.open();assert.equal(app.find('#fb-send').disabled,true);assert.equal(app.find('.quota').textContent,'今日あと0件送れます');await app.submit('六件目');assert.equal(app.calls.length,5);
-const offline=setup();offline.setMode('offline');offline.open();await offline.submit('送信を予約');assert.equal(offline.read().queue.length,1);assert.equal(offline.read().history[0].state,'wait');const id=offline.calls[0].id;
+const offline=setup();offline.setMode('offline');offline.open();await offline.submit('送信を予約');assert.equal(offline.read().queue.length,1);assert.equal(offline.read().history[0].state,'wait');const id=offline.calls[0].id;assert.equal(offline.find('h2').textContent,'届きました');
 const staged=offline.read().queue[0].payload;
 assert.equal(Object.hasOwn(staged,'build'),false);assert.equal(Object.hasOwn(offline.read().history[0],'build'),false);
 const reloaded=setup(offline.storage,0,'8.0.7');reloaded.api.start();await new Promise(r=>setImmediate(r));assert.equal(reloaded.calls[0].id,id);assertLegacyWire(reloaded.calls[0]);assert.deepEqual(reloaded.calls[0],{...staged,token:'token-0'});assert.equal(reloaded.read().queue.length,0);assert.equal(reloaded.read().history[0].state,'sent');await reloaded.api.flush();assert.equal(reloaded.calls.length,1);
@@ -40,6 +40,7 @@ reloaded.select(1);reloaded.open();assert.equal(reloaded.read(),null);await relo
 const preBuild=setup(new Map(),0,null);preBuild.setMode('offline');preBuild.open();await preBuild.submit('旧版で予約');
 assert.equal(Object.hasOwn(preBuild.read().queue[0].payload,'build'),false);
 const preview=preBuild.read();const previewBody=preview.queue[0].payload;
+delete previewBody.localThanks;previewBody.version='Ver8.0-feedback-thanks-20261113';
 preview.queue[0].payload={...previewBody,build:'8.0.6'}; // Simulate an outbox from the unreleased preview.
 preBuild.storage.set('mb_feedback_v1_profile-0',JSON.stringify(preview));
 const previewRetry=setup(preBuild.storage,0,'8.0.7');await previewRetry.api.flush();
@@ -47,12 +48,12 @@ assertLegacyWire(previewRetry.calls[0]);
 assert.deepEqual(previewRetry.calls[0],{...previewBody,token:'token-0'});
 assert.equal(previewRetry.read().queue.length,0);
 assert.equal(previewRetry.read().history[0].state,'sent');
-const limited=setup();limited.open();limited.setMode(429);await limited.submit('上限');assert.equal(limited.read().queue.length,0);assert.equal(limited.read().history.length,0);assert.equal(limited.find('#fb-body').value,'上限');const calls=limited.calls.length;await limited.api.flush();assert.equal(limited.calls.length,calls);limited.open();assert.equal(limited.find('.quota').textContent,'今日あと0件送れます');
-const rejected=setup();rejected.open();rejected.setMode(401);await rejected.submit('認証拒否');assert.equal(rejected.read().queue.length,0);assert.equal(rejected.read().history.length,0);assert.equal(rejected.find('#fb-body').value,'認証拒否');
+const limited=setup();limited.open();limited.setMode(429);await limited.submit('上限');assert.equal(limited.read().queue.length,1);assert.equal(limited.read().history.length,1);const calls=limited.calls.length;await limited.api.flush();assert.equal(limited.calls.length,calls);limited.open();assert.equal(limited.find('.quota').textContent,'今日あと0件送れます');
+const rejected=setup();rejected.open();rejected.setMode(401);await rejected.submit('認証拒否');assert.equal(rejected.read().queue.length,1);assert.equal(rejected.read().history[0].state,'auth');
 const broken=setup();broken.context.localStorage.setItem=()=>{throw Error('満杯');};broken.open();await broken.submit('保存失敗');assert.equal(broken.calls.length,0,'never transmit without durable outbox');
 
 const deferred=setup();deferred.open();deferred.setMode('offline');await deferred.submit('昨日からの予約');deferred.setMode(429);await deferred.api.flush();assert.equal(deferred.read().queue.length,1);assert(deferred.read().queue[0].notBefore);deferred.setMode(401);const retained=deferred.read();retained.queue[0].notBefore=null;deferred.storage.set('mb_feedback_v1_profile-0',JSON.stringify(retained));await deferred.api.flush();assert.equal(deferred.read().queue.length,1,'do not discard previously queued body on auth error');
-// An invalid queued item is terminal only for its own UUID.
+// Retain a rejected opinion without blocking independent messages.
 for(const status of [400,413]){
  const send=setup();send.setMode('offline');send.open();
  await send.submit('拒否される控え');send.open();await send.submit('次の意見');
@@ -62,10 +63,10 @@ for(const status of [400,413]){
   return Response.json({accepted:1},{status:id===first?status:200});
  };
  await send.api.flush();await send.api.flush();
- assert.deepEqual(attempts,[first,second]);assert.equal(send.read().queue.length,0);
+ assert.deepEqual(attempts,[first,second]);assert.equal(send.read().queue.length,1);assert.equal(send.read().queue[0].payload.id,first);
  const failed=send.read().history.find(h=>h.id===first);
- assert.equal(failed.state,'rejected');assert.equal(failed.body,'拒否される控え');assert(failed.reason);
- assert.equal(send.read().history.find(h=>h.id===second).state,'sent');assert.equal(send.read().quota.count,1);
+ assert.equal(failed.state,'wait');assert.equal(failed.body,'拒否される控え');assert(send.read().queue[0].notBefore);
+ assert.equal(send.read().history.find(h=>h.id===second).state,'sent');assert.equal(send.read().quota.count,2);
 }
 for(const status of [401,403]){
  const auth=setup();auth.open();auth.setMode('offline');
@@ -87,7 +88,7 @@ const afterAck=setup();afterAck.open();const set=afterAck.context.localStorage.s
 const bounded=setup();let instant=Date.now();bounded.context.Date=class extends Date{static now(){return instant;}};
 for(let d=0;d<5;d++){for(let i=0;i<5;i++){bounded.open();await bounded.submit('日ごとの控え'+d+'-'+i);}instant+=86400000;}
 assert.equal(bounded.read().history.length,20);assert.equal(bounded.read().queue.length,0);bounded.open();assert.equal(bounded.find('.quota').textContent,'今日あと5件送れます');
-const saturated=setup(),full={history:[],queue:Array.from({length:20},(_,i)=>({payload:{id:'queued-'+i},reservedAt:Date.now()})),quota:{day:'2000-01-01',count:0},blockedUntil:null};saturated.storage.set('mb_feedback_v1_profile-0',JSON.stringify(full));saturated.setMode('offline');saturated.open();await saturated.submit('キューが満杯');assert.equal(saturated.read().queue.length,20);assert.equal(saturated.find('#fb-body').value,'キューが満杯');
+const saturated=setup(),full={history:[],queue:Array.from({length:20},(_,i)=>({payload:{id:'queued-'+i},reservedAt:Date.now()})),quota:{day:'2000-01-01',count:0},blockedUntil:null};saturated.storage.set('mb_feedback_v1_profile-0',JSON.stringify(full));saturated.setMode('offline');saturated.open();await saturated.submit('キューが満杯');assert.equal(saturated.read().queue.length,21);assert.equal(saturated.read().queue.at(-1).payload.body,'キューが満杯');
 // Old reservations delivered today also update today's authoritative quota.
 const ack=setup();ack.open();ack.context.fetch=async()=>Response.json({accepted:1,day:new Date(Date.now()+9*3600000).toISOString().slice(0,10),remaining:0});await ack.submit('最後の受付');ack.open();assert.equal(ack.find('.quota').textContent,'今日あと0件送れます');
 const html=fs.readFileSync('index.html','utf8');assert(html.indexOf('id="feedbackMenuButton"')>html.indexOf('onclick="showNotices()"',html.indexOf('id="moreMenu"')));assert(!code.includes('innerHTML'));assert(!code.includes('saveGame('));assert(!code.includes('mb_v95c'));

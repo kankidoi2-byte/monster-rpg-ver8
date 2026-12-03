@@ -2,7 +2,7 @@
 (function(global){
  'use strict';
  const ENDPOINT='https://monster-battle-records.kanki-doi-2.chatgpt.site/api/feedback';
- const VERSION='Ver8.0-feedback-thanks-20261113';
+ const VERSION='Ver8.0-pwa-feedback-1';
  const THANKS_MIN_LENGTH=10;
  const KINDS={
   bug:{nm:'不具合',ds:'動かない・表示がおかしい',ph:'例：バトルで技を選んだあと画面が止まった。\n・何をしていた時に\n・どうなったか\n・何回起きたか'},
@@ -18,7 +18,7 @@
  let lastScreen='home',contextScreen='home',draft={kind:null,screen:'home',body:''},sending=false,started=false,error='',completion=null;
  const root=()=>document.getElementById('feedbackBox');
  function read(id){const raw=localStorage.getItem(key(id));if(!raw)return empty();const s=JSON.parse(raw);if(!Array.isArray(s.history)||!Array.isArray(s.queue)||!s.quota)throw Error('控えを読み込めませんでした。');return s;}
- function write(id,s){localStorage.setItem(key(id),JSON.stringify(s));}
+ function write(id,s){localStorage.setItem(key(id),JSON.stringify(s));global.dispatchEvent?.(new Event('mb-outbox'));}
  function remaining(s){return s.blockedUntil&&Date.parse(s.blockedUntil)>Date.now()?0:Math.max(0,5-(s.quota.day===day()?s.quota.count:0));}
  function scopedLock(id,fn){return global.navigator?.locks?.request?global.navigator.locks.request(key(id),fn):fn();}
  function classify(id){
@@ -98,6 +98,9 @@
     s.quota={day:day(),count:Math.max(s.quota.day===day()?s.quota.count:0,5-result.remaining)};
    if(h){h.state='sent';delete h.reason;}
    s.queue=s.queue.filter(x=>x.payload.id!==item.payload.id);
+  }else if(result.state==='rejected'&&item.payload.version===VERSION){
+   // Preserve even permanently rejected PWA messages for a corrected receiver.
+   q.notBefore=nextDay();if(h){h.state='wait';}
   }else if(result.state==='rejected'||result.state==='cancelled'){
    s.history=s.history.filter(x=>x.id!==item.payload.id);
    if(result.state==='rejected'){
@@ -113,14 +116,18 @@
   }
   if(result.notBefore){q.notBefore=result.notBefore;s.blockedUntil=result.notBefore;}
   write(id,s);
+  if(result.state==='sent'&&global.PersonalGifts?.pending?.()){
+   // If reconnect started a gift lookup before feedback arrived, reconcile after that lookup.
+   const gifts=global.PersonalGifts;void gifts.sync().then(()=>gifts.pending()?gifts.sync():undefined).catch(()=>{});
+  }
  }
  async function flush(){
-  const p=profile();if(!p||global.MonsterProfiles?.available?.()===false)return;
+  const p=profile();if(global.navigator?.onLine===false||!p||global.MonsterProfiles?.available?.()===false)return;
   try{
    await scopedLock(p.id,async()=>{
     const s=read(p.id);
     if(Date.parse(s.blockedUntil)>Date.now())return;
-    for(const item of s.queue.slice(0,20)){
+    for(const item of s.queue.slice()){
      if(Date.parse(item.notBefore)>Date.now())continue;
      const result=await transmit(p,item);
      applyResult(p.id,item,result);
@@ -134,23 +141,30 @@
   if(sending||!draft.kind||draft.body.trim().length<2||draft.body.length>1000)return;
   const p=profile();if(!p)return;let staged=false;sending=true;error='';refresh();
   try{await scopedLock(p.id,async()=>{
-   const s=read(p.id);if(!remaining(s))throw Error('今日はもう送れません');if(s.queue.length>=20)throw Error('送信待ちがいっぱいです。通信を確認してから、もう一度お試しください。');
+   const s=read(p.id);if(!remaining(s))throw Error('今日はもう送れません');
    const at=Date.now(),payload={id:crypto.randomUUID(),profileId:p.id,...context(),
     kind:draft.kind,screen:draft.screen,body:draft.body.trim(),createdAt:new Date(at).toISOString()};
-   const item={payload,reservedAt:at};s.queue.push(item);s.history.unshift({...payload,state:'wait'});s.history=s.history.slice(0,20);s.quota={day:day(),count:(s.quota.day===day()?s.quota.count:0)+1};write(p.id,s);staged=true;
-   const result=await transmit(p,item);
-   if(result.limited||result.state==='auth'){
-    applyResult(p.id,item,{state:'cancelled',notBefore:result.notBefore});
-    staged=false;throw Error(result.error||'今日はもう送れません');
+   // Reserve the daily gift and the message in one durable write before any network work.
+   const today=day(at), legacy=s.history.some(h=>h.version!==VERSION&&h.state==='sent'&&
+     h.body.trim().length>=THANKS_MIN_LENGTH&&day(Date.parse(h.createdAt))===today);
+   payload.localThanks=payload.body.length>=THANKS_MIN_LENGTH&&s.lastThanksDay!==today&&!legacy&&!global.PersonalGifts?.alreadyThanked?.(today);
+   if(payload.localThanks){
+     s.lastThanksDay=today;
+     s.rewards=(s.rewards||[]).filter(g=>!(typeof save==='object'&&save.giftClaimedIds?.includes(g.id)));
+     s.rewards.push({id:'pg-auto-'+payload.id,profileId:p.id,feedbackId:payload.id,type:'auto',title:'意見箱のお礼',
+       letter:'意見を送ってくれてありがとう。開発の参考にします。',createdAt:payload.createdAt,claimedAt:null,rewards:[{kind:'coins',amount:500}]});
    }
-   applyResult(p.id,item,result);if(result.error){staged=false;throw Error(result.error);}
-   if(profile()?.id!==p.id)return;
-   completion=result.state==='sent'&&result.gift&&global.PersonalGifts?.accept(result.gift,p.id)?'gift':result.state;draft={kind:null,screen:classify(contextScreen),body:''};
-  });}catch(e){if(staged){completion='wait';draft={kind:null,screen:classify(contextScreen),body:''};}else error=e.message||'控えを保存できませんでした。もう一度お試しください。';}finally{sending=false;render();}
+   const item={payload,reservedAt:at};s.queue.push(item);s.history.unshift({...payload,state:'wait'});s.history=s.history.slice(0,20);
+   s.quota={day:today,count:(s.quota.day===today?s.quota.count:0)+1};write(p.id,s);staged=true;
+   completion=payload.localThanks?'gift':'sent';draft={kind:null,screen:classify(contextScreen),body:''};
+  });}catch(e){if(staged){completion='wait';draft={kind:null,screen:classify(contextScreen),body:''};}else error=e.message||'控えを保存できませんでした。もう一度お試しください。';}finally{sending=false;render();if(staged)void flush();}
  }
  global.MonsterFeedback={
   screenChanged(id,previous){if(id==='feedbackBox'){contextScreen=previous==='moreMenu'?lastScreen:previous||lastScreen;draft.screen=classify(contextScreen);completion=null;error='';try{localStorage.setItem('mb_feedback_seen_v1','1');}catch(_){}badge();render();void flush();}else if(id!=='moreMenu'){lastScreen=id;}},
-  start(){if(started)return;started=true;badge();void flush();global.addEventListener('online',()=>void flush());global.addEventListener('storage',event=>{if(event.key===key(profile()?.id)&&root()?.classList.contains('active')&&!sending)render();});},
+  start(){if(started)return;started=true;badge();void flush();global.document?.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void flush();});global.addEventListener('online',()=>void flush());global.addEventListener('storage',event=>{if(event.key===key(profile()?.id)&&root()?.classList.contains('active')&&!sending)render();});},
+  awaits(id,uuid){return read(id).queue.some(i=>i.payload.id===uuid);},
+  pending(){try{return read(profile().id).queue.length;}catch{return 0;}},
+  rewards(id){try{return id===profile()?.id?(read(id).rewards||[]):[];}catch{return [];}},
   flush
  };
 })(globalThis);

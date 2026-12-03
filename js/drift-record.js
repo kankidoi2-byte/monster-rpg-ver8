@@ -29,6 +29,7 @@ const DriftRecord = (() => {
       document.getElementById('homeGiftButton').after(button);
     }
     const left=DRIFT_DAILY_LIMIT-today().used;
+    button.classList.toggle("is-offline",navigator.onLine===false);
     button.dataset.spent=String(!left);
     button.querySelector('b').textContent=left;
     button.querySelector('b').hidden=!left;
@@ -46,6 +47,7 @@ const DriftRecord = (() => {
     if(!dialog.open)dialog.showModal();
   }
   function open(){
+    if(navigator.onLine===false){showUiNotice('通信できる場所で見られます');return;}
     if(view||!unlocked())return;
     paintSheet();
     dialog.querySelector('button:not(:disabled)')?.focus();
@@ -88,6 +90,7 @@ const DriftRecord = (() => {
     dialog.querySelector('.drift-watch')?.focus();
   }
   function start(){
+    if(navigator.onLine===false){showUiNotice('通信できる場所で見られます');return;}
     if(view!=='sheet'||!unlocked()||today().used>=DRIFT_DAILY_LIMIT)return;
     const current=session={identity:saveTransactionIdentity()};
     if(hasAdFreePass()){arrive();return;}
@@ -194,5 +197,7 @@ const DriftRecord = (() => {
     else if(document.getElementById('home').classList.contains('active'))refresh();
   });
   window.addEventListener('pagehide',interrupt);
+  window.addEventListener('offline',()=>{if(view)close();if(document.getElementById('home').classList.contains('active'))refresh();});
+  window.addEventListener('online',()=>{if(document.getElementById('home').classList.contains('active'))refresh();});
   return {refresh};
 })();
