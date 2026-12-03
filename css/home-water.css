@@ -5,7 +5,7 @@ body:has(#home#home#home.active):not(.title-mode)::before{display:none}
 body:has(#home#home#home.active):not(.title-mode)>.app-topbar{box-sizing:border-box;height:74px;min-height:74px;max-width:480px;margin:auto;grid-template-columns:1fr 1fr;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:8px 16px}
 body:has(#home#home#home.active) .app-brand{display:none}
 body:has(#home#home#home.active) .app-topbar .contractor-rank{min-width:125px;min-height:56px;padding:6px 12px;background:#ffffffbf;border:1px solid #b08d555c;border-radius:14px;color:#1c2230;gap:1px}
-body:has(#home#home#home.active) .app-topbar .contractor-rank>span:first-child{font-size:9px;color:#1c2230}
+body:has(#home#home#home.active) .app-topbar .contractor-rank>span:first-child{font-size:10px;color:#1c2230}
 body:has(#home#home#home.active) .contractor-rank strong{font-family:'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP',serif;font-size:20px}
 .home-rank-progress{display:none}
 body:has(#home#home#home.active) .home-rank-progress{display:block;height:3px;width:100%;background:#1c22301a;border-radius:2px;overflow:hidden;margin-top:3px}
@@ -69,7 +69,7 @@ body:has(#home#home#home.active) #homeNoticePreview svg,#home#home#home .home-si
 body:has(#home#home#home.active) #homeNoticePreview small,#home#home#home .home-side-links small{font:600 10px/1.3 system-ui,sans-serif;white-space:nowrap;background:#ffffffc9;border-radius:6px;padding:2px 4px;color:#1c2230}
 body:has(#home#home#home.active) #homeNoticePreview [data-notice-unread]{position:absolute;right:-1px;top:-1px;width:8px;height:8px;border:2px solid white;border-radius:50%;background:#d44747}
 #home#home#home.nonbattle-screen.active{height:calc(100dvh - 78px)}
-#home#home#home .home-side-links{position:absolute;z-index:6;right:16px;top:96px;display:flex;flex-direction:column;gap:10px;width:54px}
+#home#home#home .home-side-links{position:absolute;z-index:6;right:16px;top:114px;display:flex;flex-direction:column;gap:10px;width:54px}
 #home#home#home #homeMissionButton .home-quick-icon{background:#1b2233;color:#e5c881;border-color:#b08d55}
 #homeMissionCount,#home#home#home #giftUnreadCount{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;box-sizing:border-box;padding:1px 4px;display:grid;place-items:center;background:#c83e42;color:#fff!important;border:1px solid #fff;border-radius:12px;font:700 10px/1 system-ui,sans-serif}
 #homeMissionCount[hidden],#giftUnreadCount[hidden],#homeExpeditionReturn[hidden],#navExpeditionReturn[hidden]{display:none!important}
@@ -82,7 +82,9 @@ body:has(#home#home#home.active) #homeNoticePreview [data-notice-unread]{positio
 #battleExpeditionButton{position:relative;min-height:44px;margin:8px 0;padding:8px 18px}
 #battleChoices#battleChoices:has(.world-map-root)>#battleExpeditionButton{position:absolute;right:16px;top:84px;z-index:24;margin:0;border:1px solid #b08d55;border-radius:14px;background:#fffdf2!important;color:#1c2230!important;box-shadow:0 3px 10px #171c2822}
 /* Banner content is driven by home-banners.js, not the full notices feed. */
-#home#home#home .home-banner{position:absolute;top:4px;left:16px;right:16px;z-index:6;height:84px}
+#home #homeNewsAndTalks{position:absolute;top:4px;left:16px;right:16px;z-index:6}
+#home [data-prologue-part2-optional-entry]:not(:empty){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:2px 64px 0 0}
+#home [data-prologue-part2-optional-entry] button{margin:0;min-height:44px;padding:4px 6px;font-size:12px;line-height:1.35;text-wrap:balance}
 .home-banner-viewport{height:64px;overflow:hidden;border:1px solid #b08d55;border-radius:14px;background:#171c28;touch-action:pan-y}
 .home-banner-track{position:relative;height:100%;display:flex;transition:transform .35s ease;will-change:transform;user-select:none}
 .home-banner-track:is(.is-dragging,.is-banner-instant){transition:none}
@@ -93,8 +95,8 @@ body:has(#home#home#home.active) #homeNoticePreview [data-notice-unread]{positio
 .home-banner-copy strong,.home-banner-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit!important}
 .home-banner-copy strong{font:700 14px/1.2 system-ui,sans-serif}.home-banner-copy small{font:400 10px/1.3 system-ui,sans-serif;color:#d8dce6!important}
 .home-banner-slide img{max-width:100%;height:100%;object-fit:cover}
-#home#home#home .home-banner-dots{display:flex;justify-content:center;align-items:center;height:20px;gap:0}
-#home#home#home .home-banner-dots button{touch-action:manipulation;width:24px;height:20px;min-height:20px;margin:0;padding:0;border:0;background:transparent!important;box-shadow:none;display:grid;place-items:center}
+#home#home#home .home-banner-dots{display:flex;justify-content:center;align-items:center;height:44px;gap:0}
+#home#home#home .home-banner-dots button{touch-action:manipulation;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent!important;box-shadow:none;display:grid;place-items:center}
 .home-banner-dots button::before{content:'';width:5px;height:5px;border-radius:50%;background:#8b8c8f}
 .home-banner-dots button[aria-current=true]::before{width:14px;border-radius:5px;background:#9d7a3f}
 .home-missions-sheet{box-sizing:border-box;position:fixed;inset:auto 0 0;width:min(100%,480px);max-width:100%;max-height:85dvh;margin:auto auto 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom,0px));border:1px solid #b08d5570;border-radius:24px 24px 0 0;background:#faf7f0;color:#1c2230;box-shadow:0 -12px 40px #171c2833}
@@ -125,7 +127,7 @@ body:has(#home#home#home.active) #homeNoticePreview [data-notice-unread]{positio
 /* Short landscape cannot stack banner, creature, name and actions in one column. */
 @media(max-height:500px) and (min-width:600px){
   #home#home#home.nonbattle-screen.active{max-width:840px}
-  #home#home#home .home-banner{right:calc(50% + 16px)}
+  #home#home#home #homeNewsAndTalks{right:calc(50% + 16px)}
   #home#home#home .home-side-links{top:4px;right:16px;flex-direction:row;gap:12px;width:120px}
   #home#home#home .home-name-plate{left:25%;max-width:calc(50% - 32px);bottom:calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px) + 8px)}
   #home#home#home .home-actions{left:calc(50% + 16px);right:16px;bottom:calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px) + 8px)}

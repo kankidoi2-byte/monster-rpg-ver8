@@ -24,7 +24,7 @@ function waterHomeBoundsFit(config,width,upper,plateTop){
 function layoutWaterHome(){
   const r=waterHomeRecord,home=document.getElementById('home');
   if(!r||!home?.classList.contains('active'))return;
-  const banner=document.getElementById('homeBanner'),plate=document.getElementById('homeNamePlate');
+  const banner=document.getElementById('homeNewsAndTalks'),plate=document.getElementById('homeNamePlate');
   const origin=home.getBoundingClientRect();
   const upper=(banner?.getBoundingClientRect().bottom||origin.top)-origin.top+8;
   const plateTop=plate.getBoundingClientRect().top-origin.top;
@@ -118,7 +118,7 @@ function renderWaterHomeFavorite(stage,mon){
   }
   if(typeof ResizeObserver==='function'){
     r.observer=new ResizeObserver(scheduleWaterHomeLayout);
-    for(const id of ['home','homeBanner','homeNamePlate','homeActions']){const el=document.getElementById(id);if(el)r.observer.observe(el);}
+    for(const id of ['home','homeNewsAndTalks','homeNamePlate','homeActions']){const el=document.getElementById(id);if(el)r.observer.observe(el);}
   }
   scheduleWaterHomeLayout();syncWaterHomeMedia();
 }

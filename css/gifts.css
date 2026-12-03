@@ -6,7 +6,7 @@ body:has(#giftBox#giftBox#giftBox.active){overflow:hidden;padding-bottom:0}
 #giftBox#giftBox#giftBox button,#giftDialog button{font-family:system-ui,sans-serif;cursor:pointer}
 #giftBox#giftBox#giftBox button:disabled,#giftDialog button:disabled{opacity:.45;cursor:default}
 #giftBox#giftBox#giftBox .gift-heading{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 12px}
-#giftBox#giftBox#giftBox .gift-heading>button{border:0;background:none!important;box-shadow:none;color:#626879!important;padding:4px;font-size:12px;min-height:32px;width:auto}
+#giftBox#giftBox#giftBox .gift-heading>button{border:0;background:none!important;box-shadow:none;color:#626879!important;padding:4px;font-size:12px;min-height:44px;width:auto}
 #giftBox#giftBox#giftBox h1{font:700 22px/1.3 'Yu Mincho','Noto Serif CJK JP',serif;margin:0;width:100%;color:#242936}
 #giftBox#giftBox#giftBox .gift-tabs{display:flex;flex:none;gap:0;border-bottom:1px solid #ddd8cf}
 #giftBox#giftBox#giftBox .gift-tabs button{flex:1;width:auto;border:0;border-radius:0;box-shadow:none;background:none!important;color:#777!important;font-size:13px;padding:12px 0}
@@ -14,7 +14,7 @@ body:has(#giftBox#giftBox#giftBox.active){overflow:hidden;padding-bottom:0}
 #giftBox#giftBox#giftBox .gift-tabs b{font:700 10px/18px system-ui;display:inline-block;border-radius:20px;min-width:18px;background:#cb404b;color:white;vertical-align:middle;margin-left:4px;padding:0 3px}
 #giftBox#giftBox#giftBox .gift-tabs b[hidden]{display:none}
 #giftBox#giftBox#giftBox .gift-filters{display:flex;flex:none;gap:6px;padding:12px 0;flex-wrap:wrap}
-#giftBox#giftBox#giftBox .gift-filters button{width:auto;min-height:30px;padding:5px 10px;border:1px solid #dcd7d0;border-radius:18px;box-shadow:none;font-size:11px;background:#fff!important;color:#535969!important}
+#giftBox#giftBox#giftBox .gift-filters button{width:auto;min-height:44px;padding:5px 10px;border:1px solid #dcd7d0;border-radius:18px;box-shadow:none;font-size:11px;background:#fff!important;color:#535969!important}
 #giftBox#giftBox#giftBox .gift-filters [aria-pressed="true"]{background:#252b3b!important;color:#fff!important;border-color:#252b3b}
 #giftBox#giftBox#giftBox .gift-filters span{opacity:.7;margin-left:4px}
 #giftBox#giftBox#giftBox .gift-hint{flex:none;margin:0 0 8px;font-size:11px;color:#795e30}
@@ -37,7 +37,7 @@ body:has(#giftBox#giftBox#giftBox.active){overflow:hidden;padding-bottom:0}
 #giftBox#giftBox#giftBox .gift-thumbs .gift-reward-text{white-space:nowrap}
 #giftBox#giftBox#giftBox .gift-claim{width:auto;flex:none;font-size:10px;padding:8px;min-height:34px;border:1px solid #c5b18b;border-radius:7px;box-shadow:none;background:#fffaf0!important;color:#66512d!important}
 #giftBox#giftBox#giftBox .gift-bottom{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #d9d3c8;background:#faf9f6;font-size:12px;color:#777}
-#giftBox#giftBox#giftBox #giftClaimAll{width:auto;min-height:40px;padding:10px 25px;border:0;border-radius:8px;background:#252b3b!important;color:#fff!important;font-size:12px}
+#giftBox#giftBox#giftBox #giftClaimAll{width:auto;min-height:44px;padding:10px 25px;border:0;border-radius:8px;background:#252b3b!important;color:#fff!important;font-size:12px}
 #giftBox#giftBox#giftBox #giftClaimAll[hidden]{display:none}
 #giftBox#giftBox#giftBox .gift-empty{padding:45px 8px;color:#777;text-align:center;font-size:12px}
 .gift-coin{color:#b18c39;font-size:25px;line-height:28px}
@@ -57,12 +57,12 @@ body:has(#giftBox#giftBox#giftBox.active){overflow:hidden;padding-bottom:0}
 #giftDialog .gift-reward-card>span{font-size:11px;color:#8b7446}
 #giftDialog .gift-new{position:absolute;z-index:3;top:4px;left:4px;border-radius:3px;background:#c44856;color:white;padding:2px 5px;font:700 9px/1.3 system-ui}
 #giftDialog .gift-dialog-actions{display:flex;flex:none;gap:10px;padding-top:12px;border-top:1px solid #e4ded3}
-#giftDialog .gift-dialog-actions button{flex:1;min-height:42px;border:1px solid #cfc7b8;border-radius:8px;font-size:12px;background:white;color:#555}
+#giftDialog .gift-dialog-actions button{flex:1;min-height:44px;border:1px solid #cfc7b8;border-radius:8px;font-size:12px;background:white;color:#555}
 #giftDialog #giftDialogClaim{background:#252b3b;color:white;border:0}
 #giftDialog #giftDialogClaim[hidden]{display:none}
 @media(max-width:375px){#giftBox#giftBox#giftBox.gift-screen.active{padding-left:10px;padding-right:10px}#giftBox#giftBox#giftBox .gift-row-details{gap:6px}#giftBox#giftBox#giftBox .gift-row-copy>strong{font-size:12px}#giftBox#giftBox#giftBox .gift-sender-icon{width:28px;height:30px}#giftBox#giftBox#giftBox .gift-claim{padding:8px 6px}}
 
-#giftBox#giftBox#giftBox .gift-heading>button{min-height:32px!important;padding:4px!important;border:0!important;font-weight:500;letter-spacing:0}
+#giftBox#giftBox#giftBox .gift-heading>button{min-height:44px!important;padding:4px!important;border:0!important;font-weight:500;letter-spacing:0}
 #giftBox#giftBox#giftBox h1{display:flex;align-items:center;gap:9px;font-size:21px}
 #giftBox#giftBox#giftBox h1 svg{width:23px;height:23px;flex:none;stroke:#a78a58}
 #giftBox#giftBox#giftBox .gift-row-details{border:0!important;border-radius:0;min-height:44px}
