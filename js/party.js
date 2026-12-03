@@ -10,7 +10,7 @@ function rosterIdentity(){return typeof saveTransactionIdentity==='function'?sav
 function rosterPreferenceKey(){return `mb_roster_view_v1:${rosterIdentity()}`;}
 function ensureRosterState(){
   if(rosterUi.identity===rosterIdentity())return;
-  Object.assign(rosterUi,{identity:rosterIdentity(),filter:'all',sort:'newest',selecting:false,selected:new Set(),detailUid:null,confirmation:null,busy:false,returnFocus:null});
+  Object.assign(rosterUi,{identity:rosterIdentity(),renderLimit:0,filter:'all',sort:'newest',selecting:false,selected:new Set(),detailUid:null,confirmation:null,busy:false,returnFocus:null});
   try{const pref=JSON.parse(localStorage.getItem(rosterPreferenceKey())||'null');if(pref&&Object.hasOwn(ROSTER_FILTERS,pref.filter))rosterUi.filter=pref.filter;if(pref&&Object.hasOwn(ROSTER_SORTS,pref.sort))rosterUi.sort=pref.sort;}catch(_error){/* The roster works with storage disabled. */}
 }
 function setRosterView(kind,value){
@@ -18,8 +18,52 @@ function setRosterView(kind,value){
   if(kind==='filter'&&Object.hasOwn(ROSTER_FILTERS,value))rosterUi.filter=value;
   else if(kind==='sort'&&Object.hasOwn(ROSTER_SORTS,value))rosterUi.sort=value;else return;
   try{localStorage.setItem(rosterPreferenceKey(),JSON.stringify({filter:rosterUi.filter,sort:rosterUi.sort}));}catch(_error){}
+  rosterUi.renderLimit=0;
   const list=document.getElementById('partyList');if(list)list.scrollTop=0;
   renderParty();
+}
+/* Large rosters render in windows: the first window covers ordinary players in full;
+   further tiles append when the end comes into view. Data, order and selection
+   remain whole; only DOM creation is deferred. */
+const ROSTER_RENDER_CHUNK=240;
+// Keep a tutorial/focus target addressable even when it sorts last. Reserve a
+// tile for it instead of rendering every preceding individual.
+function renderRosterWindow(list,visible,current,required,renderItem,onLimit){
+  list._rosterObserver?.disconnect?.();list._rosterObserver=null;
+  const limit=Math.min(visible.length,Math.max(ROSTER_RENDER_CHUNK,current||0));
+  const wanted=new Set(required.filter(Boolean));
+  const pins=visible.map((ins,index)=>wanted.has(ins.uid)?index:-1).filter(i=>i>=0);
+  let end=0,count=pins.length;
+  while(end<visible.length&&(count<limit||pins.includes(end))){
+    if(!pins.includes(end))count++;
+    end++;
+  }
+  const rest=pins.filter(i=>i>=end);
+  const first=visible.slice(0,end).concat(rest.map(i=>visible[i]));
+  const remaining=()=>visible.length-count;
+  const label=()=>`さらに表示（残り${remaining()}体）`;
+  list.innerHTML=first.map(renderItem).join('')+(remaining()?`<button type="button" class="roster-more" data-roster-more>${label()}</button>`:'');
+  onLimit(count);
+  const more=list.querySelector?.('[data-roster-more]');if(!more)return;
+  const anchors=rest.map((i,n)=>({i,el:list.children[end+n]}));
+  const extend=()=>{
+    if(!more.isConnected||!remaining())return;
+    let budget=Math.min(ROSTER_RENDER_CHUNK,remaining());
+    while(budget>0){
+      const next=Math.min(end+budget,anchors[0]?.i??visible.length);
+      if(next>end)(anchors[0]?.el||more).insertAdjacentHTML('beforebegin',visible.slice(end,next).map(renderItem).join(''));
+      count+=next-end;budget-=next-end;end=next;
+      if(anchors[0]?.i===end){anchors.shift();end++;}
+    }
+    onLimit(count);
+    if(!remaining()){list._rosterObserver?.disconnect?.();more.remove();}
+    else more.textContent=label();
+  };
+  more.onclick=extend;
+  if(typeof IntersectionObserver==='function'){
+    list._rosterObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))extend();},{rootMargin:'600px 0px'});
+    list._rosterObserver.observe(more);
+  }
 }
 function rosterSpeciesCounts(){const counts=new Map();for(const ins of save.instances)counts.set(ins.id,(counts.get(ins.id)||0)+1);return counts;}
 function rosterVisibleInstances(view=rosterUi){
@@ -103,11 +147,14 @@ function renderParty(){
   if(controls)controls.innerHTML=`<div class="roster-chips" role="group" aria-label="絞り込み">${Object.entries(ROSTER_FILTERS).map(([id,label])=>`<button type="button" aria-pressed="${rosterUi.filter===id}" onclick="setRosterView('filter','${id}')">${label}</button>`).join('')}</div><label class="roster-sort"><span>並び替え</span><select aria-label="並び替え" onchange="setRosterView('sort',this.value)">${Object.entries(ROSTER_SORTS).map(([id,label])=>`<option value="${id}" ${rosterUi.sort===id?'selected':''}>${label}</option>`).join('')}</select></label>`;
   const count=document.getElementById('rosterCount');
   if(count)count.innerHTML=rosterUi.selecting?`<span>${rosterUi.selected.size}体を選択中</span><button type="button" onclick="rosterSelectVisible()">${rosterAllVisibleSelected()?'選択を外す':rosterUi.filter==='duplicates'?'重複分を選ぶ（1体残す）':'表示中をすべて選ぶ'}</button>`:`<span>${visible.length} / ${save.instances.length}体</span>`;
-  list.innerHTML=visible.length?visible.map(ins=>{
+  const rosterTile=ins=>{
     const mon=by(ins.id),error=rosterUi.selecting?rosterRecycleError(ins):'',selected=rosterUi.selected.has(ins.uid);
     const badges=[ins.locked?'ロック':'',(save.party||[]).includes(ins.uid)?'編':'',save.expeditions?.active?.some(e=>e.memberUids?.includes(ins.uid))?'遠':''].filter(Boolean).join(' ');
     return `<button type="button" class="roster-icon${selected?' is-selected':''}${error?' is-unavailable':''}" data-stars="${Math.min(4,mon.rarity.length)}" data-monster-id="${rosterEscape(ins.id)}" data-instance-uid="${rosterEscape(ins.uid)}"${ins.uid===tutorialElnaUid?' data-tutorial-elna-instance="true"':''}${ins.uid===tutorialContractUid?' data-tutorial-contract-instance="true"':''} aria-label="${rosterEscape(mon.name)} Lv.${ins.level}${badges?' '+badges:''}${error?' '+rosterEscape(error):''}"${rosterUi.selecting?` aria-pressed="${selected}" aria-disabled="${Boolean(error)}"`:''} onclick="rosterTap(this.dataset.instanceUid)">${vis(mon,'loading="lazy" decoding="async"')}<span class="roster-badges">${ins.locked?badges.replace('ロック',rosterLineMark('lock','ロック')):badges}</span><span class="roster-level">Lv.${ins.level}<small>${mon.rarity}</small></span>${selected?`<span class="roster-check" aria-label="選択済み">${rosterLineMark('check','選択済み')}</span>`:''}${error?`<span class="roster-blocked">${rosterEscape(error.replace(/です。$/,''))}</span>`:''}</button>`;
-  }).join(''):'<p class="roster-empty">表示する仲間がいません。</p>';
+  };
+  if(visible.length){
+    renderRosterWindow(list,visible,rosterUi.renderLimit,[rosterUi.detailUid,rosterUi.returnFocus?.dataset?.instanceUid,tutorialElnaUid,tutorialContractUid],rosterTile,shown=>{rosterUi.renderLimit=shown;});
+  }else list.innerHTML='<p class="roster-empty">表示する仲間がいません。</p>';
   list.scrollTop=scroll;
   const actions=document.getElementById('rosterActions'),plan=rosterRecyclePlan([...rosterUi.selected]);
   if(actions)actions.innerHTML=rosterUi.selecting?`<button type="button" onclick="endRosterSelection()">やめる</button><div class="roster-total" aria-live="polite"><b>${rosterUi.selected.size}体</b><small>${rosterEscape(rosterRewardText(plan))}</small>${plan.error&&rosterUi.selected.size?`<small role="alert">${rosterEscape(plan.error)}</small>`:''}</div><button type="button" class="roster-danger" onclick="openRosterConfirmation()" ${!plan.items?'disabled':''}>変換</button>`:`<button type="button" data-roster-party onclick="show('partySet')">パーティー編成</button><button type="button" onclick="startRosterSelection()">まとめて変換</button>`;
@@ -244,7 +291,7 @@ function partySetupPreferenceKey(){return `mb_party_view_v1:${rosterIdentity()}`
 function validPartyType(type){return typeof TN!=='undefined'&&typeof type==='string'&&Object.hasOwn(TN,type);}
 function ensurePartySetupState(){
   const identity=rosterIdentity();if(partySetupUi.identity===identity)return;
-  Object.assign(partySetupUi,{identity,slot:null,preset:0,filter:'all',type:'',sort:'newest',confirmation:null});
+  Object.assign(partySetupUi,{identity,renderLimit:0,slot:null,preset:0,filter:'all',type:'',sort:'newest',confirmation:null});
   try{
     const v=JSON.parse(localStorage.getItem(partySetupPreferenceKey())||'null');
     if(Object.hasOwn(ROSTER_FILTERS,v?.filter)||(v?.filter==='type'&&validPartyType(v.type)))partySetupUi.filter=v.filter;
@@ -263,6 +310,7 @@ function setPartySetupView(kind,value){
   else if(kind==='sort'&&Object.hasOwn(ROSTER_SORTS,value))partySetupUi.sort=value;
   else return;
   try{const {filter,type,sort}=partySetupUi;localStorage.setItem(partySetupPreferenceKey(),JSON.stringify({filter,type,sort}));}catch(_error){}
+  partySetupUi.renderLimit=0;
   const list=document.getElementById('partySelectList');if(list)list.scrollTop=0;
   renderPartySetup();
   document.getElementById(kind==='type'?'partyType':kind==='sort'?'partySort':'partyFilter-'+value)?.focus();
@@ -400,12 +448,15 @@ function renderPartySetup() {
   }
   const tutorialContractUid=typeof tutorialContractInstanceUid==='function'?tutorialContractInstanceUid():null;
   const visible=rosterVisibleInstances(partyPresetAvailable()?partySetupUi:{filter:'all',sort:partySetupUi.sort}),scroll=list.scrollTop||0;
-  list.innerHTML=visible.map(ins=>{
+  const partyTile=ins=>{
     const m=by(ins.id),index=(save.party||[]).indexOf(ins.uid),away=partyInstanceOnExpedition(ins.uid);
     const badges=[index===0?'L':index>0?index+1:'',away?'遠':'',ins.locked?rosterLineMark('lock','ロック'):''].filter(Boolean).join(' ');
     const operation=away?'遠征中':slot!==null?`枠${slot+1}に入れる`:index>=0?'パーティーから外す':'パーティーに入れる';
     return `<button type="button" class="roster-icon${index>=0?' is-selected':''}${away?' is-unavailable':''}" data-stars="${Math.min(4,m.rarity.length)}" data-monster-id="${rosterEscape(ins.id)}" data-party-uid="${rosterEscape(ins.uid)}"${ins.uid===tutorialContractUid?' data-tutorial-contract-party="true"':''} aria-label="${rosterEscape(m.name)} Lv.${ins.level} ${operation}" onclick="togglePartyMember(this.dataset.partyUid)">${vis(m,'loading="lazy" decoding="async"')}<span class="roster-badges">${badges}</span><span class="roster-level">Lv.${ins.level}<small>${m.rarity}</small></span></button>`;
-  }).join('')||'<p class="roster-empty">表示する仲間がいません。</p>';
+  };
+  if(visible.length){
+    renderRosterWindow(list,visible,partySetupUi.renderLimit,[tutorialContractUid],partyTile,shown=>{partySetupUi.renderLimit=shown;});
+  }else list.innerHTML='<p class="roster-empty">表示する仲間がいません。</p>';
   list.scrollTop=scroll;
 }
 

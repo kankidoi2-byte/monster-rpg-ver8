@@ -1,2 +1,13 @@
 .profile-panel{margin:16px 0;display:grid;gap:12px}.profile-panel p{margin:0;line-height:1.6;font-size:1rem}.profile-panel input[type=text]{width:100%;box-sizing:border-box;padding:12px;font:inherit;color:inherit;background:#111b30;border:1px solid #58688c;border-radius:8px}.profile-id{overflow-wrap:anywhere}
 .save-management .profile-panel{background:#f6f9fc;color:#24354d;color-scheme:light;border:1px solid #d8e2ee;box-shadow:none;padding:16px;border-radius:12px}.save-management .profile-panel p,.save-management .profile-panel h2,.save-management .profile-panel label{color:#24354d}.save-management .profile-panel input[type=text]{background:#fff;color:#24354d;border-color:#8fa2ba}
+.save-hold-banner{position:fixed;top:0;left:0;right:0;z-index:10050;max-height:45vh;overflow:auto;padding:10px 12px calc(10px + env(safe-area-inset-top,0px));background:#fff4e5;color:#4a2a00;border-bottom:2px solid #d9822b;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;line-height:1.5}.save-hold-banner p{margin:0 0 8px;color:#4a2a00}.save-hold-banner strong{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#c2410c;color:#fff;font-size:12px}.save-hold-actions{display:flex;flex-wrap:wrap;gap:6px}.save-hold-actions button{min-height:44px;margin:0;padding:8px 12px;border-radius:10px;background:#7c4a12;color:#fff;font-size:12px;font-weight:700}.save-hold-actions button[data-hold-resume]{background:#176fae}.save-hold-actions button[data-hold-fresh]{background:#6b7280}
+/* Reserve the banner's actual height in each full-screen presentation. */
+#saveHoldBanner{position:sticky;box-sizing:border-box;text-align:left;top:0;padding:env(safe-area-inset-top,0px) 12px 0;max-height:38dvh;overscroll-behavior:contain}
+#saveHoldBanner[hidden],#saveHoldBanner [hidden]{display:none!important}
+#saveHoldBanner summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 0;font-weight:bold}
+#saveHoldBanner .save-hold-actions{padding-bottom:8px}
+#saveHoldBanner .save-hold-actions button{min-width:44px;text-align:left}
+body:has(#saveHoldBanner:not([hidden])) :is(#titleScreen,#contractorRankUpOverlay){top:var(--save-hold-height)}
+body:has(#saveHoldBanner:not([hidden]))>.app-topbar{top:var(--save-hold-height)}
+body:has(#saveHoldBanner:not([hidden])) #home#home#home.active{height:calc(100dvh - 78px - var(--save-hold-height))}
+body:has(#saveHoldBanner:not([hidden])) #contractorRankUpOverlay{overflow:auto}

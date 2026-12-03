@@ -175,3 +175,4 @@ body>.ui-notice.is-error{background:#ffe8eb;color:#8d2030}
 #partyPresetDialog .party-preset-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 #partyPresetDialog button{min-height:44px}
 @media(max-width:359px){#partySet #partySelectList{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.roster-more{grid-column:1/-1;min-height:44px;margin:6px 0 12px;padding:10px;border-radius:12px;font-size:13px;font-weight:700}

@@ -50,7 +50,7 @@ try{
         const keys={primary:MonsterProfiles.key(SAVE_KEY),backup:MonsterProfiles.key(SAVE_BACKUP_KEY),
           recovery:characterGachaRecoveryKey(),archive:characterGachaRecoveryArchiveKey()};
         const beforePrimary=localStorage.getItem(keys.primary),after=JSON.parse(beforePrimary);
-        after.coins=1700;after.soulContractAppliedId='browser-resume-contract';after.soulContractReceipt=null;
+        after.coins=1700;after.soulContractAppliedId='browser-resume-contract';after.soulContractReceipt=null;after.saveMeta.integrityHash=saveHash(after);
         const afterPrimary=JSON.stringify(after),afterRecovery=JSON.stringify({version:1,id:after.soulContractAppliedId,
           status:'baseline',before:after,after,previous:null});
         const pending={beforePrimary,beforeRecovery:null,afterPrimary,afterRecovery};

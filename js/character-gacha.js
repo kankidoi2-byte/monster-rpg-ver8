@@ -72,7 +72,7 @@ function reconcileCharacterGachaRecoveryAfterReplacement(newSave,replace){
     saveTransactionNotice(SOUL_REPLACEMENT_UNSUPPORTED);return false;
   }
   return withCharacterGachaLock(()=>{
-    if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null)return false;
+    if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||(typeof saveHoldActive==='function'&&saveHoldActive()))return false;
     const previous=readCharacterGachaStorage(characterGachaRecoveryKey());
     if(!previous.ok)throw new Error('契約の復旧記録を読み取れません。');
     let status=null;
@@ -297,6 +297,7 @@ function persistCharacterGachaSave(beforePrimaryWrite=null){
   }catch(_error){return false;}
 }
 function commitCharacterGacha(count,randomFn=Math.random){
+  if(typeof saveHoldActive==='function'&&saveHoldActive())return {ok:false,error:'保存停止中は契約できません。'};
   if(isCharacterGachaPresenting())return {ok:false,busy:true,error:'契約の結果を確認してください。'};
   const recovery=inspectCharacterGachaRecovery();
   if(recovery.blocked)return {ok:false,recovery:true,error:'契約のセーブ記録を照合できません。契約画面から記録を書き出して保管してください。'};

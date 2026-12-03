@@ -8,7 +8,7 @@ const startupSave=source('init').split('\n').find(line=>line.trim()==='saveStart
 assert.match(startupSave,/saveStartupState\(\)/,'exercise the actual optionless startup save call');
 const primary=slot=>slot===1?'mb_v95c':'mb_v95c_profile2';
 const backup=slot=>`${primary(slot)}_lastKnownGood`;
-const original=JSON.stringify({schemaVersion:4,coins:2000});
+const original=JSON.stringify({schemaVersion:4,coins:2000,instances:[],party:[],caught:[],items:{},progress:{}});
 const results=[];
 function boot({slot=1,raw=original,backupRaw=original,loadFault=false,profiles=true,recover=true}={}){
   const other=slot===1?2:1;
@@ -108,11 +108,18 @@ for(const slot of [1,2]){
   // D: syntactically corrupt JSON keeps its existing quarantine/recovery paths.
   for(const recover of [true,false]){
     const h=boot({slot,raw:'{broken',recover});
-    assert.equal(h.storage.get(`${primary(slot)}_corrupt`),'{broken');
     assert.equal(h.run('primaryReadFailed'),false);
-    assert.equal(h.run('save.coins'),recover?2000:0);
-    assert.equal(h.run(startupSave),true);
-    assert.equal(JSON.parse(h.storage.get(primary(slot))).coins,recover?2000:0);
+    // Declining is not consent to start over: the corrupt original and the backup stay as they were.
+    assert.equal(h.run('save.coins'),2000,'the backup is shown either way');
+    if(recover){
+      assert.equal(h.storage.get(`${primary(slot)}_corrupt`),'{broken');
+      assert.equal(h.run(startupSave),true);
+      assert.equal(JSON.parse(h.storage.get(primary(slot))).coins,2000);
+    }else{
+      assert.equal(h.run('saveHoldState().reason'),'corrupt');
+      assert.equal(h.run(startupSave),false);
+      assert.equal(h.storage.get(primary(slot)),'{broken');
+    }
     assert.equal(h.storage.get(backup(slot)),original,'do not back up rejected corrupt JSON');
     assertOtherUntouched(h);
     results.push(`D/slot${slot}/restore=${recover}: corrupt JSON PASS`);
