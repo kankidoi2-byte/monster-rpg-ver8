@@ -3,7 +3,7 @@ importScripts('./pwa-assets.js');
 const {version,rows,initial,total}=self.PWA_ASSETS;
 const base=self.registration.scope, prefix='monbat:'+base+':', shell=prefix+'shell:'+version,media=prefix+'media';
 const inventory=new Map(rows.map(r=>[new URL(r.p,base).href,r])),pending=new Map();
-const url=r=>new URL(r.p,base).href, key=r=>url(r)+'?revision='+r.h;
+const url=r=>new URL(r.p,base).href, key=r=>r.lazy?new URL('.pwa-media/'+r.h,base).href:url(r)+'?revision='+r.h;
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 async function verified(r,response){
   if(response.status!==200||response.redirected)throw Error('asset status '+r.p);

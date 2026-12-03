@@ -8,6 +8,8 @@ import path from 'node:path';
 import {chromium} from 'playwright';
 const root=fs.realpathSync(process.argv[2]),scope='/monster-rpg-ver8/';
 const inventory=JSON.parse(fs.readFileSync(path.join(root,'pwa-assets.js'),'utf8').slice('self.PWA_ASSETS='.length).trim().slice(0,-1));
+const movie=inventory.rows.find(x=>x.p.endsWith('.webm')&&x.p.includes('galdra')).p;
+const renamed=movie.replace('galdra_', 'renamed_galdra_');
 let online=true,revision=0;
 const mime={js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',html:'text/html',css:'text/css',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',webm:'video/webm',mp4:'video/mp4',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',png:'image/png'};
 const server=http.createServer((q,r)=>{
@@ -23,7 +25,7 @@ const server=http.createServer((q,r)=>{
     if(name==='index.html'){r.end(html);return;}
     const n=Buffer.byteLength(html),h=createHash('sha256').update(html).digest('hex'),delta=n-inventory.rows.find(row=>row.p==='index.html').n;
     r.end('self.PWA_ASSETS='+JSON.stringify({...inventory,initial:inventory.initial+delta,total:inventory.total+delta,version:'fixture-'+revision,
-      rows:inventory.rows.map(row=>row.p==='index.html'?{...row,n,h}:row)})+';');return;
+      rows:inventory.rows.map(row=>row.p==='index.html'?{...row,n,h}:row.p===movie?{...row,p:renamed}:row)})+';');return;
   }
   fs.createReadStream(file).on('error',()=>r.destroy()).pipe(r);
 });
@@ -68,7 +70,6 @@ let browser;try{
  assert.equal(await page.evaluate(()=>save.driftRecord.used),0);
  await page.evaluate(()=>{show('diagnosticsScreen');});assert(await page.locator('#pwaUpdate').isDisabled());
  await page.evaluate(()=>show('audioSettings'));assert(await page.locator('#pwaDownload').isDisabled());
- const movie=inventory.rows.find(x=>x.p.endsWith('.webm')&&x.p.includes('galdra')).p;
  const track='audio/bgm/bgm_battle_lake.m4a';
  assert.equal(await page.evaluate(async p=>(await fetch(p)).status,movie),503);
  assert.equal(await page.evaluate(async p=>(await fetch(p)).status,track),503);
@@ -126,7 +127,7 @@ let browser;try{
  assert(await page.locator('#audioSettings.active').isVisible());assert.equal(await page.locator('meta[name="fixture-release"]').count(),0);
  await page.reload();await page.locator('meta[name="fixture-release"][content="1"]').waitFor({state:'attached',timeout:120000});
  await checkControl();await page.locator('#titleScreen').waitFor();
- await off(true);assert.equal(await page.evaluate(async p=>(await fetch(p,{headers:{Range:'bytes=1-1'}})).status,movie),206);
+ await off(true);assert.equal(await page.evaluate(async p=>(await fetch(p,{headers:{Range:'bytes=1-1'}})).status,renamed),206);
  await off(false);revision++;
  await page.evaluate(()=>{void navigator.serviceWorker.getRegistration().then(r=>r.update());});
  await page.locator('meta[name="fixture-release"][content="2"]').waitFor({state:'attached',timeout:120000});
