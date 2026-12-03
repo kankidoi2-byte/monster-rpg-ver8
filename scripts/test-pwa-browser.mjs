@@ -125,7 +125,14 @@ let browser;try{
  await page.getByRole('button',{name:'すべてダウンロード',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#pwaProgress').textContent==='保存済み',null,{timeout:120000});
  revision++;await page.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting,null,{timeout:120000});
  assert(await page.locator('#audioSettings.active').isVisible());assert.equal(await page.locator('meta[name="fixture-release"]').count(),0);
- await page.reload();await page.locator('meta[name="fixture-release"][content="1"]').waitFor({state:'attached',timeout:120000});
+ // A second in-scope client must delay activation. Closing it while the
+ // first client remains at title should unlock the same pending release.
+ const second=await ctx.newPage();await second.goto(origin+scope+'english/');
+ await page.reload();await page.locator('#titleScreen').waitFor();
+ assert.equal(await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration(),channel=new MessageChannel();
+   return new Promise(ok=>{channel.port1.onmessage=e=>{channel.port1.close();ok(e.data);};reg.waiting.postMessage({type:'activateAtTitle'},[channel.port2]);});
+ }),false);
+ await second.close();await page.locator('meta[name="fixture-release"][content="1"]').waitFor({state:'attached',timeout:120000});
  await checkControl();await page.locator('#titleScreen').waitFor();
  await off(true);assert.equal(await page.evaluate(async p=>(await fetch(p,{headers:{Range:'bytes=1-1'}})).status,renamed),206);
  await off(false);revision++;

@@ -46,10 +46,15 @@
     finally{downloading=false;$('pwaDownload').textContent='すべてダウンロード';refresh();}
   }
   function atTitle(){return document.body.classList.contains('title-mode')&&!!$('titleScreen');}
+  let retryTitle;
+  function retryAtTitle(){
+    switching=false;clearTimeout(retryTitle);
+    if(atTitle()&&reg?.waiting)retryTitle=setTimeout(activate,1500);
+  }
   async function activate(){
     if(!atTitle()||!reg?.waiting||switching)return;
     switching=true;
-    try{if(!await rpc(reg.waiting,{type:'activateAtTitle'}))switching=false;}catch{switching=false;}
+    try{if(!await rpc(reg.waiting,{type:'activateAtTitle'}))retryAtTitle();}catch{retryAtTitle();}
   }
   for(const name of ['click','keydown','pointerdown'])document.addEventListener(name,e=>{
     if(switching&&atTitle()){e.stopImmediatePropagation();e.preventDefault();}
