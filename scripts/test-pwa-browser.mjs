@@ -32,7 +32,13 @@ let browser;try{
    if(u.pathname.endsWith('/claimed')){acks.add(r.request().postDataJSON().requestId);return r.fulfill({json:{ok:true}});}
    return r.fulfill({json:u.pathname.endsWith('/pending')?{gifts:[]}:{accepted:1}});
  });
- const off=async flag=>{online=!flag;await ctx.setOffline(flag);};
+ // Chromium versions differ on whether Playwright's request emulation also
+ // updates the DOM network signal after navigation. Drive the native signal
+ // explicitly, while the independent HTTP server still rejects every offline GET.
+ const cdp=await ctx.newCDPSession(page);
+ const signal=async flag=>{await cdp.send('Network.overrideNetworkState',{offline:flag,latency:0,downloadThroughput:-1,uploadThroughput:-1});};
+ const off=async flag=>{online=!flag;await ctx.setOffline(flag);await signal(flag);};
+ page.on('domcontentloaded',()=>{void signal(!online).catch(()=>{});});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
  const enter=async()=>{await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});};
@@ -40,13 +46,14 @@ let browser;try{
  await page.goto(origin+scope);await checkControl();
  await off(true);await page.reload();await enter();
  await page.evaluate(()=>{
-   clearTutorialUi();save=initSave();save.progress.tutorial=tutorialSaveDefaults({legacy:true});save.prologuePart2.completed=true;
+   clearTutorialUi();save=initSave();save.progress.tutorial=tutorialSaveDefaults({legacy:true});for(const ep of prologuePart2Episodes())save.prologuePart2.episodes[ep.id]={completed:true};save.prologuePart2.completed=true;
    for(const k of Object.keys(save.progress.tutorial.guides))save.progress.tutorial.guides[k]=true;
    save.contractor.exp=CONTRACTOR_MAX_EXP;save.contractor.pendingRankUps=[];clearTimeout(contractorRankUpTimer);
    const unit=addInstance('voltax',90);save.party=[unit.uid];save.homeFavoriteId='voltax';save.coins=15000;
    if(!saveGame())throw Error('seed');show('home');
  });
  assert(await page.locator('#home.active').isVisible());console.log('PASS offline restart title/home');
+ assert.deepEqual(await page.evaluate(()=>[navigator.onLine,save.prologuePart2.completed,document.querySelector('#homeDriftButton')?.classList.contains('is-offline')]),[false,true,true],'native offline signal, unlock and button styling');
  await page.locator('#homeDriftButton.is-offline').click();
  assert.equal(await page.locator('#uiNotice').innerText(),'通信できる場所で見られます');
  assert.equal(await page.evaluate(()=>save.driftRecord.used),0);
