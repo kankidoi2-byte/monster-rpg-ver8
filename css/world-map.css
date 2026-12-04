@@ -92,3 +92,6 @@ body:has(#battleChoices.active .world-map-root)>.app-bottom-nav{z-index:30;backg
 .wm-party-unit .emoji{font-size:22px;line-height:1}
 .wm-party-unit b{position:absolute;inset:auto auto 1px 1px;padding:1px 3px;border-radius:4px;background:#172034;color:#fff;font-size:10px;line-height:1}
 .wm-party-band button{flex:none;min-height:44px;margin:0}
+
+/* Keep the map header actionable above the separate draggable viewport. */
+body:has(#battleChoices.active .world-map-root) .app-topbar #gBlessChip{min-height:44px;font-size:10px}
