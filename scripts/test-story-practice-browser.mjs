@@ -19,6 +19,15 @@ try{
   await page.goto(origin+'/?legacy=1');
   async function enter(){await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});}
   await enter();
+  await page.addInitScript(()=>{
+    window.addEventListener('load',()=>{
+      const notify=handleTutorialScreenChange;
+      handleTutorialScreenChange=function(id){
+        if(document.body.dataset.storyPractice)throw Error('Unexpected tutorial notification during story practice: '+id);
+        return notify(id);
+      };
+    });
+  });
   async function seed(id,cursor){
     await page.evaluate(({id,cursor})=>{
       clearTutorialUi();save=initSave();save.progress.tutorial=tutorialSaveDefaults({legacy:true});
