@@ -151,7 +151,7 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   updateAppNavigation(id);
   // Replay switches between two story screens without refreshing lazy save state
   // (including G-BLESS's weekly reset) or presenting a pending rank reward.
-  if(!replayNavigation){
+  if(!replayNavigation&&!document.body?.dataset?.storyPractice){
     updateAppResourceBar();
     updateContractorRankHeader();
   }
@@ -186,7 +186,7 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   if (id === 'skillEdit') renderSkillEdit();
   if (id === 'moreMenu' && typeof updateTutorialMenuSummary === 'function') updateTutorialMenuSummary();
   if(gachaTarget)openGachaTab(typeof gachaTarget==='string'?gachaTarget:gachaTab,{guide:false});
-  if(!replayNavigation){
+  if(!replayNavigation&&!document.body?.dataset?.storyPractice){
     if(typeof handleTutorialScreenChange==='function')handleTutorialScreenChange(gachaTarget&&gachaTab==='skill'?'skillGacha':id);
     scheduleContractorRankUpPresentation();
   }else clearTimeout(contractorRankUpTimer);
@@ -426,6 +426,7 @@ function setContractorTitle(titleId){
 }
 function contractorRankUpCanPresent(){
   if(typeof saveHoldActive==='function'&&saveHoldActive())return false;
+  if(document.body?.dataset?.storyPractice)return false;
   if(document.getElementById('driftDialog')?.open)return false;
   const active=document.querySelector('.screen.active')?.id;
   return !(typeof monsterStatusUi!=='undefined'&&monsterStatusUi)&&!(typeof tutorialDefersRankUpPresentation==='function'&&tutorialDefersRankUpPresentation())&&!(typeof rosterUi!=='undefined'&&(rosterUi.selecting||rosterUi.detailUid||rosterUi.confirmation))&&!(typeof gachaResultBlocksRank==='function'&&gachaResultBlocksRank())&&!(typeof isCharacterGachaPresenting==='function'&&isCharacterGachaPresenting())&&!document.body.classList.contains('title-mode')&&!['battle','battleItemSelect','contractConfirm'].includes(active||'')&&document.getElementById('contractorRankUpOverlay')?.classList.contains('hidden');

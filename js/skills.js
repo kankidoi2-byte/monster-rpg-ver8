@@ -245,6 +245,16 @@ function renderSkillEdit({preservePosition=false}={}){
   const target = document.getElementById('skillEditTarget');
   const current = document.getElementById('skillEditCurrent');
   const list = document.getElementById('skillCardList');
+  const practice=typeof ProloguePart2Events!=='undefined'&&ProloguePart2Events.practice('equipment');
+  const guide=document.getElementById('storySkillEditGuide');
+  if(guide){
+    guide.hidden=!practice;
+    if(practice){
+      const select=guide.querySelector('select');
+      select.replaceChildren(...save.instances.map(unit=>new Option(by(unit.id)?.name||unit.id,unit.uid,false,unit.uid===editingSkillUid)));
+      if(!ins){target.textContent='仲間がいません。';current.replaceChildren();list.replaceChildren();}
+    }
+  }
   if (!ins || !target || !current || !list) return;
   ensureInstanceSkills(ins);
   const mon = by(ins.id);
@@ -263,10 +273,11 @@ function renderSkillEdit({preservePosition=false}={}){
   current.innerHTML = equipped.map((id,idx) => {
     const sk = SKILL_BY_ID[id];
     const tutorialTarget=typeof shouldMarkTutorialStellaUnequip==='function'&&shouldMarkTutorialStellaUnequip(ins.uid)?' data-tutorial-stella-unequip':'';
-    return `<div class="card ${skillCardClass(skillTypes(sk))}">${typeof tcgSkillCardMarkup==='function'?tcgSkillCardMarkup(sk,{unit:mon}):skillCardHeader(sk)+skillCardStats(sk)}${skillCardEffect(skillToMove(id))}<button${tutorialTarget} onclick="unequipSkill(${idx})" style="background:linear-gradient(135deg,#7f1d1d,#991b1b)">外す</button></div>`;
+    return `<div class="card ${skillCardClass(skillTypes(sk))}">${typeof tcgSkillCardMarkup==='function'?tcgSkillCardMarkup(sk,{unit:mon}):skillCardHeader(sk)+skillCardStats(sk)}${skillCardEffect(skillToMove(id))}<button${tutorialTarget} ${practice?.replay?'disabled':''} onclick="unequipSkill(${idx})" style="background:linear-gradient(135deg,#7f1d1d,#991b1b)">外す</button></div>`;
   }).join('') || '<div class="card">技が未装備です。</div>';
   const skillPool = typeof SKILL110_CATALOG !== 'undefined' ? SKILL110_CATALOG : (mon.entityKind === 'character' ? CHARACTER_MOVE_CARDS : MONSTER_MOVE_CARDS);
   const filteredCards = skillPool.filter(sk => {
+    if(practice)return sk.id==='s110_061';
     const allowed = isSkillAllowedForMonster(sk.id, mon);
     const slotOk = equipped.length < 3;
     const costOk = used + sk.cost <= limit;
@@ -302,7 +313,7 @@ function renderSkillEdit({preservePosition=false}={}){
     const tutorialTarget=typeof shouldMarkTutorialStellaSkillCard==='function'&&shouldMarkTutorialStellaSkillCard(sk.id,ins.uid);
     const status=wornBySelected?`<p class="skill-equip-reason" data-skill-equipped-status>${escapeGameHtml(mon.name)}に装備中</p>`:'';
     const restriction=reasons.length?`<p class="skill-equip-reason">${reasons.join('<br>')}</p>`:'';
-    const action=can||!wornBySelected?`<button${tutorialTarget?' data-tutorial-stella-skill-equip':''} onclick="equipSkill('${sk.id}')" ${can?'':'disabled'}>${can?'装備する':'装備できません'}</button>`:'';
+    const action=practice?.replay?'':can||!wornBySelected?`<button${tutorialTarget?' data-tutorial-stella-skill-equip':''} onclick="equipSkill('${sk.id}')" ${can?'':'disabled'}>${can?'装備する':'装備できません'}</button>`:'';
     return `<div data-skill-card-id="${sk.id}" class="card ${skillCardClass(skillTypes(sk))} ${can?'':'is-disabled'}"${tutorialTarget?' data-tutorial-stella-skill-card':''}>${typeof tcgSkillCardMarkup==='function'?tcgSkillCardMarkup(sk,{unit:mon}):skillCardHeader(sk)+skillCardStats(sk)}<p class="small">所持:${save.skillCards[sk.id]||0} / 使用中:${countEquippedSkill(sk.id)}</p>${skillCardEffect(skillToMove(sk.id))}${status}${restriction}${action}</div>`;
   }).join('') || '<div class="card" role="status">条件に合う技カードがありません。検索・絞り込みを変更してください。</div>';
   restoreSkillEditPosition(position);

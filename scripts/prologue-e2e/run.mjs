@@ -232,6 +232,25 @@ async function journey(page, log) {
       continue;
     }
     if(await visible('.soul-skip')){await log.shot('gacha-presentation');await tap('.soul-skip');continue;}
+    if(await visible('body[data-story-practice="freeCharacterGacha"] #gachaResultOverlay [data-modal-close]')){
+      drawn.add((await page.locator('#gachaResultCards strong').innerText()).trim());
+      await tap('#gachaResultOverlay [data-modal-close]');continue;
+    }
+    if(s.screen==='skillSynthesis'&&await visible('body[data-story-practice="synthesis"] #skillSynthesisList')){
+      const add='#skillSynthesisList [id^="synthesis-add-"]:enabled';
+      if(await visible(add))await tap(add);
+      else if(await visible('#skillSynthesisSubmit:enabled'))await tap('#skillSynthesisSubmit');
+      else await tap('#skillSynthesisList [data-story-return]');
+      continue;
+    }
+    if(s.screen==='skillEdit'&&await visible('#storySkillEditGuide [data-story-return]')){
+      await tap('#storySkillEditGuide [data-story-return]');continue;
+    }
+    if(s.screen==='gachaHub'&&await visible('body[data-story-practice="freeCharacterGacha"] [data-gacha-draw="1"]:enabled')){
+      assert.equal(draws++,0);
+      ownedBeforeDraw=new Set(await page.evaluate(()=>save.instances.map(i=>i.uid)));
+      await tap('[data-gacha-draw="1"]');continue;
+    }
     if(s.tutorial){
       await advanceGuide(s);
       continue;
@@ -281,21 +300,12 @@ async function journey(page, log) {
       continue;
     }
     const actions='#prologuePart2Content .map-story-actions';
-    if(await visible('[data-prologue-character-result]')) drawn.add((await page.locator('[data-prologue-character-result] strong').innerText()).trim());
     if(await visible(actions+' .story-scene-cue')){
       // The cue bounces continuously. Touch a verified on-screen point.
       await touchExposedCenter(actions+' .story-scene-cue');
       continue;
     }
-    const free=actions+' button:text-is("無料で1回引く")';
-    if(await visible(free)){
-      assert.equal(draws++,0);
-      ownedBeforeDraw=new Set(await page.evaluate(()=>save.instances.map(i=>i.uid)));
-      await tap(free);
-      continue;
-    }
-    const options=['[data-prologue-loan][aria-pressed="false"]','[data-prologue-synthesize]:enabled',
-      actions+' button:text-is("物語を続ける")',actions+' button:text-is("後で見る")',actions+' button:visible:enabled'];
+    const options=[actions+' button:text-is("後で見る")',actions+' button:visible:enabled'];
     for(const selector of options){
       if(await visible(selector)){await tap(selector);break;}
     }
