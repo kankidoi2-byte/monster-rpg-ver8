@@ -54,6 +54,29 @@ assert.equal(buttons[0].disabled,false);assert.equal(buttons[1].disabled,true);
 assert.equal(run('parseAndPrepareSave(localStorage.getItem(SAVE_KEY),[]).coins'),100);
 console.log('Character gacha UI handlers passed: pool disclosure, affordability, ten-result rendering, immediate persistence.');
 
+// Inspect each card individually, including a mixed ten-pull and a recovered receipt.
+const labelCases=[
+ {isNew:true,locked:false,label:'NEW・図鑑登録'},
+ {isNew:false,locked:false,label:''},
+ {isNew:false,locked:true,label:'自動ロック'},
+ {isNew:true,locked:true,label:'NEW・図鑑登録・自動ロック'},
+];
+function assertResultLabels(cases,recovered=false){
+ const unit=run('characterGachaPool()[0]');
+ context.labelResult={count:cases.length,receiptId:'display-test',entries:cases.map(({isNew,locked})=>({unit,isNew,instance:{locked}}))};
+ run(`renderCharacterGachaResults(labelResult,{recovered:${recovered}})`);
+ const cards=Array.from(element('characterGachaResult').innerHTML.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g),m=>m[1]);
+ assert.equal(cards.length,cases.length);
+ for(const [i,{label}] of cases.entries()){
+   // No caption also means no placeholder element, text or replacement icon.
+   assert.equal(cards[i].split('</small>')[1],label?`<span>${label}</span>`:'');
+ }
+}
+for(const row of labelCases)assertResultLabels([row]);
+const mixedTen=Array.from({length:10},(_,i)=>labelCases[i%4]);
+assertResultLabels(mixedTen);
+assertResultLabels(mixedTen,true);
+
 vm.runInContext(read('js/dex.js'),context);
 assert(run("M.filter(isCharacterUnit).every(unit=>monsterObtainEntries(unit).some(entry=>entry.kind==='gacha')===CHARACTER_GACHA_IDS.includes(unit.id))"));
 console.log('Character dex obtain hints match the 15-character pool; Elysia and evolved forms excluded.');

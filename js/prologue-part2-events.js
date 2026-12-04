@@ -95,7 +95,7 @@ const ProloguePart2Events=(()=>{
   function characterResultMarkup(){
     const result=receiptResult();if(!result)return '';
     const entry=result.entries[0];
-    return `<section class="panel" data-prologue-character-result>${typeof vis==='function'?vis(entry.unit):''}<strong>${escape(entry.unit.name)}</strong><p>${entry.isNew?'NEW・図鑑登録':'同じ形態の別個体を獲得'}</p></section>`;
+    return `<section class="panel" data-prologue-character-result>${typeof vis==='function'?vis(entry.unit):''}<strong>${escape(entry.unit.name)}</strong>${entry.isNew?'<p>NEW・図鑑登録</p>':''}</section>`;
   }
   function grantCharacter(randomFn=Math.random){
     const receipts=grants('pb_ep');if(receipts.freeCharacter)return receipts.freeCharacter;
