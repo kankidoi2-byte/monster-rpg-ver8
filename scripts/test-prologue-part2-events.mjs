@@ -77,6 +77,7 @@ function harness(){
   const result=h.run("ProloguePart2Events.drawCharacter('draw',()=>0)");
   assert(result.ok);assert.equal(result.entries[0].unit.id,pool[0].unit.id);
   assert.equal(h.run('save.coins'),0);assert.equal(h.run('save.instances.length'),1);
+  assert.match(h.run('ProloguePart2Events.characterResultMarkup()'),/<p>NEW・図鑑登録<\/p><\/section>$/);
   const stored=h.persisted(),receipt=stored.prologuePart2.episodes.pb_ep.grants.freeCharacter;
   assert.equal(receipt.instanceUid,stored.instances[0].uid);assert.equal(stored.prologuePart2.cursor,'next');
   assert.equal(h.presentations.length,1);assert.equal(h.run("ProloguePart2Events.drawCharacter('draw').ok"),false);
@@ -92,6 +93,7 @@ function harness(){
   const h=harness();h.run("addInstance(characterGachaPool()[0].id,1);currentEvent='draw';");
   const result=h.run("ProloguePart2Events.drawCharacter('draw',()=>0)");
   assert(result.ok);assert.equal(result.entries[0].isNew,false);
+  assert.match(h.run('ProloguePart2Events.characterResultMarkup()'),/<\/strong><\/section>$/,'duplicate has no caption or placeholder');
   assert.equal(h.run('save.instances.length'),2,'duplicates add an ordinary same-form instance');
 }
 {
