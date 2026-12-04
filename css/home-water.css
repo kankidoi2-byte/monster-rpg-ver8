@@ -133,3 +133,14 @@ body:has(#home#home#home.active) #homeNoticePreview [data-notice-unread]{positio
   #home#home#home .home-actions{left:calc(50% + 16px);right:16px;bottom:calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px) + 8px)}
   #home#home#home.nonbattle-screen.active .home-favorite-art{right:calc(50% + 12px)}
 }
+
+/* A recovery notice can occupy 38% of a portrait screen. Preserve the home
+   controls' spacing and let the player scroll the remaining viewport. */
+@media (orientation:portrait){
+  body:has(#saveHoldBanner:not([hidden])):has(#home#home#home.active):not(.title-mode){
+    box-sizing:border-box;height:100dvh;overflow-x:hidden;overflow-y:auto;
+    scroll-padding-block:var(--save-hold-height) calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px));
+  }
+  body:has(#saveHoldBanner:not([hidden])):has(#home#home#home.active):not(.title-mode)>.app-topbar{position:relative;top:auto}
+  body:has(#saveHoldBanner:not([hidden])) #home#home#home.nonbattle-screen.active{min-height:550px}
+}
