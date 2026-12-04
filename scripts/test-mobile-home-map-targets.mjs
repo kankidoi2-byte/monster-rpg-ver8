@@ -50,6 +50,10 @@ try {
     await page.locator('#homeBannerDots button').nth(2).tap();
     await page.locator('#homeBannerTrack button[aria-hidden=false]').tap();
     await page.locator('#notices.active').waitFor();
+    await page.evaluate(() => show('contractorRank'));
+    const times = page.locator('.contractor-exp-history small');
+    assert(await times.count() > 0, 'expected EXP history after registering the fixture party');
+    assert(await times.evaluateAll(items => items.every(el => parseFloat(getComputedStyle(el).fontSize) >= 10)));
     await page.evaluate(() => { openBattleHub(); showWorldMapOverview(); });
     const snow = await page.locator('.wm-pin [data-wm-place=snow_mountain]').boundingBox();
     await page.touchscreen.tap(snow.x + snow.width / 2, snow.y + snow.height / 2);
