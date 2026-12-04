@@ -85,3 +85,5 @@
 @media (prefers-reduced-motion:reduce) {
   #home#home#home #homeDriftButton .home-quick-icon,#driftDialog *,#driftDialog *::before {animation:none!important;transition:none!important}
 }
+
+#homeDriftButton.is-offline{filter:grayscale(1);opacity:.55}

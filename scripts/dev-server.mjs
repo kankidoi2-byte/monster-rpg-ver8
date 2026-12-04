@@ -1,9 +1,11 @@
+import {copyPwaFonts} from './pwa-fonts.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+if(fs.existsSync(path.join(root,'node_modules/@fontsource/zen-kaku-gothic-new')))copyPwaFonts(root);
 const args = process.argv.slice(2);
 const argumentValue = (name, fallback) => {
   const index = args.indexOf(name);

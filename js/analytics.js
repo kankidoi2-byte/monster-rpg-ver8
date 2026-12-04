@@ -41,7 +41,7 @@
     const key=queueKey(),period=preference(),epoch=generation,sent=new Set(remove);
     const change=()=>{
       if(!enabled()||generation!==epoch||preference()!==period||queueKey()!==key)return;
-      const records=new Map();for(const item of [...readQueue(key),...add])if(!sent.has(item.id))records.set(item.id,item);queue=[...records.values()].sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-100);try{localStorage.setItem(key,JSON.stringify(queue));}catch(_){}};
+      const records=new Map();for(const item of [...readQueue(key),...add])if(!sent.has(item.id))records.set(item.id,item);queue=[...records.values()].sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-500);try{localStorage.setItem(key,JSON.stringify(queue));global.dispatchEvent?.(new Event('mb-outbox'));}catch(_){}};
     queueWork=queueWork.then(()=>global.navigator?.locks?.request?global.navigator.locks.request(key,change):change()).catch(()=>{});
     return queueWork;
   }
@@ -49,7 +49,7 @@
   function event(type,data={}){if(!enabled())return;void updateQueue([{id:crypto.randomUUID(),session:sessionId,type,at:new Date().toISOString(),data}]);}
   async function flush(force=false){
     // Lifecycle exits bypass both pacing and retry backoff, but never overlap a send.
-    if(!enabled()||sending||(!force&&(Date.now()<retryAt||Date.now()-lastSendStartedAt<10000)))return;
+    if(global.navigator?.onLine===false||!enabled()||sending||(!force&&(Date.now()<retryAt||Date.now()-lastSendStartedAt<10000)))return;
     const epoch=generation,period=preference();
     sending=true;let timeout;
     try{
@@ -76,13 +76,15 @@
   function begin(){sessionId=crypto.randomUUID();lastTick=Date.now();lastInput=Date.now();wasVisible=document.visibilityState==='visible';lastProgress='';queue=readQueue(queueKey());event('session_start');void flush();}
   global.MonsterAnalytics={
     setEnabled,
+    pending(){return enabled()?readQueue(queueKey()).length:0;},
     feedbackDevice(){return {...device};},
     start(){if(started||!profile())return;started=true;collectDevice();renderSetting();
       const original=global.showBattleOutcome;global.showBattleOutcome=function(options){const result=original.apply(this,arguments);if(!enabled())return result;event('battle_result',{result:options?.kind||'victory',map:typeof selectedMap==='object'?selectedMap?.id:selectedMap,difficulty:typeof activeHuntRequest!=='undefined'?activeHuntRequest?.difficultyId:null,turns:typeof battleTurnCount==='number'?battleTurnCount:0,mode:typeof multiBattle!=='undefined'&&multiBattle?.active?(multiBattle.invasion?'invasion':'three_way'):'single',party:(save.party||[]).slice(0,3).map(uid=>{const ins=save.instances.find(x=>x.uid===uid);return {id:ins?.id,level:ins?.level,skills:(save.equippedSkills?.[uid]||[]).slice(0,3)};}),enemies:typeof multiBattle!=='undefined'&&multiBattle?.active?multiBattle.enemies.map(x=>x.mon.id):[typeof enemy!=='undefined'?enemy?.id:null]});void flush();return result;};
       const showOriginal=global.show;global.show=function(id){const result=showOriginal.apply(this,arguments);if(id==='audioSettings')renderSetting();event('screen',{screen:String(id).slice(0,50)});return result;};
       if(enabled())begin();timer=setInterval(tick,30000);
       ['pointerdown','keydown'].forEach(type=>global.addEventListener(type,()=>{if(Date.now()-lastInput>=60000)settleTime();lastInput=Date.now();},{passive:true}));
-      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')tick(true);else lastTick=Date.now();wasVisible=document.visibilityState==='visible';});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')tick(true);else {lastTick=Date.now();void flush(true);}wasVisible=document.visibilityState==='visible';});
+      global.addEventListener('online',()=>void flush(true));
       global.addEventListener('pagehide',()=>{tick(true);wasVisible=false;});
       global.addEventListener('pageshow',()=>{lastTick=Date.now();wasVisible=document.visibilityState==='visible';});
     }

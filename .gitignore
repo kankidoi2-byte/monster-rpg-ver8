@@ -10,3 +10,7 @@ review-baseline/
 # Local validation dependencies and generated save-failure evidence.
 node_modules/
 /artifacts/save-failure-ui/
+
+# Generated for a packaged offline build
+/pwa-assets.js
+/life-quest/fonts/

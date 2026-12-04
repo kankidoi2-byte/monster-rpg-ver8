@@ -1,0 +1,17 @@
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index 43eac8f..9b45baf 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -54,7 +54,12 @@ jobs:
+           cp -R game/js game/css game/images game/english game/audio site/
+           if [ -d game/life-quest ]; then cp -R game/life-quest site/; fi
+           node deployment/scripts/prune-unreferenced-motion.mjs site game
++          if [ -f game/scripts/build-pwa.mjs ]; then node game/scripts/build-pwa.mjs site; fi
+           touch site/.nojekyll
++      - name: Verify offline play and media in the assembled distribution
++        working-directory: game
++        run: |
++          if [ -f scripts/test-pwa-browser.mjs ]; then node scripts/test-pwa-browser.mjs ../site; fi
+       - name: Validate assembled runtime links and English files
+         run: |
+           node deployment/scripts/test-prune-unreferenced-motion.mjs

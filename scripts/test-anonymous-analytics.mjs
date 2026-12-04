@@ -97,9 +97,9 @@ for(const withLocks of [false,true]){
   assert(a.queue.some(e=>e.data.screen==='B-unsent'));
   const sent=new Set(JSON.parse(a.calls.at(-1).options.body).events.map(e=>e.id));
   assert(a.queue.every(e=>!sent.has(e.id)));
-  for(let i=0;i<110;i++){await b.advance(1);await b.screen('item-'+i);}
-  assert.equal(b.queue.length,100);assert.equal(b.queue[0].data.screen,'item-10');
-  assert.equal(new Set(b.queue.map(x=>x.id)).size,100);
+  for(let i=0;i<510;i++){await b.advance(1);await b.screen('item-'+i);}
+  assert.equal(b.queue.length,500);assert.equal(b.queue[0].data.screen,'item-10');
+  assert.equal(new Set(b.queue.map(x=>x.id)).size,500);
   if(withLocks)assert(lockCalls>0);
 }
 {
@@ -161,9 +161,9 @@ for(const lifecycle of ['hidden','pagehide']){
   if(lifecycle==='hidden')await t.visibility('hidden');else await t.pagehide();
   assert.equal(t.calls.length,2,`${lifecycle} bypasses the 10-second minimum`);
   await t.screen('after-exit');await t.visibility('visible');
-  t.listeners.pageshow();await drain();assert.equal(t.calls.length,2,'resume does not flush');
-  await t.advance(9999);await t.battle();assert.equal(t.calls.length,2,'exit send also updates send start');
-  await t.advance(1);await t.battle();assert.equal(t.calls.length,3);
+  t.listeners.pageshow();await drain();assert.equal(t.calls.length,3,'resume flushes pending records');
+  await t.advance(9999);await t.battle();assert.equal(t.calls.length,3,'resume send also updates send start');
+  await t.advance(1);await t.battle();assert.equal(t.calls.length,4);
   const offline=tab();await offline.start();await offline.advance(1000);
   if(lifecycle==='hidden')await offline.visibility('hidden');else await offline.pagehide();
   assert.equal(offline.calls.length,2,`${lifecycle} attempts delivery despite retry backoff`);
