@@ -36,6 +36,7 @@ const assert=require('node:assert/strict');
       });
       await next();await at('battle_enemy');
       await page.evaluate(()=>{eHp=0;win();eHp=0;win();});
+      await page.getByRole('button',{name:'物語へ進む',exact:true}).click();
       await at('elna_rescue_complete');await next();await next();await at('elna_contract_intro');
       await next();await at('elna_contract_consent');
       assert.equal(await page.locator('#tutorialTitle').textContent(),'エルナ');

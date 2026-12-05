@@ -200,8 +200,10 @@ try{
   for(let i=0;i<6&&await page.locator('#battle').isVisible();i++){
    await page.locator('#battleSkillButton').click();
    await page.locator('#commands .skill-button').first().click();
-   await page.waitForFunction(()=>!busy||activeScreenId()!=='battle');
+   await page.waitForFunction(()=>!busy||battleRewardGranted||activeScreenId()!=='battle');
+   if(await page.evaluate(()=>battleRewardGranted))break;
   }
+  await page.getByRole('button',{name:'物語へ進む',exact:true}).click();
   await confirmScene.waitFor({state:'visible'});
   const actual=await page.evaluate(()=>window.__actualStorySlime);
   assert(actual&&actual.turns>=2&&actual.name!==originalLead&&actual.hp<actual.maxHp,JSON.stringify({actual,originalLead}));
@@ -509,8 +511,10 @@ try{
   for(let i=0;i<8&&await page.locator('#battle').isVisible();i++){
    await page.locator('#battleSkillButton').click();
    await page.locator('#commands .skill-button').first().click();
-   await page.waitForFunction(()=>!busy||activeScreenId()!=='battle');
+   await page.waitForFunction(()=>!busy||battleRewardGranted||activeScreenId()!=='battle');
+   if(await page.evaluate(()=>battleRewardGranted))break;
   }
+  await page.getByRole('button',{name:'物語へ進む',exact:true}).click();
   assert(await page.locator('#prologuePart2').isVisible(),'battle must complete through the usual outcome return');
  }
  await assertPreparation('ネメス','契約不可');

@@ -84,6 +84,7 @@ const assert=require('node:assert/strict');
       assert.equal(await page.evaluate(()=>tutorialBattleSession.enemyQueue.length),0);
       assert.equal(await page.evaluate(()=>tutorialBattleSession.active),true);
       await page.evaluate(()=>{eHp=0;win();});
+      await page.getByRole('button',{name:'物語へ進む',exact:true}).click();
       await at('elna_rescue_complete');
       assert.equal(await page.evaluate(()=>currentTutorialState().stepId),'elna_rescue_complete');
       const coins=await page.evaluate(()=>save.coins);
