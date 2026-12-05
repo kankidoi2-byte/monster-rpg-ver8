@@ -314,7 +314,38 @@ function playLegacyBattleImpact(targetId, damage, effectiveness=1, typeOrTypes='
   stopTimer=setTimeout(()=>stage.classList.remove('battle-impact-stop','battle-impact-strong'),isStrong?190:130);
   removeTimer=setTimeout(cleanup,isStrong?820:650);
 }
+// Presentation only. The caller has already committed the outcome and next story cursor.
+let storyVictoryTimer=null;
+function showStoryVictory(result,resume){
+  const request=activeHuntRequest,identity=saveTransactionIdentity();
+  const current=()=>request===activeHuntRequest&&identity===saveTransactionIdentity()
+    &&document.getElementById('battle').classList.contains('active');
+  hideBattleOutcome();
+  busy=true;
+  renderBattleInputState();
+  storyVictoryTimer=setTimeout(()=>{
+    storyVictoryTimer=null;
+    if(!current())return;
+    showBattleOutcome({...result,kind:'victory'});
+    // The ordinary outcome also supplies the sound, result animation and battle summary.
+    document.getElementById('next').classList.add('hidden');
+    document.getElementById('renewalResultButtons')?.replaceChildren();
+    if(!result.exp)document.getElementById('battleRewardExp')?.remove();
+    if(!result.coins)document.getElementById('battleRewardCoins')?.remove();
+    if(!result.materials?.length)document.getElementById('battleRewardMaterials')?.remove();
+    if(!result.contractorExp)document.getElementById('battleRewardContractorExp')?.remove();
+    const button=document.createElement('button');
+    button.type='button';button.className='battle-next-button';button.textContent='物語へ進む';
+    button.addEventListener('click',()=>{
+      if(!current()||!button.isConnected)return;
+      hideBattleOutcome();
+      resume();
+    },{once:true});
+    document.getElementById('battleOutcomeActions').replaceChildren(button);
+  },900);
+}
 function hideBattleOutcome() {
+  if(storyVictoryTimer!==null){clearTimeout(storyVictoryTimer);storyVictoryTimer=null;}
   if(typeof battleFeedback!=='undefined')battleFeedback.finished=false;
   const battle = document.getElementById('battle');
   const outcome = document.getElementById('battleOutcome');

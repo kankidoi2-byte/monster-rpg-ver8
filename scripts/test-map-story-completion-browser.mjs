@@ -36,7 +36,7 @@ try{
   await root.getByRole('button',{name:'会話スキップ'}).click();
   await root.getByRole('button',{name:'戦闘開始'}).click();
   await page.evaluate(()=>{eHp=0;win();});
-  await page.getByRole('button',{name:'物語の続きを見る'}).click();
+  await page.getByRole('button',{name:'物語へ進む'}).click();
   assert.equal(await page.evaluate(()=>mapStoryState().resume.phase),'post');
   assert.equal(await page.evaluate(()=>save.coins),coinsBefore+reward.coins);
   // Victory has already saved its reward. Reload before finishing the dialogue.
@@ -109,7 +109,7 @@ async function checkDialogueResume(page,root,storyId){
   await root.getByRole('button',{name:'会話スキップ'}).click();
   await root.getByRole('button',{name:'戦闘開始'}).click();
   await page.evaluate(()=>{eHp=0;win();});
-  await page.getByRole('button',{name:'物語の続きを見る'}).click();
+  await page.getByRole('button',{name:'物語へ進む'}).click();
   const fixture=await page.evaluate(()=>JSON.parse(safeStorageGet(SAVE_KEY)));
   const [episode,second]=await page.evaluate(()=>currentMapStory().episodes.slice(0,2));
   const ids=episode.postNodes.map(node=>node.id);

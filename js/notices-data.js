@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261205-story-victory',date:'2026-12-05',category:'update',title:'物語の戦闘で勝利を振り返れるようになりました',body:'序章と草原・火山の物語では、戦闘に勝つと勝利の音とともに結果が表示されます。「物語へ進む」を押すと、続きの会話や契約の選択に進めます。'},
   {id:'20261205-story-practice',date:'2026-12-05',category:'update',title:'序章の技合成と無料ガチャを専用画面で体験できます',body:'第11話では実習用の3枚で「捨て身打ち」を合成し、仲間の技装備を確認できます。終幕の無料契約も通常と同じ画面で結果を見てから、物語に戻れます。'},
   {id:'20261204-save-hold-home-layout',date:'2026-12-04',category:'fix',title:'保存停止中もホームのボタンを選べるようにしました',body:'縦画面で復旧の案内を開いたとき、ホームを上下にスクロールして、お気に入りや漂流記録、ストーリーを選べます。世界地図のG-BLESSボタンを押しやすくし、契約者EXPの獲得日時の文字を大きくしました。'},
   Object.freeze({id:"20261203-offline",date:"2026-12-03",category:"update",title:"圏外でも冒険を続けられます",body:"初回のオンライン保存が終わると、圏外でもバトルやストーリーを遊べます。設定の「すべてダウンロード」では曲やモーションも保存できます。"}),
