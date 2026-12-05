@@ -259,6 +259,12 @@ async function journey(page, log) {
     if(await visible('#prologuePart2WorldReturn')){await log.shot('epilogue-world-map');await tap('#prologuePart2WorldReturn');continue;}
     if(await visible('[data-prologue-shop-return]')){await log.shot('shop-visit');await tap('[data-prologue-shop-return]');continue;}
     if(s.screen==='battle'){
+      const advance='#battleOutcomeActions .battle-next-button';
+      if(await visible(advance)){
+        assert.deepEqual(await page.locator('#battleOutcome button:visible').allTextContents(),['物語へ進む']);
+        await log.shot((s.battle||'ep'+active)+'-victory');
+        await tap(advance);continue;
+      }
       const skip='button:visible:text-is("契約を見送る")';
       if(await visible(skip)){await log.shot('slime-contract');await tap(skip);continue;}
       if(s.busy) continue;
