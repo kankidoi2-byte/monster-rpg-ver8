@@ -16,7 +16,7 @@
     "check:dev-root-regressions": "node scripts/test-dev-root-regressions.mjs",
     "check:item-decisions": "node scripts/test-item-decisions.mjs && node scripts/test-bulk-items.mjs && node scripts/test-strong-incense.mjs && node scripts/test-game-dialog-scope.mjs && node scripts/test-game-confirm-callsites.mjs",
     "check:battle-items": "node scripts/test-added-battle-items.mjs",
-    "check:prologue-part2": "node scripts/test-prologue-part2-data.mjs && node scripts/test-prologue-part2-battle.mjs && node scripts/test-prologue-part2-events.mjs && node scripts/test-prologue-part2-browser.mjs && node scripts/test-prologue-mobile-scenes-browser.mjs",
+    "check:prologue-part2": "node scripts/test-prologue-part2-data.mjs && node scripts/test-prologue-part2-battle.mjs && node scripts/test-prologue-part2-events.mjs && node scripts/test-story-practice-browser.mjs && node scripts/test-prologue-part2-browser.mjs && node scripts/test-prologue-mobile-scenes-browser.mjs",
     "check:drift-record": "node scripts/test-drift-record-browser.mjs",
     "check:material-quest": "node scripts/test-material-quest-data.mjs && node scripts/test-material-quest-browser.mjs",
     "check:story-scripts": "node scripts/check-story-scripts.mjs && node scripts/check-story-preview-distribution.mjs",

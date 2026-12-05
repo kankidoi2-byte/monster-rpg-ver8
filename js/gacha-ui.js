@@ -16,11 +16,14 @@ function gachaOpenModal(el){
  el.addEventListener('keydown',key);el.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
  return ()=>{el.removeEventListener('keydown',key);el.hidden=true;inert.forEach(([x,v])=>x.inert=v);document.body.style.overflow=overflow;if(focus?.isConnected)focus.focus({preventScroll:true});};
 }
+function storyCharacterGacha(){return typeof ProloguePart2Events!=='undefined'&&ProloguePart2Events.practice('freeCharacterGacha');}
 function gachaRoute(id){return id==='gachaHub'||GACHA_ROUTES[id];}
 function openGachaTab(tab=gachaTab,{guide=true}={}){
+ if(storyCharacterGacha()&&tab!=='character')return;
  gachaTab=GACHA_TABS.includes(tab)?tab:'character';
  document.querySelectorAll('[data-gacha-tab]').forEach(b=>{const active=b.dataset.gachaTab===gachaTab;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;});
  document.querySelectorAll('[data-gacha-panel]').forEach(p=>p.hidden=p.dataset.gachaPanel!==gachaTab);
+ if(storyCharacterGacha()){refreshGachaBanner();return;}
  if(gachaTab==='character')renderCharacterGacha();else if(gachaTab==='skill')renderSkillGacha();else renderItemGacha();
  refreshGachaBanner();
  if(guide&&gachaTab==='skill'&&typeof handleTutorialScreenChange==='function')handleTutorialScreenChange('skillGacha');
@@ -33,15 +36,34 @@ function refreshGachaBanner(){
  const title={character:'キャラクター契約',skill:'技カード',item:'冒険の道具'}[gachaTab];
  const tag={character:'★3 人間兵器ヴェーラ',skill:`全${skillGachaPool('monster').length}種・10回で上級以上1枚`,item:'最高 虹の契約書'}[gachaTab];
  banner.innerHTML=`${art}<div class="gacha-banner-label"><span>${tag}</span><h1>${title}</h1></div>`;
+ const session=storyCharacterGacha();
+ if(session){
+   const single=document.querySelector('[data-gacha-draw="1"]');
+   single.textContent='無料で1回';
+   single.disabled=session.replay||!!ProloguePart2Events.characterReceipt();
+   document.getElementById('storyGachaReturn').hidden=!single.disabled||!!ProloguePart2Events.receiptResult();
+   return;
+ }
+ document.getElementById('storyGachaReturn').hidden=true;
  const blocked=gachaTab==='character'&&(inspectCharacterGachaRecovery().blocked||!!save.soulContractReceipt&&!characterGachaReceiptResult());
  const costs=gachaTab==='character'?[CHARACTER_GACHA_SINGLE_COST,CHARACTER_GACHA_TEN_COST]:gachaTab==='skill'?[SKILL_GACHA_SINGLE_COST,SKILL_GACHA_TEN_COST]:[ITEM_GACHA_COST,ITEM_GACHA_COST*10];
  document.querySelectorAll('[data-gacha-draw]').forEach((b,i)=>{b.innerHTML=`${i?(gachaTab==='character'?'10連':'10回'):'1回'}<small><span aria-label="コイン">◈</span> ${costs[i].toLocaleString('ja-JP')}</small>`;b.disabled=blocked||(save.coins||0)<costs[i]||isCharacterGachaPresenting()||!!gachaResultSession||!!gachaCinema;});
  updateAppResourceBar();
 }
-function drawGacha(count){if(gachaResultSession||gachaCinema||soulContractPresentation)return;if(gachaTab==='character')rollCharacterGacha(count);else if(gachaTab==='skill')rollSkillGacha('monster',count);else rollItemGacha(count);}
+function drawGacha(count){
+ if(gachaResultSession||gachaCinema||soulContractPresentation)return;
+ const session=storyCharacterGacha();
+ if(session){
+   if(count===1&&!session.replay&&!ProloguePart2Events.characterReceipt())return ProloguePart2Events.drawCharacter(session.eventId);
+   return;
+ }
+ if(gachaTab==='character')rollCharacterGacha(count);
+ else if(gachaTab==='skill')rollSkillGacha('monster',count);
+ else rollItemGacha(count);
+}
 function openGachaRates(){
  const sheet=document.getElementById('gachaRatesSheet'),body=document.getElementById('gachaRatesBody');
- if(!sheet||gachaModalRestore)return;
+ if(!sheet||gachaModalRestore||storyCharacterGacha())return;
  if(gachaTab==='character'){
  const groups=[1,2,3].map(n=>{const rows=characterGachaRates().filter(r=>soulContractRarity(r.unit)===n);return `<p>★${n}　${(rows.reduce((sum,r)=>sum+r.rate,0)*100).toFixed(1)}%</p>${rows.map(r=>`<li><span>${gachaEscape(r.unit.name)}</span><b>${(r.rate*100).toFixed(2)}%</b></li>`).join('')}`;}).join('');
  body.innerHTML=`<ul>${groups}</ul><p>10連も1回ごとに同じ確率で抽選します。★4・★5は排出されません。</p>`;
@@ -51,12 +73,12 @@ function openGachaRates(){
  gachaModalRestore=gachaOpenModal(sheet);
 }
 function closeGachaRates(){gachaModalRestore?.();gachaModalRestore=null;}
-function showGachaResult(kind,result,entries){
+function showGachaResult(kind,result,entries,{story=false}={}){
  if(typeof document==='undefined')return;
  if(gachaResultSession?.kind==='character'&&gachaResultSession.result.receiptId===result.receiptId)return;
  if(gachaResultSession)dismissGachaResult(false);
  const overlay=document.getElementById('gachaResultOverlay');if(!overlay)return;
- gachaResultSession={kind,result,entries,owner:save};
+ gachaResultSession={kind,result,entries,owner:save,story};
  const cards=document.getElementById('gachaResultCards');cards.className='gacha-result-grid'+(entries.length===1?' is-single':'');
  cards.innerHTML=entries.map((e,i)=>{
  const tier=kind==='character'?(soulContractRarity(e.unit)===3?'gold':soulContractRarity(e.unit)===2?'silver':'normal'):kind==='skill'?(e.card.cost>10?'gold':e.card.cost>5?'silver':'normal'):gachaItemTier(e.item.id);
@@ -64,6 +86,8 @@ function showGachaResult(kind,result,entries){
  return `<button class="gacha-result-card tier-${tier}" data-result-index="${i}" onclick="openGachaResultDetail(${i})" aria-label="${gachaEscape(kind==='skill'?e.card.name:kind==='character'?e.unit.name:e.item.name)}を拡大">${e.isNew?'<span class="gacha-new">NEW</span>':''}${content}</button>`;
  }).join('');
  document.getElementById('gachaResultTitle').textContent=kind==='character'?'契約成立':kind==='skill'?'技紋の刻印':'獲得した道具';
+ overlay.querySelector('[data-modal-close]').textContent=story?'物語に戻る':'閉じる';
+ document.getElementById('gachaResultRepeat').hidden=story;
  document.getElementById('gachaResultRepeat').textContent=`もう一度（${entries.length}回）`;
  const cost=kind==='character'?(entries.length===10?CHARACTER_GACHA_TEN_COST:CHARACTER_GACHA_SINGLE_COST):kind==='skill'?(entries.length===10?SKILL_GACHA_TEN_COST:SKILL_GACHA_SINGLE_COST):ITEM_GACHA_COST*entries.length;
  document.getElementById('gachaResultRepeat').disabled=(save.coins||0)<cost;
@@ -81,11 +105,15 @@ async function closeGachaResult(){
  const s=gachaResultSession;if(!s||s.closing)return false;
  if(s.owner!==save){dismissGachaResult();return false;}
  s.closing=true;
+ if(s.story){
+   dismissGachaResult(false);
+   return ProloguePart2Events.finishPractice();
+ }
  if(s.kind==='character'&&!await acknowledgeCharacterGachaReceipt()){s.closing=false;return false;}
  if(gachaResultSession!==s)return false;
  dismissGachaResult();refreshGachaBanner();return true;
 }
-async function repeatGachaResult(){const s=gachaResultSession;if(!s||!await closeGachaResult())return;gachaTab=s.kind;drawGacha(s.entries.length);}
+async function repeatGachaResult(){const s=gachaResultSession;if(!s||s.story||!await closeGachaResult())return;gachaTab=s.kind;drawGacha(s.entries.length);}
 function gachaResultBlocksRank(){return !!gachaResultSession||!!gachaCinema||!!document.getElementById('soulContractPresentation');}
 function initGachaUI(){
  const rates=document.querySelector('.gacha-rates-link');

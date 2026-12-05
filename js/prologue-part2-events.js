@@ -3,7 +3,6 @@ const ProloguePart2Events=(()=>{
   const LOANS=Object.freeze(['s110_001','s110_002','s110_008']);
   const SYNTHESIS_RESULT='s110_061';
   let shopSession=null,selection=new Set(),selectionOwner=null,operationBusy=false;
-  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const identity=()=>typeof saveTransactionIdentity==='function'?saveTransactionIdentity():'';
   const episode=id=>prologuePart2EpisodeState(id)||{};
   function grants(id){const state=prologuePart2WritableEpisode(id);if(!state.grants||typeof state.grants!=='object')state.grants={};return state.grants;}
@@ -34,21 +33,36 @@ const ProloguePart2Events=(()=>{
     resetSelection();
     return {materials:LOANS.map(id=>({id,name:SKILL_BY_ID[id]?.name||id,count:1,selected:selection.has(id)})),selected:[...selection],ready:LOANS.every(id=>selection.has(id)),receipt:episode('pb_11').grants?.skillSynthesis||null};
   }
-  function synthesisMarkup(eventId='pb_11_synthesis'){
-    const model=trainingModel();
-    return `<section class="panel prologue-synthesis" aria-label="技合成の実習"><p>実習用の3枚を選んで合成します。手持ちのカードやコインは使いません。</p><div role="group" aria-label="実習用の技カード">${model.materials.map(card=>`<button type="button" data-prologue-loan="${card.id}" aria-pressed="${card.selected}" onclick="ProloguePart2Events.toggleSynthesisMaterial('${card.id}')">${escape(card.name)} ×1${card.selected?'（選択済み）':''}</button>`).join('')}</div><p data-prologue-selection-count>${model.selected.length} / 3枚</p><button type="button" data-prologue-synthesize onclick="ProloguePart2Events.synthesize('${escape(eventId)}')" ${model.ready?'':'disabled'}>選んだ3枚で合成する</button></section>`;
+  const screens={synthesis:'skillSynthesis',equipment:'skillEdit',freeCharacterGacha:'characterGacha'};
+  function practice(action){
+    const session=prologuePart2Ui?.practice;
+    return session&&contextMatches(session.eventId)&&prologuePart2Ui.identity===identity()&&(!action||session.action===action)?session:null;
+  }
+  function openPractice(step){
+    const screen=screens[step.action];
+    if(!screen||step.kind!=='event'||!contextMatches(step.id))return false;
+    selection=new Set();
+    prologuePart2Ui.auto=false;
+    prologuePart2Ui.practice={action:step.action,eventId:step.id,screen,replay:replay()};
+    if(step.action==='equipment'){
+      const first=equipmentCandidates()[0]||save.instances[0];
+      editingSkillUid=first?.uid||null;
+    }
+    show(screen);
+    if(step.action==='freeCharacterGacha'&&characterReceipt())showCharacterResult();
+    window.scrollTo(0,0);
+    return true;
+  }
+  function finishPractice(){
+    const session=practice();
+    if(!session||operationBusy)return false;
+    if(!session.replay&&(session.action==='synthesis'&&!trainingModel().receipt||
+       session.action==='freeCharacterGacha'&&!characterReceipt()))return false;
+    return prologuePart2AdvanceEvent(session.eventId,{onSaved:prologuePart2Return});
   }
   function toggleSynthesisMaterial(id){
-    if(operationBusy||!LOANS.includes(id))return false;
-    resetSelection();if(selection.has(id))selection.delete(id);else selection.add(id);
-    if(typeof document!=='undefined'){
-      for(const button of document.querySelectorAll('[data-prologue-loan]')){
-        const selected=selection.has(button.dataset.prologueLoan);button.setAttribute('aria-pressed',String(selected));
-        button.textContent=`${SKILL_BY_ID[button.dataset.prologueLoan]?.name||button.dataset.prologueLoan} ×1${selected?'（選択済み）':''}`;
-      }
-      const count=document.querySelector('[data-prologue-selection-count]');if(count)count.textContent=`${selection.size} / 3枚`;
-      const submit=document.querySelector('[data-prologue-synthesize]');if(submit)submit.disabled=selection.size!==3;
-    }
+    if(operationBusy||replay()||!LOANS.includes(id)||trainingModel().receipt)return false;
+    if(selection.has(id))selection.delete(id);else selection.add(id);
     return true;
   }
   function grantSynthesis(selectedIds){
@@ -60,18 +74,14 @@ const ProloguePart2Events=(()=>{
     receipts.skillSynthesis=receipt;prologuePart2WritableEpisode('pb_11').trainingSeen=true;
     return receipt;
   }
-  function synthesize(eventId='pb_11_synthesis'){
-    if(operationBusy||!contextMatches(eventId))return false;
-    const model=trainingModel();if(!model.ready){notice('実習用の3枚を選んでください。');return false;}
+  function synthesize(eventId){
+    if(operationBusy||replay()||!contextMatches(eventId))return false;
+    const model=trainingModel();
+    if(!model.ready||model.receipt)return false;
     operationBusy=true;
     try{
-      const ok=prologuePart2AdvanceEvent(eventId,{mutate:()=>grantSynthesis(model.selected)});
-      if(ok)selection=new Set();return ok;
+      return commitSaveMutation(()=>grantSynthesis(model.selected),{requireReadable:true});
     }finally{operationBusy=false;}
-  }
-  function synthesisResultMarkup(){
-    const receipt=episode('pb_11').grants?.skillSynthesis,card=SKILL_BY_ID[receipt?.resultId];
-    return card?`<section class="panel" data-prologue-synthesis-result><strong>${escape(card.name)}</strong><p>1枚獲得しました</p><button type="button" onclick="prologuePart2ShowParty()">装備できる仲間を見る</button></section>`:'';
   }
   function equipmentCandidates(){
     const card=SKILL_BY_ID[SYNTHESIS_RESULT];
@@ -82,20 +92,15 @@ const ProloguePart2Events=(()=>{
       return !ids.includes(card.id)&&ids.length<3&&equippedSkillCost(ins)+card.cost<=skillCostLimitFor(mon,ins)&&availableSkillCount(card.id)>0;
     });
   }
-  function synthesisEquipMarkup(eventId){
-    const candidates=equipmentCandidates();
-    return `<section class="panel"><h3>捨て身打ち</h3>${candidates.length?`<p>装備できる仲間：${candidates.map(ins=>escape(by(ins.id)?.name||ins.id)).join('、')}</p>`:''}<button type="button" onclick="prologuePart2ShowParty()">仲間の技装備を確認</button><button type="button" onclick="prologuePart2AdvanceEvent('${escape(eventId)}')">物語を続ける</button></section>`;
-  }
   function characterReceipt(){return episode('pb_ep').grants?.freeCharacter||null;}
   function receiptResult(receipt=characterReceipt()){
     if(!receipt||typeof receipt.unitId!=='string'||typeof receipt.instanceUid!=='string')return null;
     const unit=M.find(candidate=>candidate.id===receipt.unitId);if(!unit||!isCharacterUnit(unit))return null;
     return {ok:true,count:1,cost:0,receiptId:receipt.id,entries:[{unit,instance:{uid:receipt.instanceUid,id:unit.id,level:1,exp:0,locked:receipt.locked===true},isNew:receipt.isNew===true}]};
   }
-  function characterResultMarkup(){
-    const result=receiptResult();if(!result)return '';
-    const entry=result.entries[0];
-    return `<section class="panel" data-prologue-character-result>${typeof vis==='function'?vis(entry.unit):''}<strong>${escape(entry.unit.name)}</strong>${entry.isNew?'<p>NEW・図鑑登録</p>':''}</section>`;
+  function showCharacterResult(){
+    const result=receiptResult();
+    if(practice('freeCharacterGacha')&&result)showGachaResult('character',result,result.entries,{story:true});
   }
   function grantCharacter(randomFn=Math.random){
     const receipts=grants('pb_ep');if(receipts.freeCharacter)return receipts.freeCharacter;
@@ -111,25 +116,21 @@ const ProloguePart2Events=(()=>{
     if(!contextMatches(eventId))return {ok:false,busy:true};
     if(typeof isCharacterGachaPresenting==='function'&&isCharacterGachaPresenting())return {ok:false,busy:true};
     if(typeof inspectCharacterGachaRecovery==='function'&&inspectCharacterGachaRecovery().blocked){notice('契約の保存記録を先に確認してください。');return {ok:false,recovery:true};}
-    let result=null,roll;
-    const onceRandom=()=>roll??=(Number(randomFn())||0);
     const already=characterReceipt(),isReplay=replay();
-    const ok=prologuePart2AdvanceEvent(eventId,{mutate:()=>{result=receiptResult(grantCharacter(onceRandom));}});
-    if(!ok)return {ok:false};
-    result=result||receiptResult();
-    if(!result)return {ok:true,replay:isReplay};
+    if(!already&&!isReplay&&!commitSaveMutation(()=>grantCharacter(randomFn),{requireReadable:true}))return {ok:false};
+    const result=receiptResult();
+    if(!result)return {ok:false,replay:isReplay};
     if(!already&&!isReplay&&typeof playSoulContractPresentation==='function'){
-      // The cursor and exact result are durable BEFORE animation. Closing or
-      // reloading this presentation never repeats RNG or acquisition.
-      try{playSoulContractPresentation(result,()=>{});}catch(error){console.warn('Saved story contract presentation failed',error);}
-    }
+      try{playSoulContractPresentation(result,showCharacterResult);}
+      catch(error){console.warn('Saved story contract presentation failed',error);showCharacterResult();}
+    }else showCharacterResult();
     return {...result,recovered:Boolean(already),replay:isReplay};
   }
   function drawCharacter(eventId='pb_ep_gacha_draw',randomFn=Math.random){
     if(operationBusy||!contextMatches(eventId))return {ok:false,busy:true};
-    const context=prologuePart2Ui,owner=save,profile=identity();
+    const context=prologuePart2Ui,session=practice(),owner=save,profile=identity();
     const action=()=>{
-      if(prologuePart2Ui!==context||save!==owner||identity()!==profile||!contextMatches(eventId))return {ok:false,cancelled:true};
+      if(prologuePart2Ui!==context||practice()!==session||save!==owner||identity()!==profile||!contextMatches(eventId))return {ok:false,cancelled:true};
       if(typeof MonsterProfiles!=='undefined'&&!MonsterProfiles.beforeSave())return {ok:false,conflict:true};
       return drawCharacterCommitted(eventId,randomFn);
     };
@@ -140,5 +141,7 @@ const ProloguePart2Events=(()=>{
       .catch(error=>{notice('安全な保存の準備に失敗しました。');return {ok:false,error:String(error)};}).finally(()=>{operationBusy=false;});}
     catch(error){operationBusy=false;notice('安全な保存の準備に失敗しました。');return {ok:false,error:String(error)};}
   }
-  return Object.freeze({openShop,shopActive,recordShopPurchase,shopReturnMarkup,finishShop,shopPurchased,trainingModel,synthesisMarkup,toggleSynthesisMaterial,synthesize,grantSynthesis,synthesisResultMarkup,equipmentCandidates,synthesisEquipMarkup,characterReceipt,receiptResult,characterResultMarkup,grantCharacter,drawCharacter});
+  return Object.freeze({openShop,shopActive,recordShopPurchase,shopReturnMarkup,finishShop,shopPurchased,
+    practice,openPractice,finishPractice,trainingModel,toggleSynthesisMaterial,synthesize,
+    characterReceipt,receiptResult,drawCharacter});
 })();

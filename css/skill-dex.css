@@ -70,3 +70,15 @@
 @keyframes synthesis-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:359px){.synthesis-material-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.synthesis-flash,.synthesis-result-tier,.synthesis-result-card{animation:none}}
+
+/* Story practice keeps the regular feature controls within the current lesson. */
+body[data-story-practice] :is(.app-topbar,.app-bottom-nav){visibility:hidden;pointer-events:none;display:none!important}
+body[data-story-practice="synthesis"] #skillSynthesis .ui-page-heading :is(button,p),
+body[data-story-practice="freeCharacterGacha"] #gachaHub :is(#gachaTabs,.gacha-rates-link,[data-gacha-draw="10"],#characterGachaResult),
+body[data-story-practice="equipment"] #skillEdit :is(.skill-filter-panel,.skill-edit-panel>button){display:none!important}
+#storySkillEditGuide:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+#storySkillEditGuide select{max-width:100%}
+.story-practice-guide{margin:.4rem 0;font-size:.9rem;line-height:1.6}
+body[data-story-practice="freeCharacterGacha"] [data-gacha-draw="1"]{flex:1}
+body[data-story-practice="equipment"] .skill-edit-panel{display:flex;flex-direction:column}
+body[data-story-practice="equipment"] #skillEditCurrent{order:1}

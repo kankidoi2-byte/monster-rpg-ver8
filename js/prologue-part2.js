@@ -128,6 +128,12 @@ function prologuePart2StopText(){
   if(prologuePart2Ui?.autoTimer){clearTimeout(prologuePart2Ui.autoTimer);prologuePart2Ui.autoTimer=null;}
 }
 function prologuePart2ScreenChanged(id){
+  const session=typeof ProloguePart2Events!=='undefined'&&ProloguePart2Events.practice();
+  if(prologuePart2Ui?.practice&&session?.screen!==id)delete prologuePart2Ui.practice;
+  if(document.body?.dataset){
+    if(session&&session.screen===id)document.body.dataset.storyPractice=session.action;
+    else delete document.body.dataset.storyPractice;
+  }
   // The special return is for the story exercise, not a later visit from Home.
   if(id!=='battleChoices'&&prologuePart2Ui?.routeVisit)prologuePart2Ui.routeVisit=null;
   if(id!=='prologuePart2'){
@@ -341,8 +347,6 @@ function prologuePart2EventAction(eventId,action){
   if(prologuePart2Ui.replay)return prologuePart2AdvanceEvent(eventId);
   if(action==='contract')return prologuePart2Contract();
   if(action==='shop')return ProloguePart2Events.openShop(eventId);
-  if(action==='synthesis')return ProloguePart2Events.synthesize(eventId);
-  if(action==='freeCharacterGacha')return ProloguePart2Events.drawCharacter(eventId);
   if(action==='returnRoute')return prologuePart2OpenReturnRoute(eventId);
   return prologuePart2AdvanceEvent(eventId,{mutate:()=>prologuePart2ApplyMilestone(step)});
 }
@@ -350,12 +354,9 @@ function prologuePart2EventMarkup(step){
   const id=step.id,action=step.action;
   const button=(key,label)=>`<button type="button" class="map-story-next" onclick="prologuePart2EventAction('${id}','${key}')">${label}</button>`;
   if(prologuePart2Ui.replay)return button('next','次へ');
-  if(action==='synthesis')return ProloguePart2Events.synthesisMarkup(id);
   if(action==='linkPractice')return prologuePart2LinkPracticeMarkup(id);
-  if(action==='equipment')return ProloguePart2Events.synthesisEquipMarkup?.(id)||ProloguePart2Events.synthesisResultMarkup()+button('next','次へ');
   if(action==='contract')return button(action,'契約を確認');
   if(action==='shop')return button(action,'ショップを開く');
-  if(action==='freeCharacterGacha')return button(action,'無料で1回引く');
   if(action==='returnRoute')return button(action,'バトルから世界地図へ');
   if(action==='lightPath')return button(action,'光の道を渡る');
   if(action==='joinHands')return button(action,'手を重ねる');
@@ -381,6 +382,7 @@ function renderProloguePart2(){
   if(!step)return;
   if(!prologuePart2Conditional(step))return prologuePart2AdvanceEvent(step.id);
   if(step.kind==='battle'&&ui.replay)return prologuePart2AdvanceEvent(step.id);
+  if(typeof ProloguePart2Events!=='undefined'&&ProloguePart2Events.openPractice(step))return;
   const previous=new Map([...root.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')].map(img=>[img.alt,img]));
   const background=ui.tutorialReplay?step.background:step.background||episode.background;
   const textKind=['dialogue','narration','system'].includes(step.kind)||step.presentation==='narration';
@@ -393,7 +395,6 @@ function renderProloguePart2(){
   if(textKind&&!ui.seen.some(s=>s.id===step.id))ui.seen.push({id:step.id,text,speaker:production?null:step.speaker});
   const label=prologuePart2Label(episode);
   const eventButtons=step.kind==='event'?prologuePart2EventMarkup(step):'';
-  const receipt=step.id==='pb_ep_gacha_03'?ProloguePart2Events.characterResultMarkup():step.id==='pb_11_post_01'?ProloguePart2Events.synthesisResultMarkup():'';
   const actions=conversation?'<button type="button" class="map-story-next story-scene-cue is-advance-arrow" onclick="prologuePart2Tap(event)" aria-label="次へ"></button>':
     step.kind==='complete'?`<button type="button" class="map-story-next" onclick="prologuePart2Complete()">${ui.replay?'読み返しを終える':episode.id==='pb_ep'?'序章を終える':label+'を終える'}</button>`:
     battle?`<button type="button" class="map-story-next" onclick="prologuePart2StartBattle()">戦闘開始</button><button type="button" onclick="prologuePart2ShowParty()">編成を確認</button><button type="button" onclick="prologuePart2Leave()">戻る</button>`:eventButtons;
@@ -414,7 +415,7 @@ function renderProloguePart2(){
     <section class="map-story-dialogue story-scene-panel" aria-labelledby="prologuePart2Title" ${picture?'hidden':''}>
       <strong class="story-scene-nameplate" hidden></strong>
       <div class="map-story-message"><p class="story-scene-text${step.kind!=='dialogue'?' is-narration':''}" id="prologuePart2Text"></p></div>
-      ${receipt}<div class="map-story-actions${conversation?' is-conversation':''}">${picture?'':actions}${optional}</div>
+      <div class="map-story-actions${conversation?' is-conversation':''}">${picture?'':actions}${optional}</div>
     </section>
     <section id="prologuePart2Log" class="story-scene-log" role="dialog" aria-modal="true" aria-label="会話ログ" hidden><header><strong>会話ログ</strong><button type="button" onclick="prologuePart2Log()">閉じる</button></header><div class="map-story-log-lines">${log}</div></section>
   </div>`;

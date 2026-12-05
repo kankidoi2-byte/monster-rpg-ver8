@@ -41,10 +41,10 @@ function harness(){
   assert.deepEqual(plain(h.run('save.skillCards')),{s110_001:7,s110_061:5});
   assert.equal(h.run('save.coins'),0);
   assert.equal(h.persisted().prologuePart2.episodes.pb_11.grants.skillSynthesis.resultId,'s110_061');
-  assert.equal(h.persisted().prologuePart2.cursor,'next');
+  assert.equal(h.persisted().prologuePart2.cursor,undefined,'stay at event until return');
   assert.equal(h.run("ProloguePart2Events.synthesize('synthesis')"),false,'double click cannot grant');
   h.run("currentEvent='synthesis';prologuePart2Ui.replay=true;for(const id of ['s110_001','s110_002','s110_008'])ProloguePart2Events.toggleSynthesisMaterial(id);");
-  assert.equal(h.run("ProloguePart2Events.synthesize('synthesis')"),true);
+  assert.equal(h.run("ProloguePart2Events.synthesize('synthesis')"),false);
   assert.equal(h.run('save.skillCards.s110_061'),5,'replay cannot grant');
 }
 {
@@ -77,10 +77,9 @@ function harness(){
   const result=h.run("ProloguePart2Events.drawCharacter('draw',()=>0)");
   assert(result.ok);assert.equal(result.entries[0].unit.id,pool[0].unit.id);
   assert.equal(h.run('save.coins'),0);assert.equal(h.run('save.instances.length'),1);
-  assert.match(h.run('ProloguePart2Events.characterResultMarkup()'),/<p>NEW・図鑑登録<\/p><\/section>$/);
   const stored=h.persisted(),receipt=stored.prologuePart2.episodes.pb_ep.grants.freeCharacter;
-  assert.equal(receipt.instanceUid,stored.instances[0].uid);assert.equal(stored.prologuePart2.cursor,'next');
-  assert.equal(h.presentations.length,1);assert.equal(h.run("ProloguePart2Events.drawCharacter('draw').ok"),false);
+  assert.equal(receipt.instanceUid,stored.instances[0].uid);assert.equal(stored.prologuePart2.cursor,undefined);
+  assert.equal(h.presentations.length,1);assert(h.run("ProloguePart2Events.drawCharacter('draw',()=>{throw Error('double tap rerolled')}).recovered"));
   h.run("currentEvent='draw';prologuePart2Ui.replay=true;");
   const replay=h.run("ProloguePart2Events.drawCharacter('draw',()=>{throw Error('must not reroll');})");
   assert(replay.ok&&replay.recovered);assert.equal(h.run('save.instances.length'),1);
@@ -93,7 +92,6 @@ function harness(){
   const h=harness();h.run("addInstance(characterGachaPool()[0].id,1);currentEvent='draw';");
   const result=h.run("ProloguePart2Events.drawCharacter('draw',()=>0)");
   assert(result.ok);assert.equal(result.entries[0].isNew,false);
-  assert.match(h.run('ProloguePart2Events.characterResultMarkup()'),/<\/strong><\/section>$/,'duplicate has no caption or placeholder');
   assert.equal(h.run('save.instances.length'),2,'duplicates add an ordinary same-form instance');
 }
 {
