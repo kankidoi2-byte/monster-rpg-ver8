@@ -37,7 +37,7 @@ function tutorialPresentationLog(){
   document.getElementById('tutorialAutoButton').setAttribute('aria-pressed','false');
   const root=document.getElementById('tutorialLog'),list=document.getElementById('tutorialLogLines');
   list.replaceChildren();
-  for(const entry of tutorialPresentation.log){const row=document.createElement('p'),name=document.createElement('strong');name.textContent=entry.speaker;row.append(name,document.createTextNode(entry.text));list.append(row);}
+  for(const entry of tutorialPresentation.log){const row=document.createElement('p'),name=document.createElement('strong');name.textContent=storySpeakerLabel(entry.speaker);row.append(name,document.createTextNode(entry.text));list.append(row);}
   root.hidden=!root.hidden;
 }
 function tutorialPresentationSkipMenu(){

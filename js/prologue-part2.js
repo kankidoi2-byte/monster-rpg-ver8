@@ -399,7 +399,7 @@ function renderProloguePart2(){
     step.kind==='complete'?`<button type="button" class="map-story-next" onclick="prologuePart2Complete()">${ui.replay?'読み返しを終える':episode.id==='pb_ep'?'序章を終える':label+'を終える'}</button>`:
     battle?`<button type="button" class="map-story-next" onclick="prologuePart2StartBattle()">戦闘開始</button><button type="button" onclick="prologuePart2ShowParty()">編成を確認</button><button type="button" onclick="prologuePart2Leave()">戻る</button>`:eventButtons;
   const optional=step.kind==='complete'&&episode.id==='pb_16'?prologuePart2OptionalButtons('episode16'):'';
-  const log=ui.seen.map(s=>`<article>${s.speaker?`<b>${prologuePart2Escape(s.speaker)}</b>`:''}<p>${prologuePart2Escape(s.text)}</p></article>`).join('');
+  const log=ui.seen.map(s=>`<article>${s.speaker?`<b>${prologuePart2Escape(storySpeakerLabel(s.speaker))}</b>`:''}<p>${prologuePart2Escape(s.text)}</p></article>`).join('');
   const cinematic=!ui.captionShown;ui.captionShown=true;
   root.innerHTML=`<div class="map-story-scene prologue-part2-scene story-authored-scene" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(step.effect||'')}" data-gesture="${prologuePart2Escape(step.gesture||'')}" onclick="prologuePart2Tap(event)">
     ${background?`<img class="map-story-bg story-scene-bg" src="${prologuePart2Escape(background)}" alt="">`:''}

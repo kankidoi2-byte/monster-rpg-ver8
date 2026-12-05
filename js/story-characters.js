@@ -130,3 +130,10 @@ const STORY_OFFSTAGE_NAMES=Object.freeze({contractor:'契約者', narrator:'情�
 function storySpeakerName(id){
   return STORY_CHARACTERS[id]?.name||STORY_OFFSTAGE_NAMES[id]||'';
 }
+
+// Keep the authored speaker for portrait matching. Resolve the current name only for display.
+function storySpeakerLabel(speaker,playerName){
+  if(speaker!=='contractor'&&speaker!==STORY_OFFSTAGE_NAMES.contractor)return speaker;
+  if(playerName===undefined&&typeof save!=='undefined')playerName=save?.progress?.tutorial?.playerName;
+  return typeof playerName==='string'&&playerName.trim()||STORY_OFFSTAGE_NAMES.contractor;
+}
