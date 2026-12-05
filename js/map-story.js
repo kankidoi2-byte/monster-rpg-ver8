@@ -188,7 +188,7 @@ function renderMapStoryDialogue(){
   const textElement=presentStoryCard(scene,card,STORY_CHARACTERS,'');
   scene.querySelector('.map-story-log-lines').innerHTML=seen.map(line=>{
     const name=line.speaker==='narrator'?'':storySpeakerName(line.speaker);
-    return `<article>${name?`<b>${mapStoryEscape(name)}</b>`:''}<p>${mapStoryEscape(mapStoryNodeText(line))}</p></article>`;
+    return `<article>${name?`<b>${mapStoryEscape(storySpeakerLabel(name))}</b>`:''}<p>${mapStoryEscape(mapStoryNodeText(line))}</p></article>`;
   }).join('');
   mapStoryTypewriter=createStoryTypewriter(textElement,text,()=>{
     if(!mapStoryPresentationCurrent(ui))return;

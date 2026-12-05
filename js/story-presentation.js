@@ -100,7 +100,8 @@ function renderStoryStage(container,card,characters,previous=new Map()){
 function presentStoryCard(host,card,characters,text,previous){
   renderStoryStage(host.querySelector('.map-story-character-stage'),card,characters,previous);
   const name=host.querySelector('.story-scene-nameplate');
-  name.textContent=card.nameplate??(card.kind==='dialogue'?card.speaker||'':'');
+  const label=card.nameplate??(card.kind==='dialogue'?card.speaker||'':'');
+  name.textContent=storySpeakerLabel(label,card.playerName);
   name.hidden=!name.textContent;
   const body=host.querySelector('.story-scene-text');
   body.classList.toggle('is-narration',card.kind!=='dialogue');

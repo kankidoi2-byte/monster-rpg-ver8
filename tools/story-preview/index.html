@@ -23,6 +23,8 @@
 const scene=document.querySelector('.story-authored-scene');
 const pages=STORY_SCENES.get('ch01_ep01_between').steps.filter(card=>card.presentation!=='skip');
 const panel=scene.querySelector('.story-scene-panel'),controls=document.getElementById('pageControls');
+// Preview names stay in the URL fragment. Never access a game save here.
+const playerName=new URLSearchParams(location.hash.slice(1)).get('playerName')?.trim().slice(0,20);
 let index=0;
 function showPage(){
   const card=pages[index];scene.dataset.card=card.id;
@@ -30,7 +32,7 @@ function showPage(){
   const picture=card.presentation==='picture';
   panel.hidden=picture;
   (picture?scene:panel).append(controls);
-  presentStoryCard(scene,card,STORY_CHARACTERS,picture?'':card.text);
+  presentStoryCard(scene,{...card,playerName},STORY_CHARACTERS,picture?'':card.text);
   document.querySelector('#previewProgress').textContent=(index+1)+' / '+pages.length;
   document.querySelector('#previous').disabled=index===0;
   document.querySelector('#next').disabled=index===pages.length-1;
