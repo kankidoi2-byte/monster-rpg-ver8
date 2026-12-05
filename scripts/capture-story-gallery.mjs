@@ -128,7 +128,14 @@ try{
             if(group==='interrupt'){prologuePart2Raid.index=index;renderProloguePart2Raid();return '#prologuePart2Raid';}
             mapStoryUi.phase=phase;mapStoryUi.cursor=index;renderMapStory();mapStoryTypewriter.finish();return '#mapStoryContent';
           },{group,id:seq.id,phase:seq.phase,index,row,variant});
-          await capture(selector,seq,row,variant);
+          // These events now replace the dialogue stage with a dedicated practice screen.
+          if(group==='late'&&row.kind==='event'&&['synthesis','equipment','freeCharacterGacha'].includes(row.action)){
+            assert.equal(await page.evaluate(()=>document.body.dataset.storyPractice),row.action);
+            const file='images/late-'+seq.id+'-'+row.id+'.jpg';
+            await page.screenshot({path:out+'/'+file,type:'jpeg',quality:78,animations:'disabled'});
+            photos.push({group,episode:seq.id,title:seq.title,id:row.id,variant,file});
+            await page.evaluate(()=>show('prologuePart2'));
+          }else await capture(selector,seq,row,variant);
         }
       }
       if(group==='optional')await page.evaluate(()=>prologuePart2CloseOptional(false));

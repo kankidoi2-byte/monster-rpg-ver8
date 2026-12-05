@@ -91,7 +91,7 @@ for(const e of d.episodes){
   const previous=e.steps[i-1],now=e.steps[i];
   if(previous.scene!==now.scene)continue;
   for(const [slot,id] of Object.entries(previous.stage)){
-   if(Object.values(now.stage).includes(id))assert.equal(now.stage[slot],id,now.id);
+   if(Object.values(now.stage).includes(id))assert.equal(now.stage[now.move?.[id]||slot],id,now.id);
   }
  }
 }

@@ -34,10 +34,12 @@ try{
   const reward=await page.evaluate(()=>GRASSLAND_STORY.episodes[0].firstReward);
   await root.getByRole('button',{name:'第1話を始める'}).click();
   await root.getByRole('button',{name:'会話スキップ'}).click();
+  assert.equal(await root.locator('[data-slot="right"][data-actor="slime"]').count(),1,'enemy stays on battle preparation');
   await root.getByRole('button',{name:'戦闘開始'}).click();
   await page.evaluate(()=>{eHp=0;win();});
   await page.getByRole('button',{name:'物語の続きを見る'}).click();
   assert.equal(await page.evaluate(()=>mapStoryState().resume.phase),'post');
+  assert.equal(await root.locator('[data-actor="slime"]').count(),0,'the first slime has retreated');
   assert.equal(await page.evaluate(()=>save.coins),coinsBefore+reward.coins);
   // Victory has already saved its reward. Reload before finishing the dialogue.
   await page.reload({waitUntil:'networkidle'});
@@ -107,6 +109,8 @@ async function checkDialogueResume(page,root,storyId){
   },storyId);
   await root.getByRole('button',{name:'第1話を始める'}).click();
   await root.getByRole('button',{name:'会話スキップ'}).click();
+  const enemy=storyId==='grassland_whose'?'slime':'freigal';
+  assert.equal(await root.locator('[data-slot="right"]').getAttribute('data-actor'),enemy);
   await root.getByRole('button',{name:'戦闘開始'}).click();
   await page.evaluate(()=>{eHp=0;win();});
   await page.getByRole('button',{name:'物語の続きを見る'}).click();
