@@ -47,7 +47,7 @@ for(const sequence of [live,...readers]){
     const current=sequence[i],previous=sequence[i-1];
     if(current.scene!==previous.scene||current.background!==previous.background)continue;
     for(const [slot,id] of Object.entries(previous.stage)){
-      if(Object.values(current.stage).includes(id))assert.equal(current.stage[slot],id,current.id);
+      if(Object.values(current.stage).includes(id))assert.equal(current.stage[current.move?.[id]||slot],id,current.id);
     }
   }
 }

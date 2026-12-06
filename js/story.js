@@ -39,6 +39,8 @@ const EARLY_STORY_STAGES=Object.freeze({
   empty:{},
   awakening:{center:'gnosis'},
   road:{left:'gnosis'},
+  surrounded:{left:'gnosis',center:'elna',right:'slime'},
+  summons:{left:'gnosis',center:'freigal',right:'aquaron'},
   rescue:{left:'gnosis',right:'elna'},
   city:{left:'gnosis',right:'stella'},
   students:{center:'lumina',right:'stella'},
@@ -50,8 +52,8 @@ const EARLY_STORY_CUTS=Object.freeze({
   intro_gnosis:{1:'awakening'},gnosis_call_2:{1:'awakening'},gnosis_call_3:{1:'awakening'},
   gnosis_reveal:{1:'awakening'},gnosis_name:{1:'awakening'},gnosis_contract_power:{1:'awakening'},gnosis_descent:{1:'awakening'},
 
-  elna_encounter:{1:'road',3:'rescue'},gnosis_rescue_alert:{1:'rescue'},gnosis_starter_contracts:{1:'rescue'},
-  starter_contracts_received:{1:'rescue'},elna_guest_join:{1:'rescue'},elna_rescue_start:{1:'rescue'},
+  elna_encounter:{1:'road',3:'surrounded'},gnosis_rescue_alert:{1:'surrounded'},gnosis_starter_contracts:{1:'surrounded'},
+  starter_contracts_received:{1:'summons'},elna_guest_join:{1:'surrounded'},elna_rescue_start:{1:'surrounded'},
   elna_rescue_complete:{1:'rescue'},elna_contract_intro:{1:'rescue'},elna_contract_consent:{1:'rescue'},
   elna_contract_execute:{1:'rescue'},elna_contract_departure:{1:'rescue',4:'road'},elna_contract_body:{1:'road'},
 
@@ -83,9 +85,15 @@ function earlyPrologueStoryCard(stepId,pageNumber,page){
   const stage=EARLY_STORY_STAGES[cuts[cut]];
   const speakers=page.speaker==='？？？'?EARLY_STORY_MASKED_SPEAKERS[stepId]
     :page.speaker==='ステラ・ルミナ'?['stella','lumina']:undefined;
-  return {stage,kind:page.speaker?'dialogue':'narration',speaker:page.speaker,speakers,
-    faceArt:stage.right==='elna'?'elna':undefined,face:page.face,
-    listenerFace:stage.right==='elna'?EARLY_ELNA_LISTENER_FACES[stepId]:undefined,
+  const hasElna=Object.values(stage).includes('elna');
+  // The rescue cuts are shared by live pages and direct replay seeks.
+  const directions=stepId==='elna_encounter'&&pageNumber===3?{enter:{center:'elna',right:'slime'}}
+    :stepId==='starter_contracts_received'?{exit:['elna','slime'],enter:{center:'freigal',right:'aquaron'}}
+    :stepId==='elna_guest_join'&&pageNumber===1?{exit:['freigal','aquaron'],enter:{center:'elna',right:'slime'}}
+    :stepId==='elna_rescue_complete'&&pageNumber===1?{exit:['slime'],move:{elna:'right'}}:{};
+  return {stage,...directions,kind:page.speaker?'dialogue':'narration',speaker:page.speaker,speakers,
+    faceArt:hasElna?'elna':undefined,face:page.face,
+    listenerFace:hasElna?EARLY_ELNA_LISTENER_FACES[stepId]:undefined,
     motion:page.storyMotion?{character:'galdra',name:page.storyMotion}:undefined};
 }
 

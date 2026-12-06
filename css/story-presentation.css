@@ -15,6 +15,8 @@
 .story-scene-log p{white-space:pre-wrap;line-height:1.7}
 .story-scene-bg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;animation:story-scene-drift 26s ease-in-out infinite alternate}
 .story-scene-portrait{object-fit:contain;filter:brightness(.5) saturate(.75);transition:opacity .38s,filter .3s,transform .3s,left .4s}
+/* A silent encounter is the focus of the shot, even without a speaking line. */
+.story-scene-portrait[data-monster]{filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
 .story-scene-portrait.is-speaking{filter:drop-shadow(0 0 12px rgba(0,0,0,.35))}
 .story-scene-cue{color:#e2cd96;animation:story-scene-cue 1s ease-in-out infinite}
 @keyframes story-scene-drift{from{transform:scale(1) translateY(0)}to{transform:scale(1.06) translateY(-1.2%)}}

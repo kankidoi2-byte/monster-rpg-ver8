@@ -179,8 +179,11 @@ function renderMapStoryDialogue(){
   const scene=document.querySelector('#mapStoryContent .story-authored-scene');
   if(!scene)return;
   const speaker=storySpeakerName(node?.speaker);
+  // The live preparation screen has no node. Keep the last shot until battle starts.
+  const shot=node||(!ui.replay&&ui.phase==='pre'?nodes.at(-1):null);
   const card={
-    stage:node?node.stage:MAP_STORY_STAGES.scenery,
+    stage:shot?.stage||MAP_STORY_STAGES.scenery,
+    portraitScales:shot?.portraitScales,
     kind:node?.kind==='dialogue'?'dialogue':'narration',
     speaker,
     nameplate:node?.speaker==='narrator'&&isVolcano?'':speaker

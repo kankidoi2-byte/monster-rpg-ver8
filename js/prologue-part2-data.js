@@ -136,7 +136,10 @@
           "background": "images/maps/grassland.webp",
           "display": false,
           "scene": "wagon",
-          "stage": {"left": "gnosis", "center": "tobia", "right": "galdra"},
+          "exit": ["gnosis", "galdra"],
+          "move": {"tobia": "left"},
+          "enter": {"center": "goblin", "right": "slime"},
+          "stage": {"left": "tobia", "center": "goblin", "right": "slime"},
           "presentation": "narration"
         },
         {
@@ -148,7 +151,9 @@
           "sourceLine": 225,
           "background": "images/maps/grassland.webp",
           "scene": "wagon",
-          "stage": {"left": "gnosis", "center": "tobia", "right": "galdra"}
+          "exit": ["tobia"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "goblin", "right": "slime"}
         },
         {
           "id": "pb_07_pre_12",
@@ -159,7 +164,7 @@
           "sourceLine": 226,
           "background": "images/maps/grassland.webp",
           "scene": "wagon",
-          "stage": {"left": "gnosis", "center": "tobia", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "goblin", "right": "slime"}
         },
         {
           "id": "pb_07_pre_13",
@@ -170,7 +175,7 @@
           "sourceLine": 227,
           "background": "images/maps/grassland.webp",
           "scene": "wagon",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "goblin", "right": "slime"}
         },
         {
           "id": "pb_07_battle",
@@ -182,7 +187,7 @@
           "background": "images/maps/grassland.webp",
           "battleId": "p2_07_a",
           "scene": "wagon",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "goblin", "right": "slime"}
         },
         {
           "id": "pb_07_contract",
@@ -192,6 +197,8 @@
           "grantKey": "practiceContractScroll",
           "quantity": 1,
           "scene": "wagon",
+          "exit": ["goblin", "slime"],
+          "enter": {"right": "galdra"},
           "stage": {"left": "gnosis", "right": "galdra"}
         },
         {
@@ -245,7 +252,9 @@
           "sourceLine": 232,
           "background": "images/maps/grassland.webp",
           "scene": "wagon",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "exit": ["galdra"],
+          "enter": {"right": "goblin"},
+          "stage": {"left": "gnosis", "right": "goblin"}
         },
         {
           "id": "p2_07_b_start",
@@ -253,7 +262,7 @@
           "battleId": "p2_07_b",
           "background": "images/maps/grassland.webp",
           "scene": "wagon",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "right": "goblin"}
         },
         {
           "id": "pb_07_post_01",
@@ -265,6 +274,8 @@
           "background": "images/maps/grassland.webp",
           "display": false,
           "scene": "wagon",
+          "exit": ["goblin"],
+          "enter": {"center": "tobia"},
           "stage": {"left": "gnosis", "center": "tobia"},
           "presentation": "narration"
         },
@@ -978,7 +989,8 @@
           "background": "images/maps/bg_city_gate.webp",
           "display": false,
           "scene": "gate",
-          "stage": {},
+          "enter": {"center": "sylphin", "right": "grassbeat"},
+          "stage": {"center": "sylphin", "right": "grassbeat"},
           "presentation": "narration"
         },
         {
@@ -990,7 +1002,8 @@
           "sourceLine": 304,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "gate",
-          "stage": {"right": "brigitte"}
+          "enter": {"left": "brigitte"},
+          "stage": {"left": "brigitte", "center": "sylphin", "right": "grassbeat"}
         },
         {
           "id": "pb_09_pre_03",
@@ -1002,6 +1015,9 @@
           "sourceLine": 305,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "gate",
+          "exit": ["sylphin", "grassbeat"],
+          "move": {"brigitte": "right"},
+          "enter": {"left": "gnosis", "center": "elna"},
           "stage": {"left": "gnosis", "center": "elna", "right": "brigitte"},
           "faceArt": "elna"
         },
@@ -1040,7 +1056,10 @@
           "background": "images/maps/bg_city_gate.webp",
           "display": false,
           "scene": "gate",
-          "stage": {"right": "brigitte"},
+          "exit": ["gnosis", "elna"],
+          "move": {"brigitte": "left"},
+          "enter": {"center": "spaquinn", "right": "volteck"},
+          "stage": {"left": "brigitte", "center": "spaquinn", "right": "volteck"},
           "presentation": "narration"
         },
         {
@@ -1052,7 +1071,7 @@
           "sourceLine": 309,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "gate",
-          "stage": {"right": "brigitte"}
+          "stage": {"left": "brigitte", "center": "spaquinn", "right": "volteck"}
         },
         {
           "id": "pb_09_pre_08",
@@ -1063,7 +1082,7 @@
           "sourceLine": 310,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "gate",
-          "stage": {"right": "brigitte"}
+          "stage": {"left": "brigitte", "center": "spaquinn", "right": "volteck"}
         },
         {
           "id": "pb_09_pre_09",
@@ -1074,7 +1093,9 @@
           "sourceLine": 311,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "gate",
-          "stage": {"right": "mireille"}
+          "exit": ["brigitte", "spaquinn", "volteck"],
+          "enter": {"left": "mireille", "right": "sylphin"},
+          "stage": {"left": "mireille", "right": "sylphin"}
         },
         {
           "id": "pb_09_pre_10",
@@ -1086,6 +1107,8 @@
           "background": "images/maps/bg_city_gate.webp",
           "display": false,
           "scene": "gate",
+          "exit": ["sylphin"],
+          "move": {"mireille": "right"},
           "stage": {"right": "mireille"},
           "presentation": "narration"
         },
@@ -1131,7 +1154,9 @@
           "sourceLine": 316,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "gate",
-          "stage": {"left": "gnosis"}
+          "exit": ["tobia", "bordo"],
+          "enter": {"left": "gnosis", "right": "grassbeat"},
+          "stage": {"left": "gnosis", "right": "grassbeat"}
         },
         {
           "id": "pb_09_battle",
@@ -1143,7 +1168,7 @@
           "background": "images/maps/bg_city_gate.webp",
           "battleId": "p2_09_a",
           "scene": "gate",
-          "stage": {"left": "gnosis"}
+          "stage": {"left": "gnosis", "right": "grassbeat"}
         },
         {
           "id": "pb_09_post_01",
@@ -1155,6 +1180,8 @@
           "background": "images/maps/bg_city_gate.webp",
           "display": false,
           "scene": "evacuation",
+          "exit": ["gnosis", "grassbeat"],
+          "enter": {"right": "elna"},
           "stage": {"right": "elna"},
           "faceArt": "elna",
           "presentation": "narration"
@@ -1181,7 +1208,9 @@
           "sourceLine": 321,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "evacuation",
-          "stage": {"left": "gnosis", "right": "brigitte"}
+          "exit": ["elna"],
+          "enter": {"left": "brigitte", "center": "spaquinn", "right": "volteck"},
+          "stage": {"left": "brigitte", "center": "spaquinn", "right": "volteck"}
         },
         {
           "id": "pb_09_post_04",
@@ -1192,7 +1221,9 @@
           "sourceLine": 322,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "evacuation",
-          "stage": {"left": "gnosis", "right": "brigitte"}
+          "exit": ["brigitte"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "spaquinn", "right": "volteck"}
         },
         {
           "id": "pb_09_post_05",
@@ -1203,7 +1234,9 @@
           "sourceLine": 323,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "evacuation",
-          "stage": {"left": "gnosis", "right": "brigitte"}
+          "exit": ["gnosis"],
+          "enter": {"left": "brigitte"},
+          "stage": {"left": "brigitte", "center": "spaquinn", "right": "volteck"}
         },
         {
           "id": "p2_09_b_start",
@@ -1211,7 +1244,7 @@
           "battleId": "p2_09_b",
           "background": "images/maps/bg_city_gate.webp",
           "scene": "evacuation",
-          "stage": {"left": "gnosis", "right": "brigitte"}
+          "stage": {"left": "brigitte", "center": "spaquinn", "right": "volteck"}
         },
         {
           "id": "pb_09_post_06",
@@ -1223,7 +1256,7 @@
           "background": "images/maps/bg_city_gate.webp",
           "display": false,
           "scene": "retreat",
-          "stage": {"right": "brigitte"},
+          "stage": {"left": "brigitte", "center": "spaquinn", "right": "volteck"},
           "narrationText": "ブリジットが槍で地面を叩き、城門の外へ退路を示す。",
           "presentation": "narration"
         },
@@ -1236,6 +1269,8 @@
           "sourceLine": 325,
           "background": "images/maps/bg_city_gate.webp",
           "scene": "retreat",
+          "exit": ["spaquinn", "volteck"],
+          "move": {"brigitte": "right"},
           "stage": {"right": "brigitte"}
         },
         {
@@ -1311,7 +1346,8 @@
           "background": "images/maps/bg_medical_tent.webp",
           "display": false,
           "scene": "triage",
-          "stage": {"left": "gnosis", "center": "elna", "right": "selene"},
+          "enter": {"left": "elna", "center": "grassbeat", "right": "selene"},
+          "stage": {"left": "elna", "center": "grassbeat", "right": "selene"},
           "presentation": "narration"
         },
         {
@@ -1323,7 +1359,9 @@
           "sourceLine": 336,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
-          "stage": {"left": "gnosis", "center": "elna", "right": "selene"}
+          "exit": ["elna"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "grassbeat", "right": "selene"}
         },
         {
           "id": "pb_10_pre_03",
@@ -1334,7 +1372,9 @@
           "sourceLine": 337,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
-          "stage": {"left": "gnosis", "center": "elna", "right": "selene"}
+          "exit": ["gnosis"],
+          "enter": {"left": "elna"},
+          "stage": {"left": "elna", "center": "grassbeat", "right": "selene"}
         },
         {
           "id": "pb_10_pre_04",
@@ -1346,7 +1386,9 @@
           "background": "images/maps/bg_medical_tent.webp",
           "display": false,
           "scene": "triage",
-          "stage": {"left": "gnosis", "center": "elna", "right": "selene"},
+          "exit": ["elna"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "grassbeat", "right": "selene"},
           "presentation": "narration"
         },
         {
@@ -1358,7 +1400,7 @@
           "sourceLine": 339,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
-          "stage": {"left": "gnosis", "center": "elna", "right": "selene"}
+          "stage": {"left": "gnosis", "center": "grassbeat", "right": "selene"}
         },
         {
           "id": "pb_10_pre_06",
@@ -1369,7 +1411,9 @@
           "sourceLine": 340,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
-          "stage": {"left": "tobia", "center": "elna", "right": "selene"}
+          "exit": ["gnosis"],
+          "enter": {"left": "tobia"},
+          "stage": {"left": "tobia", "center": "grassbeat", "right": "selene"}
         },
         {
           "id": "pb_10_pre_07",
@@ -1380,7 +1424,7 @@
           "sourceLine": 341,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
-          "stage": {"left": "tobia", "center": "elna", "right": "selene"}
+          "stage": {"left": "tobia", "center": "grassbeat", "right": "selene"}
         },
         {
           "id": "pb_10_pre_08",
@@ -1391,7 +1435,9 @@
           "sourceLine": 342,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
-          "stage": {"left": "tobia", "center": "elna", "right": "selene"}
+          "exit": ["tobia"],
+          "enter": {"left": "elna"},
+          "stage": {"left": "elna", "center": "grassbeat", "right": "selene"}
         },
         {
           "id": "pb_10_pre_09",
@@ -1402,6 +1448,8 @@
           "sourceLine": 343,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
+          "exit": ["elna", "grassbeat"],
+          "enter": {"left": "brigitte"},
           "stage": {"left": "brigitte", "right": "selene"}
         },
         {
@@ -1471,7 +1519,9 @@
           "background": "images/maps/bg_medical_tent.webp",
           "display": false,
           "scene": "triage",
-          "stage": {"center": "galdra"},
+          "exit": ["gnosis", "selene"],
+          "enter": {"center": "galdra", "right": "grassbeat"},
+          "stage": {"center": "galdra", "right": "grassbeat"},
           "presentation": "narration"
         },
         {
@@ -1483,7 +1533,7 @@
           "sourceLine": 351,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "triage",
-          "stage": {"center": "galdra"}
+          "stage": {"center": "galdra", "right": "grassbeat"}
         },
         {
           "id": "pb_10_post_05",
@@ -1494,6 +1544,8 @@
           "sourceLine": 352,
           "background": "images/maps/bg_medical_tent.webp",
           "scene": "departure",
+          "exit": ["galdra", "grassbeat"],
+          "enter": {"left": "tobia", "right": "brigitte"},
           "stage": {"left": "tobia", "right": "brigitte"}
         },
         {
@@ -2136,7 +2188,10 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "caravan",
-          "stage": {"left": "gnosis", "right": "safira"},
+          "exit": ["gnosis"],
+          "move": {"safira": "left"},
+          "enter": {"center": "nightmare", "right": "thornbeat"},
+          "stage": {"left": "safira", "center": "nightmare", "right": "thornbeat"},
           "presentation": "narration"
         },
         {
@@ -2148,7 +2203,9 @@
           "sourceLine": 417,
           "background": "images/maps/forest.webp",
           "scene": "caravan",
-          "stage": {"left": "gnosis", "right": "safira"}
+          "exit": ["safira"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "nightmare", "right": "thornbeat"}
         },
         {
           "id": "pb_12_pre_07",
@@ -2159,7 +2216,9 @@
           "sourceLine": 418,
           "background": "images/maps/forest.webp",
           "scene": "caravan",
-          "stage": {"left": "gnosis", "right": "safira"}
+          "exit": ["gnosis"],
+          "enter": {"left": "safira"},
+          "stage": {"left": "safira", "center": "nightmare", "right": "thornbeat"}
         },
         {
           "id": "pb_12_pre_08",
@@ -2170,7 +2229,9 @@
           "sourceLine": 419,
           "background": "images/maps/forest.webp",
           "scene": "caravan",
-          "stage": {"left": "gnosis", "right": "safira"}
+          "exit": ["safira"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "nightmare", "right": "thornbeat"}
         },
         {
           "id": "pb_12_pre_09",
@@ -2181,7 +2242,7 @@
           "sourceLine": 420,
           "background": "images/maps/forest.webp",
           "scene": "caravan",
-          "stage": {"left": "gnosis", "right": "safira"}
+          "stage": {"left": "gnosis", "center": "nightmare", "right": "thornbeat"}
         },
         {
           "id": "pb_12_battle",
@@ -2193,7 +2254,7 @@
           "background": "images/maps/forest.webp",
           "battleId": "p2_12_a",
           "scene": "caravan",
-          "stage": {"left": "gnosis", "right": "safira"}
+          "stage": {"left": "gnosis", "center": "nightmare", "right": "thornbeat"}
         },
         {
           "id": "pb_12_post_01",
@@ -2205,6 +2266,8 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "bridge",
+          "exit": ["gnosis", "nightmare", "thornbeat"],
+          "enter": {"right": "safira"},
           "stage": {"right": "safira"},
           "presentation": "narration"
         },
@@ -2394,7 +2457,9 @@
           "sourceLine": 443,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "move": {"galdra": "center"},
+          "enter": {"right": "morglum"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"}
         },
         {
           "id": "pb_13_pre_04",
@@ -2405,7 +2470,7 @@
           "sourceLine": 444,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"}
         },
         {
           "id": "pb_13_pre_05",
@@ -2417,7 +2482,7 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"},
           "presentation": "narration"
         },
         {
@@ -2429,7 +2494,7 @@
           "sourceLine": 446,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"}
         },
         {
           "id": "pb_13_pre_07",
@@ -2440,7 +2505,7 @@
           "sourceLine": 447,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"}
         },
         {
           "id": "pb_13_battle",
@@ -2452,7 +2517,7 @@
           "background": "images/maps/forest.webp",
           "battleId": "p2_13_a",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"}
         },
         {
           "id": "pb_13_post_01",
@@ -2464,7 +2529,7 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"},
           "narrationText": "モルグラムは一歩だけ下がり、振り返る。",
           "presentation": "narration"
         },
@@ -2477,7 +2542,7 @@
           "sourceLine": 451,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "morglum"}
         },
         {
           "id": "pb_13_post_03",
@@ -2489,7 +2554,10 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "exit": ["gnosis", "galdra"],
+          "enter": {"left": "slime", "center": "grassbeat"},
+          "stage": {"left": "slime", "center": "grassbeat", "right": "morglum"},
+          "portraitScales": {"grassbeat": 0.5},
           "presentation": "narration"
         },
         {
@@ -2501,7 +2569,9 @@
           "sourceLine": 453,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "exit": ["slime", "grassbeat"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "right": "morglum"}
         },
         {
           "id": "pb_13_post_05",
@@ -2512,7 +2582,7 @@
           "sourceLine": 454,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "right": "morglum"}
         },
         {
           "id": "pb_13_post_06",
@@ -2524,7 +2594,10 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "exit": ["gnosis"],
+          "enter": {"left": "slime", "center": "grassbeat"},
+          "stage": {"left": "slime", "center": "grassbeat", "right": "morglum"},
+          "portraitScales": {"grassbeat": 0.5},
           "presentation": "narration"
         },
         {
@@ -2536,7 +2609,9 @@
           "sourceLine": 456,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "exit": ["slime", "grassbeat", "morglum"],
+          "enter": {"left": "gnosis", "center": "galdra", "right": "nightmare"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nightmare"}
         },
         {
           "id": "pb_13_post_08",
@@ -2547,7 +2622,7 @@
           "sourceLine": 457,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nightmare"}
         },
         {
           "id": "pb_13_trait_01",
@@ -2558,7 +2633,7 @@
           "sourceLine": 458,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nightmare"}
         },
         {
           "id": "pb_13_trait_02",
@@ -2569,7 +2644,7 @@
           "sourceLine": 459,
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nightmare"}
         },
         {
           "id": "p2_13_b_start",
@@ -2577,7 +2652,7 @@
           "battleId": "p2_13_b",
           "background": "images/maps/forest.webp",
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nightmare"}
         },
         {
           "id": "pb_13_post_09",
@@ -2589,6 +2664,8 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "valley",
+          "exit": ["nightmare"],
+          "move": {"galdra": "right"},
           "stage": {"left": "gnosis", "right": "galdra"},
           "narrationText": "ナイトメアが谷と反対へ走り去る。",
           "presentation": "narration"
@@ -2657,7 +2734,10 @@
           "background": "images/maps/forest.webp",
           "display": false,
           "scene": "valley",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "exit": ["gnosis", "galdra"],
+          "enter": {"left": "slime", "center": "grassbeat", "right": "morglum"},
+          "stage": {"left": "slime", "center": "grassbeat", "right": "morglum"},
+          "portraitScales": {"grassbeat": 0.5},
           "presentation": "narration"
         },
         {
@@ -2669,6 +2749,8 @@
           "sourceLine": 466,
           "background": "images/maps/forest.webp",
           "scene": "valley",
+          "exit": ["slime", "grassbeat", "morglum"],
+          "enter": {"left": "gnosis", "right": "galdra"},
           "stage": {"left": "gnosis", "right": "galdra"}
         },
         {
@@ -2767,7 +2849,9 @@
           "background": "images/maps/ruined_village.webp",
           "display": false,
           "scene": "fence",
-          "stage": {"left": "gnosis", "right": "regus"},
+          "move": {"regus": "center"},
+          "enter": {"right": "nocle"},
+          "stage": {"left": "gnosis", "center": "regus", "right": "nocle"},
           "presentation": "narration"
         },
         {
@@ -2779,7 +2863,7 @@
           "sourceLine": 479,
           "background": "images/maps/ruined_village.webp",
           "scene": "fence",
-          "stage": {"left": "gnosis", "right": "regus"}
+          "stage": {"left": "gnosis", "center": "regus", "right": "nocle"}
         },
         {
           "id": "pb_14_pre_07",
@@ -2790,7 +2874,7 @@
           "sourceLine": 480,
           "background": "images/maps/ruined_village.webp",
           "scene": "fence",
-          "stage": {"left": "gnosis", "right": "regus"}
+          "stage": {"left": "gnosis", "center": "regus", "right": "nocle"}
         },
         {
           "id": "pb_14_pre_08",
@@ -2802,7 +2886,9 @@
           "background": "images/maps/ruined_village.webp",
           "display": false,
           "scene": "fence",
-          "stage": {"left": "gnosis", "center": "galdra"},
+          "exit": ["regus"],
+          "enter": {"center": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nocle"},
           "presentation": "narration"
         },
         {
@@ -2814,7 +2900,7 @@
           "sourceLine": 482,
           "background": "images/maps/ruined_village.webp",
           "scene": "fence",
-          "stage": {"left": "gnosis", "center": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nocle"}
         },
         {
           "id": "pb_14_pre_10",
@@ -2825,14 +2911,14 @@
           "sourceLine": 483,
           "background": "images/maps/ruined_village.webp",
           "scene": "fence",
-          "stage": {"left": "gnosis", "center": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nocle"}
         },
         {
           "id": "pb_14_link_practice",
           "kind": "event",
           "action": "linkPractice",
           "scene": "fence",
-          "stage": {"left": "gnosis", "center": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nocle"}
         },
         {
           "id": "pb_14_battle",
@@ -2844,7 +2930,7 @@
           "background": "images/maps/ruined_village.webp",
           "battleId": "p2_14_a",
           "scene": "fence",
-          "stage": {"left": "gnosis", "center": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nocle"}
         },
         {
           "id": "pb_14_post_04",
@@ -2856,6 +2942,8 @@
           "background": "images/maps/ruined_village.webp",
           "display": false,
           "scene": "rescue",
+          "exit": ["gnosis", "galdra", "nocle"],
+          "enter": {"right": "regus"},
           "stage": {"right": "regus"},
           "narrationText": "レグスは剣を下ろすと、立ち上がれない旅人の腕を自分の肩へ回す。",
           "presentation": "narration"
@@ -2977,7 +3065,8 @@
           "sourceLine": 503,
           "background": "images/maps/bg_ruined_chapel.webp",
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "enter": {"left": "gnosis", "center": "galdra", "right": "noxvelg"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"}
         },
         {
           "id": "pb_15_pre_02",
@@ -2988,7 +3077,7 @@
           "sourceLine": 504,
           "background": "images/maps/bg_ruined_chapel.webp",
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"}
         },
         {
           "id": "pb_15_pre_03",
@@ -3000,7 +3089,7 @@
           "background": "images/maps/bg_ruined_chapel.webp",
           "display": false,
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"},
           "presentation": "narration"
         },
         {
@@ -3012,7 +3101,7 @@
           "sourceLine": 506,
           "background": "images/maps/bg_ruined_chapel.webp",
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"}
         },
         {
           "id": "pb_15_pre_05",
@@ -3023,7 +3112,7 @@
           "sourceLine": 507,
           "background": "images/maps/bg_ruined_chapel.webp",
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"}
         },
         {
           "id": "pb_15_pre_06",
@@ -3035,7 +3124,7 @@
           "background": "images/maps/bg_ruined_chapel.webp",
           "display": false,
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"},
           "presentation": "narration"
         },
         {
@@ -3047,7 +3136,7 @@
           "sourceLine": 509,
           "background": "images/maps/bg_ruined_chapel.webp",
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"}
         },
         {
           "id": "pb_15_battle",
@@ -3059,7 +3148,7 @@
           "background": "images/maps/bg_ruined_chapel.webp",
           "battleId": "p2_15_a",
           "scene": "chapel",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noxvelg"}
         },
         {
           "id": "pb_15_post_01",
@@ -3071,6 +3160,8 @@
           "background": "images/maps/bg_ruined_chapel.webp",
           "display": false,
           "scene": "chapel",
+          "exit": ["noxvelg"],
+          "move": {"galdra": "right"},
           "stage": {"left": "gnosis", "right": "galdra"},
           "presentation": "narration"
         },
@@ -3654,7 +3745,8 @@
           "background": "images/maps/highland_ruins.webp",
           "display": false,
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "enter": {"left": "gnosis", "center": "voltax", "right": "volmoog"},
+          "stage": {"left": "gnosis", "center": "voltax", "right": "volmoog"},
           "presentation": "narration"
         },
         {
@@ -3666,7 +3758,7 @@
           "sourceLine": 571,
           "background": "images/maps/highland_ruins.webp",
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "voltax", "right": "volmoog"}
         },
         {
           "id": "pb_17_pre_03",
@@ -3678,7 +3770,9 @@
           "background": "images/maps/highland_ruins.webp",
           "display": false,
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "exit": ["voltax"],
+          "enter": {"center": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "volmoog"},
           "presentation": "narration"
         },
         {
@@ -3690,7 +3784,7 @@
           "sourceLine": 573,
           "background": "images/maps/highland_ruins.webp",
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "volmoog"}
         },
         {
           "id": "pb_17_pre_05",
@@ -3701,7 +3795,7 @@
           "sourceLine": 574,
           "background": "images/maps/highland_ruins.webp",
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "volmoog"}
         },
         {
           "id": "pb_17_pre_06",
@@ -3712,7 +3806,7 @@
           "sourceLine": 575,
           "background": "images/maps/highland_ruins.webp",
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "volmoog"}
         },
         {
           "id": "pb_17_battle",
@@ -3724,7 +3818,7 @@
           "background": "images/maps/highland_ruins.webp",
           "battleId": "p2_17_a",
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "volmoog"}
         },
         {
           "id": "pb_17_post_01",
@@ -3736,6 +3830,8 @@
           "background": "images/maps/highland_ruins.webp",
           "display": false,
           "scene": "pillars",
+          "exit": ["volmoog"],
+          "move": {"galdra": "right"},
           "stage": {"left": "gnosis", "right": "galdra"},
           "narrationText": "ボルモーグは岩陰へ退く。一行は火花の届かない遺跡の内側へ入る。",
           "presentation": "narration"
@@ -3969,7 +4065,8 @@
           "background": "images/maps/bg_courtyard_cloister.webp",
           "display": false,
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "enter": {"left": "gnosis", "center": "galdra", "right": "noclaid"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"},
           "presentation": "narration"
         },
         {
@@ -3981,7 +4078,7 @@
           "sourceLine": 601,
           "background": "images/maps/bg_courtyard_cloister.webp",
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"}
         },
         {
           "id": "pb_18_pre_03",
@@ -3993,7 +4090,7 @@
           "background": "images/maps/bg_courtyard_cloister.webp",
           "display": false,
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"},
           "presentation": "narration"
         },
         {
@@ -4005,7 +4102,7 @@
           "sourceLine": 603,
           "background": "images/maps/bg_courtyard_cloister.webp",
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"}
         },
         {
           "id": "pb_18_pre_05",
@@ -4017,7 +4114,7 @@
           "background": "images/maps/bg_courtyard_cloister.webp",
           "display": false,
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"},
           "presentation": "narration"
         },
         {
@@ -4030,7 +4127,7 @@
           "background": "images/maps/bg_courtyard_cloister.webp",
           "display": false,
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"},
           "presentation": "narration"
         },
         {
@@ -4042,7 +4139,7 @@
           "sourceLine": 606,
           "background": "images/maps/bg_courtyard_cloister.webp",
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"}
         },
         {
           "id": "pb_18_battle",
@@ -4054,7 +4151,7 @@
           "background": "images/maps/bg_courtyard_cloister.webp",
           "battleId": "p2_18_a",
           "scene": "corridor",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "noclaid"}
         },
         {
           "id": "pb_18_post_01",
@@ -4067,6 +4164,8 @@
           "display": false,
           "effect": "closeRift",
           "scene": "corridor",
+          "exit": ["noclaid"],
+          "move": {"galdra": "right"},
           "stage": {"left": "gnosis", "right": "galdra"},
           "presentation": "narration"
         },
@@ -4213,7 +4312,10 @@
           "background": "images/maps/starry_plain.webp",
           "display": false,
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "exit": ["gnosis"],
+          "move": {"galdra": "left"},
+          "enter": {"center": "nemesia", "right": "nemes"},
+          "stage": {"left": "galdra", "center": "nemesia", "right": "nemes"},
           "presentation": "narration"
         },
         {
@@ -4225,7 +4327,7 @@
           "sourceLine": 626,
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "galdra", "center": "nemesia", "right": "nemes"}
         },
         {
           "id": "pb_19_pre_05",
@@ -4237,7 +4339,7 @@
           "background": "images/maps/starry_plain.webp",
           "display": false,
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "galdra", "center": "nemesia", "right": "nemes"},
           "presentation": "narration"
         },
         {
@@ -4249,7 +4351,7 @@
           "sourceLine": 628,
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "galdra", "center": "nemesia", "right": "nemes"}
         },
         {
           "id": "pb_19_pre_07",
@@ -4260,7 +4362,9 @@
           "sourceLine": 629,
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "exit": ["galdra"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "nemesia", "right": "nemes"}
         },
         {
           "id": "pb_19_pre_08",
@@ -4272,7 +4376,7 @@
           "background": "images/maps/starry_plain.webp",
           "display": false,
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "stage": {"left": "gnosis", "center": "nemesia", "right": "nemes"},
           "presentation": "narration"
         },
         {
@@ -4284,7 +4388,7 @@
           "sourceLine": 631,
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "nemesia", "right": "nemes"}
         },
         {
           "id": "pb_19_battle",
@@ -4296,7 +4400,7 @@
           "background": "images/maps/starry_plain.webp",
           "battleId": "p2_19_a",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "nemesia", "right": "nemes"}
         },
         {
           "id": "pb_19_post_01",
@@ -4308,7 +4412,10 @@
           "background": "images/maps/starry_plain.webp",
           "display": false,
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "exit": ["nemes"],
+          "move": {"nemesia": "right"},
+          "enter": {"center": "galdra"},
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesia"},
           "narrationText": "ネメスが草むらへ下がる。ネメシアは逃げず、一行との間に立つ。",
           "presentation": "narration"
         },
@@ -4321,7 +4428,7 @@
           "sourceLine": 635,
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesia"}
         },
         {
           "id": "pb_19_post_03",
@@ -4332,7 +4439,7 @@
           "sourceLine": 636,
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesia"}
         },
         {
           "id": "p2_19_b_start",
@@ -4340,7 +4447,7 @@
           "battleId": "p2_19_b",
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"}
+          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesia"}
         },
         {
           "id": "pb_19_post_04",
@@ -4352,6 +4459,8 @@
           "background": "images/maps/starry_plain.webp",
           "display": false,
           "scene": "plain",
+          "exit": ["nemesia"],
+          "move": {"galdra": "right"},
           "stage": {"left": "gnosis", "right": "galdra"},
           "presentation": "skip"
         },
@@ -4365,7 +4474,9 @@
           "background": "images/maps/starry_plain.webp",
           "display": false,
           "scene": "plain",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "exit": ["galdra"],
+          "enter": {"center": "nemes", "right": "nemesia"},
+          "stage": {"left": "gnosis", "center": "nemes", "right": "nemesia"},
           "narrationText": "ネメシアがネメスを草の奥へ先に行かせる。一行はその場にとどまり、二体の行く先を見守る。",
           "presentation": "narration"
         },
@@ -4378,6 +4489,8 @@
           "sourceLine": 639,
           "background": "images/maps/starry_plain.webp",
           "scene": "plain",
+          "exit": ["nemes", "nemesia"],
+          "enter": {"right": "galdra"},
           "stage": {"left": "gnosis", "right": "galdra"}
         },
         {
@@ -4401,7 +4514,8 @@
           "background": "images/maps/starry_plain.webp",
           "display": false,
           "scene": "pillars",
-          "stage": {"left": "gnosis", "right": "galdra"},
+          "enter": {"center": "astralepis"},
+          "stage": {"left": "gnosis", "center": "astralepis", "right": "galdra"},
           "presentation": "narration"
         },
         {
@@ -4413,6 +4527,7 @@
           "sourceLine": 642,
           "background": "images/maps/starry_plain.webp",
           "scene": "pillars",
+          "exit": ["astralepis"],
           "stage": {"left": "gnosis", "right": "galdra"}
         },
         {
@@ -4600,7 +4715,8 @@
           "background": "images/maps/starsea.webp",
           "display": false,
           "scene": "rift",
-          "stage": {"left": "gnosis", "right": "nemesion"},
+          "enter": {"center": "nemes"},
+          "stage": {"left": "gnosis", "center": "nemes", "right": "nemesion"},
           "presentation": "narration"
         },
         {
@@ -4612,7 +4728,7 @@
           "sourceLine": 662,
           "background": "images/maps/starsea.webp",
           "scene": "rift",
-          "stage": {"left": "gnosis", "right": "nemesion"}
+          "stage": {"left": "gnosis", "center": "nemes", "right": "nemesion"}
         },
         {
           "id": "pb_20_pre_10",
@@ -4624,7 +4740,9 @@
           "background": "images/maps/starsea.webp",
           "display": false,
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"},
+          "exit": ["gnosis"],
+          "enter": {"left": "galdra"},
+          "stage": {"left": "galdra", "center": "nemes", "right": "nemesion"},
           "presentation": "narration"
         },
         {
@@ -4636,7 +4754,9 @@
           "sourceLine": 664,
           "background": "images/maps/starsea.webp",
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"}
+          "exit": ["galdra"],
+          "enter": {"left": "gnosis"},
+          "stage": {"left": "gnosis", "center": "nemes", "right": "nemesion"}
         },
         {
           "id": "pb_20_battle",
@@ -4648,7 +4768,7 @@
           "background": "images/maps/starsea.webp",
           "battleId": "p2_20_a",
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"}
+          "stage": {"left": "gnosis", "center": "nemes", "right": "nemesion"}
         },
         {
           "id": "pb_20_post_01",
@@ -4660,7 +4780,9 @@
           "background": "images/maps/starsea.webp",
           "display": false,
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"},
+          "exit": ["gnosis"],
+          "enter": {"left": "galdra"},
+          "stage": {"left": "galdra", "center": "nemes", "right": "nemesion"},
           "presentation": "narration"
         },
         {
@@ -4672,7 +4794,7 @@
           "sourceLine": 668,
           "background": "images/maps/starsea.webp",
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"}
+          "stage": {"left": "galdra", "center": "nemes", "right": "nemesion"}
         },
         {
           "id": "pb_20_post_03",
@@ -4684,7 +4806,7 @@
           "background": "images/maps/starsea.webp",
           "display": false,
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"},
+          "stage": {"left": "galdra", "center": "nemes", "right": "nemesion"},
           "presentation": "narration"
         },
         {
@@ -4696,7 +4818,7 @@
           "sourceLine": 670,
           "background": "images/maps/starsea.webp",
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"}
+          "stage": {"left": "galdra", "center": "nemes", "right": "nemesion"}
         },
         {
           "id": "pb_20_post_05",
@@ -4708,7 +4830,7 @@
           "background": "images/maps/starsea.webp",
           "display": false,
           "scene": "rift",
-          "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"},
+          "stage": {"left": "galdra", "center": "nemes", "right": "nemesion"},
           "presentation": "narration"
         },
         {
@@ -4720,6 +4842,9 @@
           "sourceLine": 672,
           "background": "images/maps/starsea.webp",
           "scene": "rift",
+          "exit": ["nemes"],
+          "move": {"galdra": "center"},
+          "enter": {"left": "gnosis"},
           "stage": {"left": "gnosis", "center": "galdra", "right": "nemesion"}
         },
         {
@@ -5143,7 +5268,9 @@
           "sourceLine": 713,
           "background": "images/maps/starsea.webp",
           "scene": "star-sea",
-          "stage": {"left": "gnosis", "right": "nemesion"}
+          "exit": ["gnosis"],
+          "enter": {"left": "nemes", "center": "astralepis"},
+          "stage": {"left": "nemes", "center": "astralepis", "right": "nemesion"}
         },
         {
           "id": "pb_21_post_07",
@@ -5154,6 +5281,8 @@
           "sourceLine": 714,
           "background": "images/maps/starsea.webp",
           "scene": "star-sea",
+          "exit": ["nemes", "astralepis"],
+          "enter": {"left": "gnosis"},
           "stage": {"left": "gnosis", "right": "nemesion"}
         },
         {
@@ -5348,7 +5477,10 @@
           "display": false,
           "effect": "starShield",
           "scene": "fracture",
-          "stage": {"left": "gnosis", "center": "nemesion", "right": "false_dragon_alfa"},
+          "exit": ["gnosis", "false_dragon_alfa"],
+          "move": {"nemesion": "right"},
+          "enter": {"left": "nemes", "center": "nemesia"},
+          "stage": {"left": "nemes", "center": "nemesia", "right": "nemesion"},
           "presentation": "narration"
         },
         {
@@ -5360,6 +5492,9 @@
           "sourceLine": 735,
           "background": "images/maps/starsea.webp",
           "scene": "fracture",
+          "exit": ["nemes", "nemesia"],
+          "move": {"nemesion": "center"},
+          "enter": {"left": "gnosis", "right": "false_dragon_alfa"},
           "stage": {"left": "gnosis", "center": "nemesion", "right": "false_dragon_alfa"}
         },
         {
@@ -5436,7 +5571,9 @@
           "display": false,
           "effect": "starShield",
           "scene": "fracture",
-          "stage": {"center": "nemesion", "right": "false_dragon_alfa"},
+          "exit": ["gnosis", "galdra", "false_dragon_alfa"],
+          "enter": {"left": "nemes", "center": "nemesia", "right": "nemesion"},
+          "stage": {"left": "nemes", "center": "nemesia", "right": "nemesion"},
           "presentation": "narration"
         },
         {
@@ -5448,6 +5585,9 @@
           "sourceLine": 743,
           "background": "images/maps/starsea.webp",
           "scene": "fracture",
+          "exit": ["nemes", "nemesia"],
+          "move": {"nemesion": "center"},
+          "enter": {"right": "false_dragon_alfa"},
           "stage": {"center": "nemesion", "right": "false_dragon_alfa"}
         },
         {
@@ -6659,7 +6799,8 @@
           "sourceText": "グノーシス：横だ、PrayerName！ まだ一体いたぞ！",
           "sourceLine": 487,
           "background": "images/maps/ruined_village.webp",
-          "stage": {"left": "gnosis"}
+          "enter": {"left": "gnosis", "right": "noclaid"},
+          "stage": {"left": "gnosis", "right": "noclaid"}
         },
         {
           "id": "pb_14_post_03",
@@ -6669,7 +6810,7 @@
           "sourceText": "システム：新しい相手が乱入しました。攻撃対象と味方のHPを確認してください。",
           "sourceLine": 488,
           "background": "images/maps/ruined_village.webp",
-          "stage": {"left": "gnosis"}
+          "stage": {"left": "gnosis", "right": "noclaid"}
         }
       ]
     },

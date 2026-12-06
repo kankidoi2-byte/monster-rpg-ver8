@@ -22,7 +22,9 @@ function digest(value){
 assert.equal(digest(text),'cb55e5235c438a716b13534cddb8579c0dd77a041e9313b917a52a3cc868772f');
 const manuscript=JSON.parse(JSON.stringify(stories));
 for(const story of manuscript)for(const ep of story.episodes){
-  for(const node of [...ep.preNodes,...ep.postNodes])delete node.stage;
+  for(const node of [...ep.preNodes,...ep.postNodes]){
+    for(const key of ['stage','enter','exit','move','portraitScales'])delete node[key];
+  }
 }
 assert.equal(digest(manuscript),'a2a7868ca4c4b82629d4e99ed286dc195db7ca798abc53bb186bf4044a1f6d31');
 
@@ -38,7 +40,8 @@ for(const story of stories)for(const ep of story.episodes){
       for(const [slot,id] of Object.entries(node.stage)){
         assert(['left','center','right'].includes(slot),node.id);
         assert(characters[id]&&fs.existsSync(new URL(characters[id].portrait,root)),id);
-        if(slots.has(id))assert.equal(slot,slots.get(id),node.id);
+        if(slots.has(id)&&slot!==slots.get(id))
+          assert(node.move?.[id]===slot||node.enter?.[slot]===id,node.id);
         slots.set(id,slot);
       }
     }
@@ -47,8 +50,8 @@ for(const story of stories)for(const ep of story.episodes){
 const byId=new Map(stories.flatMap(story=>story.episodes.flatMap(ep=>
   [...ep.preNodes,...ep.postNodes].map(node=>[node.id,node.stage]))));
 assert.deepEqual(byId.get('gl_11_post_08'),{});
-assert.equal(byId.get('vc_05_pre_06a').center,'tsubaki');
-assert.equal(byId.get('vc_05_post_01').center,undefined);
+assert.equal(byId.get('vc_05_pre_06a').right,'tsubaki');
+assert.equal(byId.get('vc_05_post_01').right,'galdra');
 assert.equal(byId.get('vc_07_pre_05').center,'tsubaki');
-assert.deepEqual(byId.get('vc_09_post_09'),{});
+assert.deepEqual(byId.get('vc_09_post_09'),{left:'freiwolf',center:'tsubaki',right:'ignaros'});
 console.log('PASS grassland and volcano staging: 311 complete compositions, stable slots, original manuscript, displayed text, battle and reward data.');

@@ -84,10 +84,11 @@ function renderStoryStage(container,card,characters,previous=new Map()){
     const useFace=card.faceArt===id;
     image.alt=speaking&&card.speaker==='？？？'?card.speaker:person.name;
     image.dataset.actor=id;
+    if(person.monster)image.dataset.monster="true";
     if(card.motion?.character===id)image.dataset.motion=card.motion.name;
     image.className='map-story-speaker story-scene-portrait'+(speaking?' is-speaking':'');
     image.dataset.slot=slot;
-    image.style.setProperty('--portrait-scale',person.scale);
+    image.style.setProperty('--portrait-scale',card.portraitScales?.[id]??person.scale);
     image.style.setProperty('--portrait-lift',person.lift+'%');
     container.append(image);
     if(useFace)showStoryFace(image,person,speaking?card.face:card.listenerFace||'normal',previous.get(person.name));

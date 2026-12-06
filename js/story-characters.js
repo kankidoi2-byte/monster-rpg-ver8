@@ -1,5 +1,37 @@
 // Shared story art. Stage slots reference these IDs, independently of the displayed speaker name.
+function storyMonsterPortrait(name,file,scale,lift){
+  const portrait='images/monsters/motion/'+file+'.webp';
+  return {name,portrait,scale,lift,monster:true,artException:{file:portrait,reason:'モンスターの透過全身絵'}};
+}
+
 const STORY_CHARACTERS=Object.freeze({
+  noxvelg: storyMonsterPortrait('ノクスヴェルグ','noxvelg_v1_static',1.10,0),
+  nightmare: storyMonsterPortrait('ナイトメア','nightmare_v1_static',0.85,0),
+  morglum: storyMonsterPortrait('モルグラム','morglum_v1_static',1.10,0),
+  noclaid: storyMonsterPortrait('ノクレイド','noclaid_v1_static',0.90,0),
+  volmoog: storyMonsterPortrait('ボルモーグ','volmoog_v18_static',0.90,0),
+  nemes: storyMonsterPortrait('ネメス','nemes_v1_static',0.48,0),
+  nemesia: storyMonsterPortrait('ネメシア','nemesia_v1_static',0.85,0),
+  slime: storyMonsterPortrait('スライム','slime_adopted_static',0.45,0),
+  goblin: storyMonsterPortrait('ゴブリン','goblin_v1_static',0.70,0),
+  grassbeat: storyMonsterPortrait('グラスビート','grassbeat_v1_static',0.60,0),
+  thornbeat: storyMonsterPortrait('ソーンビート','thornbeat_v1_static',0.85,0),
+  sylphin: storyMonsterPortrait('シルフィン','sylphin_v1_static',0.50,7),
+  astralepis: storyMonsterPortrait('アストラレピス','astralepis_v1_static',0.42,7),
+  spaquinn: storyMonsterPortrait('スパクイン','spaquinn_v4_static',0.85,7),
+  volteck: storyMonsterPortrait('ボルテック','volteck_v4_static',0.60,7),
+  voltax: storyMonsterPortrait('ボルタックス','voltax_v5_static',1.05,7),
+  nocle: storyMonsterPortrait('ノクル','nocle_v1_static',0.50,0),
+  freigal: storyMonsterPortrait('フレイガル','freigal_v2_static',0.55,0),
+  aquaron: storyMonsterPortrait('アクアロン','aquaron_v3_static',0.55,0),
+  rikasheef: storyMonsterPortrait('リカシーフ','rikasheef_v1_static',0.65,0),
+  zephyray: storyMonsterPortrait('ゼファーレイ','zephyray_v1_static',0.95,7),
+  proto_icegolem: storyMonsterPortrait('ゴーレム','proto_icegolem_v3_static',1.05,0),
+  slime_gold: storyMonsterPortrait('スライムゴールド','slime_gold_v1_static',0.45,0),
+  seralphia: storyMonsterPortrait('セラルフィア','seralphia_v1_static',1.05,0),
+  freiwolf: storyMonsterPortrait('フレイウルフ','freiwolf_v2_static',0.88,0),
+  ignaros: storyMonsterPortrait('イグナロス','ignaros_v1_static',1.00,0),
+  ashleia: storyMonsterPortrait('アシュレイア','ashleia_v2_static',1.10,7),
   "gnosis": {
     "name": "グノーシス",
     "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.compact.png",

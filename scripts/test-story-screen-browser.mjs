@@ -43,7 +43,9 @@ try{
   await page.locator('#tutorialText').click();await page.waitForTimeout(300);await finish();
   const secondText=await page.locator('#tutorialText').innerText();
   await page.locator('#tutorialText').click();await page.waitForTimeout(300);await finish();await shot('episode-two-cast');
-  assert.equal(await page.locator('#tutorialCast img').count(),2);
+  assert.deepEqual(await page.locator('#tutorialCast img:not([data-face-underlay])').evaluateAll(images=>
+    images.map(img=>[img.dataset.slot,img.dataset.actor,img.complete&&img.naturalWidth>0])),
+    [['left','gnosis',true],['center','elna',true],['right','slime',true]],'rescue cast and decoded portraits');
   await page.evaluate(()=>tutorialPresentationLog());
   const rows=await page.locator('#tutorialLogLines p').allTextContents();assert(rows[0].endsWith(firstText));assert(rows[1].endsWith(secondText));await shot('ordered-log');
   await page.locator('#tutorialLog > button').click();
