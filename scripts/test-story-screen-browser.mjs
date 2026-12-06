@@ -18,12 +18,17 @@ try{
   await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
   await page.evaluate(()=>{clearTutorialUi();save=initSave();save.contractor.pendingRankUps=[];clearTimeout(contractorRankUpTimer);closeContractorRankUp();show('home');});
   const start=async(id,persist=false)=>{await page.evaluate(({id,persist})=>startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:id,persist}),{id,persist});};
-  const finish=()=>page.evaluate(()=>tutorialPresentationFinishTyping());
+  const finish=async()=>{
+   const title=page.locator('#tutorialEpisodeCaption button');
+   if(await title.isVisible())await title.tap();
+   return page.evaluate(()=>tutorialPresentationFinishTyping());
+  };
   const current=()=>page.evaluate(()=>tutorialUiState.steps[tutorialUiState.index]?.id);
   const shot=async name=>{if(!name.startsWith('grassland-transition'))await page.waitForTimeout(650);await page.screenshot({path:`${out}/${name}-${viewport.width}.png`,fullPage:true});};
-  await start('intro_gnosis');await finish();await shot('black-start');
+  await start('intro_gnosis');
+  assert.equal(await page.locator('#tutorialEpisodeCaption strong').textContent(),'異世界での目覚め');
+  await page.locator('#tutorialEpisodeCaption button').tap();await finish();await shot('black-start');
   assert.equal(await page.locator('#tutorialSceneLabel').innerText(),'序章 第1話　異世界での目覚め');
-  assert.equal(await page.locator('#tutorialEpisodeCaption').textContent(),'第1話　異世界での目覚め');
   console.log(`PASS Chapter 1 real story heading ${viewport.width}px: 序章 第1話　異世界での目覚め`);
 
   assert((await page.locator('#tutorialBubble').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('linear-gradient'),'navy panel not white theme');
@@ -37,7 +42,7 @@ try{
   await finish();assert(await page.locator('#tutorialNameForm').isVisible());
   await page.locator('#tutorialPlayerNameInput').fill('表示テスト');await shot('name-input');
   await page.locator('#tutorialNameForm button').click();assert.notEqual(await current(),'gnosis_name');
-  await start('elna_encounter');await shot('grassland-transition-start');await page.waitForTimeout(650);await shot('grassland-transition-mid');
+  await start('elna_encounter');await page.locator('#tutorialEpisodeCaption button').tap();await shot('grassland-transition-start');await page.waitForTimeout(650);await shot('grassland-transition-mid');
   await page.waitForTimeout(3000);await finish();
   const firstText=await page.locator('#tutorialText').innerText();
   await page.locator('#tutorialText').click();await page.waitForTimeout(300);await finish();

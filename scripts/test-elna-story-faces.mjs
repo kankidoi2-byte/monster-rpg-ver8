@@ -23,7 +23,10 @@ try {
   const enter = async()=>{await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});};
   await enter();
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('/faces/elna/'))),false);
-  const start = (id,persist=false)=>page.evaluate(([id,persist])=>startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:id,persist}),[id,persist]);
+  const start = async(id,persist=false)=>{
+    await page.evaluate(([id,persist])=>startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:id,persist}),[id,persist]);
+    if(id==='elna_encounter')await page.locator('#tutorialEpisodeCaption button').tap();
+  };
   const turn = ()=>page.evaluate(()=>{tutorialPresentationFinishTyping();tutorialDialogueState.lockedUntil=0;tutorialNext();});
   const check = async(stage,face,speaking=true)=>{
     const img=page.locator(stage+' img[alt="エルナ"]');

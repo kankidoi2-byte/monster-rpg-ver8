@@ -109,3 +109,39 @@ function presentStoryCard(host,card,characters,text,previous){
   body.textContent=text;
   return body;
 }
+
+// The opening belongs to this view only. Repainting a view must not restart
+// its clock, and a detached title must never reopen an abandoned conversation.
+function presentEpisodeTitle(host,owner,{label,title,background,replay},onClose){
+  if(owner.titleScene?.isConnected)return;
+  const scene=document.createElement('div');
+  scene.className='map-story-scene story-episode-title';
+  if(background){
+    const image=document.createElement('img');
+    image.className='story-scene-bg';image.alt='';image.src=background;
+    scene.append(image);
+  }
+  const block=document.createElement('div');
+  block.className='story-episode-copy';
+  const number=document.createElement('span'),heading=document.createElement('strong');
+  number.textContent=label;heading.textContent=title;
+  block.append(number,heading);
+  if(replay){
+    const note=document.createElement('small');
+    note.textContent='読み返し';block.append(note);
+  }
+  const skip=document.createElement('button');
+  skip.type='button';skip.setAttribute('aria-label','タイトルを飛ばして会話へ');
+  scene.append(block,skip);
+  host.replaceChildren(scene);
+  owner.titleScene=scene;
+  const close=()=>{
+    clearTimeout(timer);
+    if(owner.titleScene!==scene||!scene.isConnected)return;
+    scene.remove();owner.titleScene=null;
+    onClose();
+  };
+  const timer=setTimeout(close,2500);
+  skip.onclick=event=>{event.stopPropagation();close();};
+  skip.focus({preventScroll:true});
+}

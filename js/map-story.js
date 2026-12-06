@@ -81,12 +81,12 @@ function startMapStoryEpisode(id,repeat=false){
   }
   if(resume){mapStoryUi={episodeId:id,phase:resume.phase,identity:saveTransactionIdentity()};show('mapStory');renderMapStory();return true;}
   return mapStoryWrite(()=>{mapStoryState().resume={episodeId:id,phase:'pre',nodeId:repeat?null:episode.preNodes[0].id,attemptId:null,rewardCommitted:false,postPending:false,participantUids:[]};},()=>{
-    mapStoryUi={episodeId:id,phase:'pre',identity:saveTransactionIdentity()};show('mapStory');renderMapStory();
+    mapStoryUi={episodeId:id,phase:'pre',titlePending:!repeat,identity:saveTransactionIdentity()};show('mapStory');renderMapStory();
   });
 }
 function readMapStoryEpisode(id){
   if(!mapStoryEpisode(id)||!mapStoryProgress(id).completed||mapStorySaveRetry)return false;
-  mapStoryUi={episodeId:id,phase:'pre',cursor:0,replay:true,identity:saveTransactionIdentity()};show('mapStory');renderMapStory();return true;
+  mapStoryUi={episodeId:id,phase:'pre',cursor:0,replay:true,titlePending:true,identity:saveTransactionIdentity()};show('mapStory');renderMapStory();return true;
 }
 // Stage directions become narration when an existing illustration cannot show them.
 const MAP_STORY_STAGE_COPY={
@@ -144,6 +144,13 @@ function renderMapStoryDialogue(){
   const nodes=ui.phase==='post'?episode.postNodes:episode.preNodes;
   const index=ui.replay?ui.cursor:resume?.nodeId?nodes.findIndex(n=>n.id===resume.nodeId):nodes.length;
   const node=nodes[index],root=document.getElementById('mapStoryContent');
+  const background=BATTLE_MAPIMG[map.id]||map.image;
+  if(ui.titlePending&&typeof presentEpisodeTitle==='function'){
+    return presentEpisodeTitle(root,ui,{label:map.name+' 第'+episode.number+'話',title:episode.title,background,replay:ui.replay},()=>{
+      ui.titlePending=false;
+      if(mapStoryPresentationCurrent(ui))renderMapStoryDialogue();
+    });
+  }
   const lighting=isVolcano?(episode.number>=7&&episode.number<=8?'ash':episode.number>=5&&episode.number<=6?'warm':''):'';
   const text=node?mapStoryNodeText(node):ui.phase==='pre'?(ui.replay?`${mapStoryEnemiesLabel(episode)}との戦闘を切り抜けた。`:`敵：${mapStoryEnemiesLabel(episode)}／推奨Lv.${episode.recommendedLevel}。ストーリー戦では契約できません。`):ui.replay?'戦闘後の会話を読み終えました。':finalEpisode?`${map.name}の物語を読み終えました。`:'戦闘後の会話を読み終えました。次の話へ進めます。';
   const primary=node?'<button type="button" class="map-story-next is-advance-arrow" onclick="mapStoryTap(event)" aria-label="次へ"></button>':ui.phase==='pre'?(ui.replay?'<button type="button" class="map-story-next" onclick="advanceMapStoryNode()">戦闘後へ</button>':`<button type="button" class="map-story-next" onclick="launchMapStoryBattle('${episode.id}')">戦闘開始</button>`):`<button type="button" class="map-story-next" onclick="completeMapStoryEpisode()">${ui.replay?'読み返しを終える':finalEpisode?`${mapName}の物語を終える`:`第${episode.number}話を終える`}</button>`;
@@ -152,12 +159,11 @@ function renderMapStoryDialogue(){
   presentation.seen[ui.phase]=Math.max(presentation.seen[ui.phase]??-1,index);
   if(!node)presentation.auto=false; // Never auto-start battles or grant completion/rewards.
   const seen=nodes.slice(0,Math.min(nodes.length,(presentation.seen[ui.phase]??index)+1));
-  const showCaption=!presentation.captionShown;presentation.captionShown=true;
   const secondary=!node&&ui.phase==='pre'&&!ui.replay?'<button type="button" class="map-story-party" onclick="editMapStoryParty()">編成を確認</button>':'';
   root.innerHTML=`<div class="map-story-scene story-authored-scene${node?.id==='vc_09_post_05'?' map-story-time-skip':''}" data-lighting="${lighting}" onclick="mapStoryTap(event)">
-    <img class="map-story-bg story-scene-bg" src="${mapStoryEscape(BATTLE_MAPIMG[map.id]||map.image)}" alt="${mapName}">
+    <img class="map-story-bg story-scene-bg" src="${mapStoryEscape(background)}" alt="${mapName}">
     <div class="map-story-character-stage"></div>
-    <header class="map-story-heading"><span>${mapName} · ${ui.replay?'読み返し · ':''}${ui.phase==='pre'?'戦闘前':'戦闘後'}</span><h2 id="mapStoryEpisodeTitle" class="${showCaption?'is-intro':''}">第${episode.number}話「${mapStoryEscape(episode.title)}」</h2></header>
+    <header class="map-story-heading"><span>${mapName} · ${ui.replay?'読み返し · ':''}${ui.phase==='pre'?'戦闘前':'戦闘後'}</span><h2 id="mapStoryEpisodeTitle" hidden>第${episode.number}話「${mapStoryEscape(episode.title)}」</h2></header>
     <nav class="story-scene-tools map-story-tools" aria-label="会話の操作">
       <button type="button" id="mapStoryLogButton" onclick="toggleMapStoryLog()">ログ</button>
       <button type="button" id="mapStoryAuto" onclick="toggleMapStoryAuto()" aria-pressed="${presentation.auto}" ${node?'':'disabled'}>自動</button>

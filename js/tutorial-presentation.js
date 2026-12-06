@@ -1,6 +1,8 @@
 // Ephemeral display state only. The tutorial engine remains the sole owner of progress.
 const tutorialPresentation={writer:null,auto:false,timer:null,episode:null,scene:null,log:[],seen:new Set(),key:null};
 function tutorialPresentationStop(){
+  tutorialPresentation.titleScene?.remove();tutorialPresentation.titleScene=null;
+  tutorialPresentation.openedEpisode=null;
   tutorialPresentation.writer?.cancel();clearTimeout(tutorialPresentation.timer);
   tutorialPresentation.writer=null;tutorialPresentation.key=null;tutorialPresentation.auto=false;
   tutorialPresentation.episode=null;tutorialPresentation.scene=null;tutorialPresentation.log=[];
@@ -69,6 +71,31 @@ function tutorialPresentationContext(step){
     :(!storyFlow&&TUTORIAL_FACILITY_HEADINGS[step.screenId])||step.progressLabel;
   return {episode,label};
 }
+function tutorialEpisodeOpening(step,view,overlay){
+  const state=tutorialPresentation,{episode}=tutorialPresentationContext(step);
+  if(!episode||state.openedEpisode===episode.id)return false;
+  if(episode.startStepId!==step.id||tutorialDialogueState.page!==0){
+    // Resuming inside an episode also suppresses its title when paging back.
+    state.openedEpisode=episode.id;
+    return false;
+  }
+  if(state.titleScene?.isConnected)return true;
+  state.writer?.cancel();state.writer=null;clearTimeout(state.timer);
+  clearTutorialTarget();
+  const host=document.getElementById('tutorialEpisodeCaption');
+  host.hidden=false;overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');
+  // The party guide opens directly over Home. A void scene deliberately has no image.
+  const background=Object.hasOwn(PROLOGUE_REPLAY_BACKGROUNDS,view.scene)
+    ?PROLOGUE_REPLAY_BACKGROUNDS[view.scene]
+    :step.screenId==='home'?'images/maps/home_water_mirror_v1.webp':episode.image;
+  presentEpisodeTitle(host,state,{label:'序章 第'+episode.number+'話',title:episode.title,background},()=>{
+    host.hidden=true;
+    if(!tutorialUiState.active||tutorialUiState.steps[tutorialUiState.index]!==step)return;
+    state.openedEpisode=episode.id;
+    renderTutorialStep();
+  });
+  return true;
+}
 function tutorialPresentationRender(step,view){
   const overlay=document.getElementById('tutorialOverlay');if(!overlay||typeof createStoryTypewriter!=='function')return;
   const state=tutorialPresentation,story=Boolean((view.scene||view.portrait)&&!step.target);
@@ -77,12 +104,10 @@ function tutorialPresentationRender(step,view){
   if(state.episode!==episodeKey){state.episode=episodeKey;state.log=[];state.seen.clear();state.scene=null;}
   const key=episodeKey+':'+step.id+':'+tutorialDialogueState.page;
   if(state.key!==key&&episode?.startStepId===step.id&&tutorialDialogueState.page===0){
-    const caption=document.getElementById('tutorialEpisodeCaption');caption.textContent=`第${episode.number}話　${episode.title}`;caption.hidden=false;caption.classList.remove('is-visible');void caption.offsetWidth;caption.classList.add('is-visible');
     const transition=document.getElementById('tutorialSceneTransition');
     const descent=episode.number===2;transition.hidden=!descent;
     transition.classList.remove('is-descent');overlay.classList.remove('is-descent');
     if(descent){void transition.offsetWidth;transition.classList.add('is-descent');overlay.classList.add('is-descent');}
-    caption.style.animationDelay=descent?'1.4s':'0s';
   }
   const text=tutorialResolvedText(view),speaker=tutorialResolvedText({text:view.speaker||''});
   if(!state.seen.has(key)){state.seen.add(key);state.log.push({speaker,text});}

@@ -68,6 +68,8 @@ try{
  await page.evaluate(()=>{openBattleHub();showWorldMapLocation('grassland');});
  await storyButton('grassland_whose','#battleChoiceList').click();assert.equal(await page.locator('.map-story-card').count(),11);
  await page.locator('#mapStory button[onclick="startMapStoryEpisode(\'gl_01\')"]').click();
+ const dismissTitle=()=>page.locator('#mapStory .story-episode-title button').tap();
+ await dismissTitle();
  const nextLine=()=>page.locator('#mapStory .map-story-next');
  const nextPage=async()=>{await page.evaluate(()=>mapStoryTypewriter?.finish());await nextLine().click();};
  const previousPage=async()=>{await page.locator('#mapStoryLogButton').click();await previous().click();};
@@ -140,6 +142,7 @@ try{
  assert.equal(await page.evaluate(()=>mapStoryState().resume.nodeId),savedNode);
  for(let number=1;number<=11;number++){
   const id='gl_'+String(number).padStart(2,'0');if(number!==1)await page.locator(`#mapStory button[onclick="startMapStoryEpisode('${id}')"]`).click();
+  if(number!==1)await dismissTitle();
   while(await page.evaluate(()=>mapStoryState().resume.nodeId!==null))await nextPage();
   if(number===3||number===11)await seedCompletionNotice(number);
   await page.locator(`#mapStory button[onclick="launchMapStoryBattle('${id}')"]`).click();assert(await page.locator('#battle').isVisible());
@@ -165,6 +168,7 @@ try{
  await storyButton('grassland_whose').click();
  const completedSave=await page.evaluate(()=>JSON.stringify(save));
  await page.locator('#mapStory button[onclick="readMapStoryEpisode(\'gl_01\')"]').click();
+ await dismissTitle();
  await skip().click();assert.equal(await page.evaluate(()=>mapStoryUi.phase),'pre');
  await nextPage();assert.equal(await page.evaluate(()=>mapStoryUi.phase),'post');
  await skip().click();await previousPage();assert(await nextLine().isVisible());await skip().click();
@@ -179,6 +183,7 @@ try{
  for(let number=1;number<=9;number++){
   const id='vc_'+String(number).padStart(2,'0');
   await page.getByRole('button',{name:`第${number}話を始める`,exact:true}).click();
+  await dismissTitle();
   if(number===1){
    assert.equal(await page.locator('.map-story-bg').getAttribute('src'),'images/maps/volcano_battle_v1.webp');
    await nextPage();

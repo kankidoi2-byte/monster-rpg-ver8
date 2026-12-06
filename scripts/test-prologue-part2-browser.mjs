@@ -47,6 +47,7 @@ try{
    save.coins=500;for(const ep of prologuePart2Episodes()){if(ep.id===id)break;save.prologuePart2.episodes[ep.id]={...prologuePart2DefaultEpisode(),completed:true,rewardClaimed:true};}
    save.prologuePart2.episodes[id]={...prologuePart2DefaultEpisode(),cursor};saveGame();openProloguePart2(id);
   },{id,cursor});
+  if(cursor===null)await page.locator(".story-episode-title button").click();
  }
  async function next(){await page.evaluate(()=>prologuePart2Typewriter?.finish());await page.locator('#prologuePart2Content [aria-label="次へ"]').click();}
  const card=()=>page.locator('#prologuePart2Content [data-card]').getAttribute('data-card');
@@ -84,6 +85,7 @@ try{
  for(const id of replayIds){
   const replayCard=page.locator(`[data-prologue-replay="${id}"]`);
   await replayCard.click();
+  await page.locator(".story-episode-title button").click();
   const expected=await page.evaluate(id=>storyPrologueReplayEpisode(id).steps.filter(s=>s.kind!=='complete').map(s=>[s.id,prologuePart2PlayerText(s.text)]),id);
   assert(expected.length>0);
   for(const [stepId,text] of expected){

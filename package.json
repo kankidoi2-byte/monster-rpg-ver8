@@ -152,7 +152,7 @@
     "check:sound": "node scripts/test-game-audio.mjs && node scripts/test-game-audio-integration.mjs && node scripts/test-game-audio-browser.mjs && node scripts/test-title-audio-browser.mjs chromium",
     "check:battle-items-browser": "node scripts/test-added-battle-items-browser.mjs && node scripts/test-bulk-items-dialogs-browser.mjs",
     "check:authority": "node scripts/test-authority.mjs && node scripts/test-authority-browser.mjs",
-    "check:story-presentation": "node scripts/test-early-story-stage.mjs && node scripts/test-story-presentation.mjs && node scripts/test-elna-story-faces.mjs && node scripts/test-story-player-name-browser.mjs"
+    "check:story-presentation": "node scripts/test-early-story-stage.mjs && node scripts/test-story-presentation.mjs && node scripts/test-elna-story-faces.mjs && node scripts/test-story-player-name-browser.mjs && node scripts/test-episode-titles-browser.mjs"
   },
   "engines": {
     "node": ">=20"

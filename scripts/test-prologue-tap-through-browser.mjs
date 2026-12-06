@@ -63,6 +63,9 @@ try{
    if(await isVisible('#contractorRankUpOverlay:not(.hidden)')){
     await recordRank();await tap('#contractorRankUpOverlay button');continue;
    }
+   if(await isVisible('.story-episode-title button')){
+    await tap('.story-episode-title button');continue;
+   }
    const state=await page.evaluate(()=>{
     const step=tutorialUiState.steps[tutorialUiState.index];
     return {active:tutorialUiState.active,id:tutorialCurrentStepId(),page:tutorialDialogueState.page,target:step?.target,action:tutorialStepRequiresAction(step),input:step?.input,typing:Boolean(tutorialPresentation.writer&&!tutorialPresentation.writer.isComplete()),busy:typeof busy!=='undefined'&&busy,screen:activeScreenId(),status:currentTutorialState().status};
