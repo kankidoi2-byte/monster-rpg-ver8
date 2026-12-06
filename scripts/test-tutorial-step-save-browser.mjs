@@ -17,8 +17,13 @@ try{
     await page.locator('#titleScreen').dblclick();
     await page.locator('#titleScreen').waitFor({state:'detached'});
   }
+  async function dismissTitle(){
+    const skip=page.locator('#tutorialEpisodeCaption button');
+    if(await skip.isVisible())await skip.tap();
+  }
   async function seed(id){
     assert(await page.evaluate(id=>startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:id,persist:true}),id));
+    await dismissTitle();
     await page.waitForFunction(id=>document.getElementById('tutorialGuideTitle').textContent===tutorialFlowSteps(TUTORIAL_MAIN_FLOW_ID).find(step=>step.id===id).title,id);
   }
   // Fail only the active profile's primary write. Backups, bookmarks and all reads still work.
@@ -45,6 +50,7 @@ try{
     });
   }
   async function expectStep(label,id,checkpoint=id){
+    await dismissTitle();
     const result=await triple();
     console.log(label,...result);
     assert.deepEqual(result,[id,checkpoint,checkpoint],label);

@@ -106,9 +106,8 @@ body.tutorial-growth-skill-open #rosterSheetHost [data-tutorial-skill-edit]{posi
 @keyframes tutorial-descent-light{from{transform:scale(.015);opacity:1}to{transform:scale(5);opacity:1}}
 .is-descent #tutorialStoryBackdrop[data-scene="grassland"]{animation:tutorial-descent-land .8s .6s ease-out both,story-scene-drift 26s 1.4s ease-in-out infinite alternate}
 @keyframes tutorial-descent-land{from{transform:scale(1.15)}to{transform:scale(1)}}
-#tutorialEpisodeCaption{position:fixed;top:19svh;left:0;right:0;text-align:center;pointer-events:none;z-index:4;color:#fff;font:700 clamp(18px,5vw,30px) Georgia,'Noto Serif JP',serif;padding:14px;background:linear-gradient(90deg,transparent,#060a16b8 22%,#060a16b8 78%,transparent);border-block:1px solid #e2cd9699;opacity:0}
-#tutorialEpisodeCaption.is-visible{animation:tutorial-caption 3s ease both}
-@keyframes tutorial-caption{0%,100%{opacity:0}18%,75%{opacity:1}}
+#tutorialEpisodeCaption:not([hidden]){position:fixed;inset:0;z-index:10;pointer-events:auto}
+#tutorialOverlay:has(#tutorialEpisodeCaption:not([hidden]))>:not(#tutorialEpisodeCaption){display:none!important}
 @media(prefers-reduced-motion:reduce){#tutorialSceneTransition.is-descent{animation:tutorial-descent-fade .4s linear both}#tutorialSceneTransition::after{display:none}.is-descent #tutorialStoryBackdrop[data-scene="grassland"]{animation:none}}
 
 /* C: owner approved the generated room before branch integration. */

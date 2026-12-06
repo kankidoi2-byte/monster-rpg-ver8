@@ -820,6 +820,7 @@ function renderTutorialStep(){
   if(!overlay||!bubble)return;
   const partyGuide=step.id==='expedition_party_save'?tutorialExpeditionPartyGuide():null;
   const view=partyGuide?{...tutorialDialogueView(step),...partyGuide}:tutorialDialogueView(step);
+  if(typeof tutorialEpisodeOpening==='function'&&tutorialEpisodeOpening(step,view,overlay))return;
   renderTutorialStoryStep(view);
   bubble.scrollTop=0;
   clearTutorialTarget();

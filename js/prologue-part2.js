@@ -89,7 +89,7 @@ function openProloguePart2(id=prologuePart2CurrentEpisode()?.id,{replay=false}={
   if(!prologuePart2Opened(id)||prologuePart2Retry)return false;
   if(replay!==prologuePart2EpisodeState(id).completed)return false;
   prologuePart2StopText();
-  prologuePart2Ui={id,replay,index:0,identity:saveTransactionIdentity(),seen:[],auto:false};
+  prologuePart2Ui={id,replay,titlePending:replay||prologuePart2EpisodeState(id).cursor==null,index:0,identity:saveTransactionIdentity(),seen:[],auto:false};
   show('prologuePart2');renderProloguePart2();
   return true;
 }
@@ -99,7 +99,7 @@ function openPrologueReplay(id){
   const episode=storyPrologueReplayEpisode(id);
   if(!episode)return false;
   prologuePart2StopText();
-  prologuePart2Ui={id,replay:true,tutorialReplay:episode,index:0,identity:saveTransactionIdentity(),seen:[],auto:false};
+  prologuePart2Ui={id,replay:true,titlePending:true,tutorialReplay:episode,index:0,identity:saveTransactionIdentity(),seen:[],auto:false};
   show('prologuePart2',{readOnlyStoryReplay:true});
   renderProloguePart2();
   return true;
@@ -380,11 +380,17 @@ function renderProloguePart2(){
   if(!root||!episode||ui.identity!==saveTransactionIdentity()||prologuePart2Retry)return;
   const index=prologuePart2Index(episode),step=episode.steps[index];
   if(!step)return;
+  const background=ui.tutorialReplay?step.background:step.background||episode.background;
+  if(ui.titlePending&&typeof presentEpisodeTitle==='function'){
+    return presentEpisodeTitle(root,ui,{label:'序章 '+prologuePart2Label(episode),title:episode.title,background,replay:ui.replay},()=>{
+      ui.titlePending=false;
+      if(ui===prologuePart2Ui)renderProloguePart2();
+    });
+  }
   if(!prologuePart2Conditional(step))return prologuePart2AdvanceEvent(step.id);
   if(step.kind==='battle'&&ui.replay)return prologuePart2AdvanceEvent(step.id);
   if(typeof ProloguePart2Events!=='undefined'&&ProloguePart2Events.openPractice(step))return;
   const previous=new Map([...root.querySelectorAll('.map-story-character-stage img:not([data-face-underlay])')].map(img=>[img.alt,img]));
-  const background=ui.tutorialReplay?step.background:step.background||episode.background;
   const textKind=['dialogue','narration','system'].includes(step.kind)||step.presentation==='narration';
   const picture=step.presentation==='picture';
   const production=step.kind==='production';
@@ -400,12 +406,11 @@ function renderProloguePart2(){
     battle?`<button type="button" class="map-story-next" onclick="prologuePart2StartBattle()">戦闘開始</button><button type="button" onclick="prologuePart2ShowParty()">編成を確認</button><button type="button" onclick="prologuePart2Leave()">戻る</button>`:eventButtons;
   const optional=step.kind==='complete'&&episode.id==='pb_16'?prologuePart2OptionalButtons('episode16'):'';
   const log=ui.seen.map(s=>`<article>${s.speaker?`<b>${prologuePart2Escape(storySpeakerLabel(s.speaker))}</b>`:''}<p>${prologuePart2Escape(s.text)}</p></article>`).join('');
-  const cinematic=!ui.captionShown;ui.captionShown=true;
   root.innerHTML=`<div class="map-story-scene prologue-part2-scene story-authored-scene" data-card="${prologuePart2Escape(step.id)}" data-kind="${step.kind}" data-effect="${prologuePart2Escape(step.effect||'')}" data-gesture="${prologuePart2Escape(step.gesture||'')}" onclick="prologuePart2Tap(event)">
     ${background?`<img class="map-story-bg story-scene-bg" src="${prologuePart2Escape(background)}" alt="">`:''}
     <div class="map-story-character-stage"></div>
     <div class="prologue-part2-effect" aria-hidden="true"></div>
-    <header class="map-story-heading"><span>序章 · ${label}${ui.replay?' · 読み返し':''}</span><h2 id="prologuePart2Title" class="${cinematic?'is-intro':''}">${prologuePart2Escape(episode.title)}</h2></header>
+    <header class="map-story-heading"><span>序章 · ${label}${ui.replay?' · 読み返し':''}</span><h2 id="prologuePart2Title" hidden>${prologuePart2Escape(episode.title)}</h2></header>
     <nav class="story-scene-tools map-story-tools" aria-label="会話の操作">
       <button type="button" onclick="prologuePart2Log()">ログ</button>
       <button type="button" onclick="prologuePart2ToggleAuto()" aria-pressed="${ui.auto}" ${conversation?'':'disabled'}>自動</button>
