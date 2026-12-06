@@ -61,6 +61,7 @@ try{
     assert.equal(await page.evaluate(()=>storyPrologueReplayEpisode('preparations').steps.some(s=>s.sourceId==='request_reward_claim')),false);
     await page.evaluate(()=>{clearTutorialUi();openStoryMode();});
     await page.locator('[data-prologue-replay="preparations"]').click();
+    await page.locator("#prologuePart2Content .story-episode-title button").tap();
     for(let i=0;i<3;i++){
       await page.evaluate(()=>prologuePart2Typewriter?.finish());
       await page.locator('#prologuePart2Content [aria-label="次へ"]').click();
