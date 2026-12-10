@@ -8,6 +8,7 @@ function initSaveManagementUi(){
     <p>機種変更や破損に備えて、セーブデータを端末へ保存できます。</p>
     <p id="replacementRecoveryStatus">${replacementRecoveryStatusText()}</p>
     <p id="backupGenerationStatus"></p>
+    <p id="saveStorageUsage"></p>
     <div class="save-management-actions">
       <button type="button" onclick="exportSaveData()">セーブを書き出す</button>
       <button type="button" onclick="openSaveImport()">セーブを読み込む</button>
@@ -19,13 +20,14 @@ function initSaveManagementUi(){
       <button type="button" onclick="exportReplacementRecovery('after')">置換後候補のセーブを書き出す</button>
       <button type="button" onclick="exportReplacementRecovery('backupBefore')">元のバックアップを書き出す</button>
       <button type="button" onclick="acknowledgeReplacementRecovery()">書き出した復旧記録を確認済みにする</button>
+      <button type="button" onclick="freeSaveStorage()">空き容量を増やす</button>
       <button type="button" id="resumeSoulContractReplacement" onclick="resumeSoulContractReplacement()" ${soulContractReplacementBlocked?'':'hidden'} disabled>現在の主セーブを基準として再開する</button>
       <button type="button" onclick="showSaveRecoveryReport()">修復・移行記録を見る</button>
       <button type="button" onclick="copySaveText('current')">現在の内容をコピー</button>
       <button type="button" onclick="copySaveText('corrupt')">破損内容をコピー</button>
     </div>
     <input id="saveImportInput" type="file" accept="application/json,.json" hidden onchange="importSaveData(this)">`;
-  panel.addEventListener('toggle',()=>{if(panel.open)refreshBackupGenerationStatus();});
+  panel.addEventListener('toggle',()=>{if(panel.open){refreshBackupGenerationStatus();refreshSaveStorageUsage();}});
   resetButton.before(panel);
   refreshReplacementRecoveryStatus();
   refreshBackupGenerationStatus();
