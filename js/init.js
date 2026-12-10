@@ -107,7 +107,8 @@ function enterGameFromTitle(){
   }
   runStartupStep('skill110 notice',showSkill110MigrationNotice);
   if(runStartupStep('auto resume',()=>typeof autoResumeSavedRun==='function'&&autoResumeSavedRun()))return;
-  if (typeof resumeTutorialIfNeeded === 'function') setTimeout(()=>runStartupStep('tutorial',resumeTutorialIfNeeded),0);
+  // Runs in its own task, so a failure there cannot stop the steps above.
+  if (typeof resumeTutorialIfNeeded === 'function') setTimeout(resumeTutorialIfNeeded,0);
 }
 try{ initTitleScreen(); }catch(err){
   console.error('initTitleScreen threw synchronously, forcing home:', err);
