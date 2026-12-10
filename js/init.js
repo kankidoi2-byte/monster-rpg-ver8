@@ -30,11 +30,20 @@ function initSaveManagementUi(){
   refreshReplacementRecoveryStatus();
   refreshBackupGenerationStatus();
 }
+// A failure in an optional startup service is recorded (diagnostics) but must
+// not stop the title, the save-hold banner or the prologue from starting.
+function reportStartupError(label,error){
+  console.error(`${label} failed during startup:`,error);
+  try{
+    if(typeof reportError==='function')reportError(error);
+    else setTimeout(()=>{throw error;},0);
+  }catch(_error){/* Reporting must never interrupt startup. */}
+}
+function runStartupStep(label,step){
+  try{return step();}catch(error){reportStartupError(label,error);return undefined;}
+}
 initSaveManagementUi();
-if(typeof MonsterProfiles!=='undefined')MonsterProfiles.mount();
-if(typeof MonsterAnalytics!=='undefined')MonsterAnalytics.start();
-if(typeof MonsterFeedback!=='undefined')MonsterFeedback.start();
-if(typeof PersonalGifts!=='undefined')PersonalGifts.start();
+runStartupStep('MonsterProfiles.mount',()=>{if(typeof MonsterProfiles!=='undefined')MonsterProfiles.mount();});
 // Backfill only actual loaded individuals, before legacy starter reconstruction
 // can create individuals from encyclopedia history alone.
 const evolutionNativeMigrationInstances = [...(save.instances || [])];
@@ -63,6 +72,8 @@ function initTitleScreen(){
     event.preventDefault();
     if(!event.repeat)activate(event);
   });
+  // bootstrap-guard.js leaves a working title alone.
+  globalThis.__mbTitleReady=true;
 }
 function showSkill110MigrationNotice(){
   if(!save.skill110Migration?.noticePending)return;
@@ -75,25 +86,35 @@ function showSkill110MigrationNotice(){
 function startFromTitle(){
   if(titleStarted) return;
   titleStarted=true;
-  if(typeof gameAudioPlay==='function')gameAudioPlay('start');
+  runStartupStep('title sound',()=>{if(typeof gameAudioPlay==='function')gameAudioPlay('start');});
   const screen=document.getElementById('titleScreen');
   if(screen) screen.classList.add('title-leaving');
-  setTimeout(()=>{
-    document.body.classList.remove('title-mode');
-    if(screen) screen.remove();
-    show('home');
-    // While saving is held, never start story flows that would expect to persist.
-    if(typeof saveHoldActive==='function'&&saveHoldActive()){renderSaveHoldBanner();return;}
-    showSkill110MigrationNotice();
-    if(typeof autoResumeSavedRun==='function'&&autoResumeSavedRun())return;
-    if (typeof resumeTutorialIfNeeded === 'function') setTimeout(resumeTutorialIfNeeded,0);
-  },620);
+  setTimeout(enterGameFromTitle,620);
+}
+// Shared by the title tap and bootstrap-guard.js. Each step runs even when an
+// earlier one throws, so the save-hold banner and the prologue still appear.
+// The flag lives on the function: bootstrap-guard.js may call this after an
+// earlier line of this file threw, before any let/const below it ran.
+function enterGameFromTitle(){
+  if(enterGameFromTitle.entered)return;
+  enterGameFromTitle.entered=true;titleStarted=true;
+  document.body.classList.remove('title-mode');
+  document.getElementById('titleScreen')?.remove();
+  runStartupStep('home',()=>show('home'));
+  // While saving is held, never start story flows that would expect to persist.
+  if(runStartupStep('save hold',()=>typeof saveHoldActive==='function'&&saveHoldActive())){
+    runStartupStep('save hold banner',renderSaveHoldBanner);return;
+  }
+  runStartupStep('skill110 notice',showSkill110MigrationNotice);
+  if(runStartupStep('auto resume',()=>typeof autoResumeSavedRun==='function'&&autoResumeSavedRun()))return;
+  // Runs in its own task, so a failure there cannot stop the steps above.
+  if (typeof resumeTutorialIfNeeded === 'function') setTimeout(resumeTutorialIfNeeded,0);
 }
 try{ initTitleScreen(); }catch(err){
   console.error('initTitleScreen threw synchronously, forcing home:', err);
-  document.body.classList.remove('title-mode');
-  const screen=document.getElementById('titleScreen');
-  if(screen) screen.remove();
-  if (typeof show === 'function') show('home');
-  if (typeof resumeTutorialIfNeeded === 'function') setTimeout(resumeTutorialIfNeeded,0);
+  enterGameFromTitle();
 }
+// Network services start after the game itself is ready. Each one is optional.
+runStartupStep('MonsterAnalytics.start',()=>{if(typeof MonsterAnalytics!=='undefined')MonsterAnalytics.start();});
+runStartupStep('MonsterFeedback.start',()=>{if(typeof MonsterFeedback!=='undefined')MonsterFeedback.start();});
+runStartupStep('PersonalGifts.start',()=>{if(typeof PersonalGifts!=='undefined')PersonalGifts.start();});

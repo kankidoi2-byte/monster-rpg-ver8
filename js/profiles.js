@@ -3,7 +3,15 @@
   'use strict';
   const META='mb_profiles_v1', PICK='mb_profile_tab_v1', BASE='mb_v95c';
   let state=null, slot=1, baseline=null, conflict=false, available=true;
-  const uuid=()=>crypto.randomUUID();
+  // crypto.randomUUID is missing on older browsers (e.g. Safari before 15.4);
+  // without an ID the profiles became unavailable and saving stopped.
+  const uuid=()=>{
+    if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+    const b=crypto.getRandomValues(new Uint8Array(16));
+    b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;
+    const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+    return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+  };
   try{
     const pinned=sessionStorage.getItem(PICK);
     slot=Number(pinned)===2?2:1;

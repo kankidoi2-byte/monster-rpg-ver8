@@ -9,8 +9,9 @@ const d=context.PROLOGUE_PART2_DATA;
 const characters=vm.runInContext(fs.readFileSync('js/story-characters.js','utf8')+';STORY_CHARACTERS',context);
 const portraits=Object.fromEntries(Object.values(characters).map(p=>[p.name,p.portrait]));
 // Golden values from the reviewed legacy script, including branch text and numeric cursor order.
+// 2026-12-09: the player is written as 主人公 in sourceText, but every displayed text uses PrayerName.
 const contentSnapshot=data=>[data.episodes.map(e=>[e.id,e.rewards,e.steps.map(s=>[s.id,s.kind,s.speaker,s.text,s.sourceText,s.variants,s.when,s.action,s.battleId])]),data.optionalCards.map(s=>[s.id,s.speaker,s.text,s.display]),Object.values(data.battles).flatMap(b=>(b.interruptCards||[]).map(s=>[s.id,s.kind,s.speaker,s.text]))];
-assert.equal(createHash('sha256').update(JSON.stringify(contentSnapshot(d))).digest('hex'),'3a77524e6ccd3a05f66ccc7f5a6510605d20f746d2001cac405bee114397a037');
+assert.equal(createHash('sha256').update(JSON.stringify(contentSnapshot(d))).digest('hex'),'cefdca22f918d907feaf8f0dd4dd0407ceb2c4aca08da6644ddb76aaece58552');
 // Keep the speaking cards and the on-stage cast on the same reviewed character form.
 const fullBodyCast = {
   'トビア':'tobia_2', 'ボルド':'bordo_3', 'リゼ':'lize_2', 'ブリジット':'brigitte_3',
@@ -132,7 +133,8 @@ assert.equal(production.length,119);
 for(const s of [...production,...d.battles.p2_14_a.interruptCards.filter(s=>s.kind==='production')]){
  if(s.presentation==='narration'){
   const body=context.prologuePart2ResolveText(s);
-  assert(body.length>0&&s.sourceText.includes(body),s.id);
+  const quoted=String(s.narrationText??s.text).replace(/PrayerName/g,'主人公');
+  assert(body.length>0&&s.sourceText.includes(quoted),s.id);
   assert.doesNotMatch(body,/制作注記|演出：|カメラ|戦闘なし|二戦目へ|勝利後|確定表示/,s.id);
  }
  if(s.presentation==='picture')assert(d.sceneEffects.includes(s.effect),s.id);
@@ -172,3 +174,15 @@ assert.equal(context.save.coins,checkpoint.coins);
 context.prologuePart2SetNext(episode,-1);
 assert.equal(context.save.coins,checkpoint.coins);
 console.log('PASS production text, nine former blank openings, consecutive directions and idempotent milestone boundaries');
+
+// 2026-12-09 decision: story text shows the player's name, never the script word 主人公.
+const shownCards=[...d.episodes.flatMap(e=>e.steps),...d.optionalCards,...Object.values(d.battles).flatMap(b=>b.interruptCards||[])];
+context.save={progress:{tutorial:{playerName:'テスト名'}}};
+let named=0;
+for(const card of shownCards){
+ const shown=[context.prologuePart2ResolveText(card),...Object.values(card.variants||{}).map(v=>context.prologuePart2PlayerText(v))].join('\n');
+ assert.doesNotMatch(shown,/主人公|PrayerName/,card.id);
+ if(/主人公/.test(card.sourceText||'')&&shown.includes('テスト名'))named++;
+}
+assert(named>=35,`player name shown in ${named} cards whose source says 主人公`);
+console.log(`PASS player name replaces 主人公 in ${named} part 2 cards`);
