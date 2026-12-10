@@ -1388,16 +1388,35 @@ function replaceSaveExplicitly(replacement,report,kind){
   return typeof reconcileCharacterGachaRecoveryAfterReplacement==='function'
     ?reconcileCharacterGachaRecoveryAfterReplacement(replacement,commit):commit();
 }
+// A save always carries its monsters (instances) or the caught list, including
+// legacy saves without schemaVersion. Records and unrelated JSON must not
+// pass as an empty save.
+function importFileLooksLikeSave(payload){
+  return isSaveObject(payload)&&(Array.isArray(payload.instances)||Array.isArray(payload.caught));
+}
+// The exported load/recovery record keeps the pre-replacement save as text.
+function importFileRecordBefore(payload){
+  return isSaveObject(payload)&&payload.version===1&&typeof payload.before==='string'&&typeof payload.after==='string'?payload.before:null;
+}
 async function importSaveData(input){
   const file=input?.files?.[0];if(!file)return;
   const identity=saveTransactionIdentity();
   let persisted=false;
   try{
-    const raw=await file.text();const report=[];const imported=parseAndPrepareSave(raw,report);
+    let raw=await file.text();const report=[];
+    let parsed;try{parsed=JSON.parse(raw);}catch(_error){throw new Error('JSONとして読めないファイルです。');}
+    const before=importFileRecordBefore(parsed);
+    if(before!==null){
+      raw=before;
+      try{parsed=JSON.parse(raw);}catch(_error){throw new Error('記録の中の置換前のセーブが壊れています。');}
+    }
+    if(!importFileLooksLikeSave(parsed))throw new Error('セーブデータのファイルではありません。');
+    const imported=parseAndPrepareSave(raw,report);
     if(identity!==saveTransactionIdentity())throw new Error('読み込み中にアカウントが変わったため中止しました。');
-    if(!confirm(`セーブデータを読み込みますか？\n個体 ${imported.instances.length}体／コイン ${imported.coins}\n現在のデータはバックアップされます。`))return;
+    const source=before!==null?'読込・復旧記録の中の、置換前のセーブです。\n':'';
+    if(!confirm(`${source}セーブデータを読み込みますか？\n個体 ${imported.instances.length}体／コイン ${imported.coins}\n現在のデータはバックアップされます。`))return;
     if(identity!==saveTransactionIdentity())throw new Error('アカウントが変わったため中止しました。');
-    if(!await replaceSaveExplicitly(imported,report.concat('ファイルからセーブデータを読込み'),'import'))return;
+    if(!await replaceSaveExplicitly(imported,report.concat(before!==null?'記録ファイルの置換前のセーブを読込み':'ファイルからセーブデータを読込み'),'import'))return;
     persisted=true;location.reload();
   }catch(error){saveTransactionNotice(persisted?'読込結果は保存済みです。画面を再読み込みしてください。':`セーブデータを読み込めませんでした。\n${error.message}`);}finally{input.value='';}
 }
