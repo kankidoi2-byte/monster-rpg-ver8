@@ -12,7 +12,10 @@ npm install --no-save --package-lock=false playwright
 git clone https://github.com/pactforge-studio/monster-rpg-ver8 ../pwa-deployment
 node scripts/assemble-pwa-preview.mjs ../pwa-deployment ../pwa-test-site
 node scripts/test-pwa-browser.mjs ../pwa-test-site
+node scripts/test-pwa-update-title-browser.mjs ../pwa-test-site
 ```
+
+`test-pwa-update-title-browser.mjs` は、診断の「最新の状態へ更新」の結果表示と、更新待ちのまま再起動した直後にタイトルを素早く押しても約3秒で進めることを確かめる。
 
 全国配布前の受信側は Sites v16・マイグレーション 0007。旧アプリ用の送信形式も受理する。移行順は受信側を先にする。受信側の保存・公開は別操作。実機で使うテスト用サーバーは同一端末内で送信IDの種類別件数だけを数え、本番の受信サービスに送信しない。
 

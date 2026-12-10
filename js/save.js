@@ -1158,6 +1158,52 @@ function rollbackSaveTransaction(snapshot){
   }
   return true;
 }
+// localStorage allows about 5M characters for the whole site (all keys), which
+// is unrelated to the device's free space.
+const SITE_STORAGE_LIMIT_CHARS=5*1024*1024;
+const SAVE_QUOTA_NOTICE='このサイト用の保存枠（約5MB）がいっぱいです。セーブ管理の「空き容量を増やす」で古い記録を消してください。';
+function storageQuotaError(error){
+  return !!error&&(error.name==='QuotaExceededError'||error.name==='NS_ERROR_DOM_QUOTA_REACHED'||error.code===22||error.code===1014);
+}
+function siteStorageChars(){
+  try{
+    let chars=0;
+    for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);chars+=key.length+(localStorage.getItem(key)||'').length;}
+    return chars;
+  }catch(_error){return null;}
+}
+function refreshSaveStorageUsage(){
+  const el=typeof document!=='undefined'?document.getElementById('saveStorageUsage'):null;if(!el)return;
+  const used=siteStorageChars();
+  el.textContent=used===null?'保存の使用量を確認できません。':`保存の使用量：約${Math.min(100,Math.round(used/SITE_STORAGE_LIMIT_CHARS*100))}%`;
+}
+// Removes only copies that the current save does not depend on: the previous
+// load/recovery record (never while a replacement is pending) and the archive of
+// the save from before the 110-skill update.
+function freeSaveStorage(){
+  if(saveHold||primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null){saveTransactionNotice('保存停止中は消せません。');return false;}
+  let record=null;
+  try{({record}=readReplacementRecovery());}catch(error){saveTransactionNotice(error.message);return false;}
+  const history=!!record&&record.status!=='pending'&&Array.isArray(record.history)&&record.history.length>0;
+  const skill110=!!save.skill110MigrationBackup;
+  if(!history&&!skill110){saveTransactionNotice('消せる古い記録はありません。');refreshSaveStorageUsage();return false;}
+  const items=[history&&'・1世代前の読込・復旧記録',skill110&&'・技が110種類になる前のセーブの控え'].filter(Boolean).join('\n');
+  if(!confirm(`次の古い記録を消して、空き容量を増やしますか？\n${items}\n必要なら、先にセーブ管理から書き出してください。`))return false;
+  let freed=true;
+  if(history){
+    const next=JSON.stringify({...record,history:[]});
+    if(!safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,next)||safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==next)freed=false;
+  }
+  if(skill110){
+    const archived=save.skill110MigrationBackup;delete save.skill110MigrationBackup;
+    if(!saveGame()){save.skill110MigrationBackup=archived;freed=false;}
+  }
+  refreshReplacementRecoveryStatus();refreshSaveStorageUsage();
+  const message=freed?'古い記録を消しました。':'一部の記録を消せませんでした。';
+  if(freed&&typeof showUiNotice==='function'){try{showUiNotice(message,'info');}catch(_error){}}
+  else saveTransactionNotice(message);
+  return freed;
+}
 function saveTransactionNotice(message){
   try{if(typeof showUiNotice==='function')showUiNotice(message,'error');else alert(message);}
   catch(error){console.error('Save notice failed:',error);}
@@ -1190,7 +1236,7 @@ function stageReplacementRecovery(before,after,kind){
     history.push(last);
   }
   const raw=JSON.stringify({version:1,identity:saveTransactionIdentity(),status:'pending',kind,history,createdAt:new Date().toISOString(),before:before||'',backupBefore,after});
-  if(!safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,raw)||safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==raw)throw new Error('復旧用データを保管できないため、置換を中止しました。');
+  if(!safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,raw)||safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==raw)throw new Error(storageQuotaError(lastSaveError)?SAVE_QUOTA_NOTICE:'復旧用データを保管できないため、置換を中止しました。');
   refreshReplacementRecoveryStatus();
   return {raw,prior:existing.raw,before,backupBefore};
 }
@@ -1338,7 +1384,7 @@ function saveGame({requireBackup=false,requireReadable=false,replacementKind}={}
   if(previous&&previous!==rejectedPrimaryRaw&&(requireBackup||!justReplacedPrimary(previous))){const backedUp=safeStorageSet(SAVE_BACKUP_KEY,previous);if(requireBackup&&!backedUp){rollBackReplacementRecord(replacementRecord);saveTransactionNotice('バックアップを保存できないため、データの置換を中止しました。');return false;}if(backedUp)rotated=true;else backupPending=previous;}
   if(!safeStorageSet(SAVE_KEY,raw)){
     if(replacementRecord)rollBackReplacementRecord(replacementRecord);
-    const message='セーブの保存に失敗しました。端末の空き容量やブラウザ設定を確認し、セーブ管理からデータを書き出してください。';
+    const message=storageQuotaError(lastSaveError)?SAVE_QUOTA_NOTICE:'セーブの保存に失敗しました。端末の空き容量やブラウザ設定を確認し、セーブ管理からデータを書き出してください。';
     saveTransactionNotice(message);
     return false;
   }
@@ -1388,16 +1434,35 @@ function replaceSaveExplicitly(replacement,report,kind){
   return typeof reconcileCharacterGachaRecoveryAfterReplacement==='function'
     ?reconcileCharacterGachaRecoveryAfterReplacement(replacement,commit):commit();
 }
+// A save always carries its monsters (instances) or the caught list, including
+// legacy saves without schemaVersion. Records and unrelated JSON must not
+// pass as an empty save.
+function importFileLooksLikeSave(payload){
+  return isSaveObject(payload)&&(Array.isArray(payload.instances)||Array.isArray(payload.caught));
+}
+// The exported load/recovery record keeps the pre-replacement save as text.
+function importFileRecordBefore(payload){
+  return isSaveObject(payload)&&payload.version===1&&typeof payload.before==='string'&&typeof payload.after==='string'?payload.before:null;
+}
 async function importSaveData(input){
   const file=input?.files?.[0];if(!file)return;
   const identity=saveTransactionIdentity();
   let persisted=false;
   try{
-    const raw=await file.text();const report=[];const imported=parseAndPrepareSave(raw,report);
+    let raw=await file.text();const report=[];
+    let parsed;try{parsed=JSON.parse(raw);}catch(_error){throw new Error('JSONとして読めないファイルです。');}
+    const before=importFileRecordBefore(parsed);
+    if(before!==null){
+      raw=before;
+      try{parsed=JSON.parse(raw);}catch(_error){throw new Error('記録の中の置換前のセーブが壊れています。');}
+    }
+    if(!importFileLooksLikeSave(parsed))throw new Error('セーブデータのファイルではありません。');
+    const imported=parseAndPrepareSave(raw,report);
     if(identity!==saveTransactionIdentity())throw new Error('読み込み中にアカウントが変わったため中止しました。');
-    if(!confirm(`セーブデータを読み込みますか？\n個体 ${imported.instances.length}体／コイン ${imported.coins}\n現在のデータはバックアップされます。`))return;
+    const source=before!==null?'読込・復旧記録の中の、置換前のセーブです。\n':'';
+    if(!confirm(`${source}セーブデータを読み込みますか？\n個体 ${imported.instances.length}体／コイン ${imported.coins}\n現在のデータはバックアップされます。`))return;
     if(identity!==saveTransactionIdentity())throw new Error('アカウントが変わったため中止しました。');
-    if(!await replaceSaveExplicitly(imported,report.concat('ファイルからセーブデータを読込み'),'import'))return;
+    if(!await replaceSaveExplicitly(imported,report.concat(before!==null?'記録ファイルの置換前のセーブを読込み':'ファイルからセーブデータを読込み'),'import'))return;
     persisted=true;location.reload();
   }catch(error){saveTransactionNotice(persisted?'読込結果は保存済みです。画面を再読み込みしてください。':`セーブデータを読み込めませんでした。\n${error.message}`);}finally{input.value='';}
 }
