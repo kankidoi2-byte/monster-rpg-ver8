@@ -380,7 +380,7 @@ function battleIdleCandidates(){
     const entry=multiBattle?.active?multiBattle.enemies.find(e=>`${e.id}Vis`===u.vis):null;
     const mon=u.vis==='pVis'?player:entry?.mon||enemy;
     return {...u,mon,key:`${battleFeedback.sequence}:${u.key}:${entry?battleStageKey(entry):mon.id}`};
-  }).filter(u=>u.hp>0&&battleDisplayMedia(u.mon.id));
+  }).filter(u=>(u.hp>0||typeof battleTempo!=='undefined'&&battleTempo.holding(u.vis))&&battleDisplayMedia(u.mon.id));
 }
 function battleIdleCurrent(r){
   return battleIdleOwned(r)&&r.media.isConnected&&r.video.isConnected&&

@@ -12,12 +12,12 @@ body:has(#battle.active.is-renewed) :is(.app-topbar,.bottom-nav,.app-bottom-nav)
 .br-loop:not([hidden]){display:flex;align-items:center;gap:6px;background:#084051;color:#bff4ff;font-size:10px;padding:5px 8px}.br-loop .ab-bars{flex:1}.br-loop button{font-size:10px;border:1px solid #8ff0ff66;border-radius:6px;background:#ffffff10;color:inherit;padding:4px}
 #battle.is-renewed :is(.battle-combatant,.multi-enemy-copy){background:#0b1526df;border:1.5px solid #ffffff40;border-radius:11px;box-shadow:none;padding:6px 8px;backdrop-filter:blur(4px)}
 #battle.is-renewed #singleEnemyBox{top:8px;right:8px;width:54%;z-index:50}
-#battle.is-renewed #singlePlayerBox{right:8px;bottom:8px;width:54%}
+#battle.is-renewed #singlePlayerBox{right:8px;bottom:57px;width:48%}
 #battle.is-renewed :is(.battle-nameplate h2,.multi-enemy-heading h2){text-align:left;font-size:13px;line-height:1.25;margin:0;padding-right:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #battle.is-renewed .battle-nameplate{display:block}
 #battle.is-renewed .battle-hp-line{font-size:10px;min-height:0;line-height:1.2;margin:2px 0}.battle-hp-line strong{font-size:10px}
 #battle.is-renewed :is(.battle-combatant,.multi-enemy-hp) .bar{height:6px;margin:4px 0;border:0;background:#ffffff26;border-radius:5px;overflow:hidden}
-#battle.is-renewed .hp-trail{background:#e8574f;transition:width .65s .35s}.br-plate-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:10px;color:#bfcee2;margin-top:3px}.br-stars{color:#d8bd86}.br-target-label{background:#ffe08a;color:#3a2600;border-radius:4px;padding:0 3px;margin-left:auto;font-size:10px;white-space:nowrap}
+.br-plate-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:10px;color:#bfcee2;margin-top:3px}.br-stars{color:#d8bd86}.br-target-label{background:#ffe08a;color:#3a2600;border-radius:4px;padding:0 3px;margin-left:auto;font-size:10px;white-space:nowrap}
 .br-info{position:absolute;right:0;top:0;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at center,#ffffff25 12px,transparent 12px);color:#fff;font-size:12px;font-weight:900;z-index:3}
 #battle.is-renewed .multi-enemy-copy{position:relative}
 #battle.is-renewed .br-target{border-color:#ffe08a;box-shadow:0 0 0 1px #ffe08a}
@@ -29,11 +29,9 @@ body:has(#battle.active.is-renewed) :is(.app-topbar,.bottom-nav,.app-bottom-nav)
 #battle.is-renewed :is(.is-stage-actor,.is-stage-target){outline:0!important;border-color:transparent!important}
 #battle.is-renewed .is-stage-actor .battle-facing{filter:drop-shadow(0 0 12px #ffe08a)}
 #battle.is-renewed .br-selected::before{content:"";position:absolute;inset:12%;border:2px solid #ffe08a;border-radius:50%;box-shadow:0 0 12px #ffe08a88;pointer-events:none;z-index:9}
-#battle.is-renewed .battle-stage-slot{transition:opacity .5s,translate .5s,filter .5s}
-#battle.is-renewed .br-ko{opacity:0;translate:0 35px;filter:grayscale(1);pointer-events:none;visibility:visible!important}
-#battle.is-renewed .defeat-overlay{display:none!important}
+#battle.is-renewed .battle-stage-slot{transition:translate var(--ready,180ms) ease-out}
+#battle.is-renewed .br-ko{opacity:0;transition:none;pointer-events:none;visibility:visible!important}
 #battle.is-renewed .br-auto .battle-arena,#battle.is-renewed.br-auto .battle-arena{box-shadow:inset 0 0 0 2px #8ff0ff,inset 0 0 25px #1fb6d655}
-.br-messages{padding:5px 11px;background:#13203a;border-top:1px solid var(--br-line);min-height:43px;box-sizing:border-box}.br-messages p{font-size:12px;font-weight:700;line-height:1.4;margin:0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.br-messages .old{font-size:10px;color:#9fb0c8;font-weight:400}
 #battle.is-renewed .battle-command-dock{padding:4px 9px 8px;background:#0b1526;min-height:172px;border:0;position:relative}
 #battle.is-renewed .battle-command-pad .battle-pad-button{font-size:15px;letter-spacing:.1em;line-height:1.3;min-height:48px}
 #battle.is-renewed .battle-command-pad .battle-pad-button strong{font-size:16px}
@@ -60,13 +58,13 @@ body:has(#battle.active.is-renewed) :is(.app-topbar,.bottom-nav,.app-bottom-nav)
 .br-enemy-head{display:flex;align-items:center;gap:10px}.br-enemy-head img{width:90px;height:90px;object-fit:contain}.br-enemy-head h3{font-size:18px;color:#fff;margin:0}.br-stat{display:grid;grid-template-columns:50px 1fr 42px;gap:8px;align-items:center}.br-stat>i{height:6px;background:#ffffff20;border-radius:4px;overflow:hidden}.br-stat>i>i{display:block;background:#7aa7ff;height:100%}.br-info-move{padding:8px;border:1px solid #ffffff20;border-radius:9px;margin:5px 0}.br-info-move b{font-size:12px}.br-info-move small{display:block;color:#9fb0c8}.br-info-move p{font-size:10px;margin:3px 0}.br-dex{color:#9fb0c8}
 .br-item{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #ffffff26;border-radius:11px;padding:8px;text-align:left;background:#ffffff08;margin:6px 0;min-height:52px}.br-item>span{flex:1}.br-item b{display:block;font-size:13px}.br-item small{display:block;font-size:10px;color:#9fb0c8}.br-item img{width:34px!important;height:34px!important;object-fit:contain}.br-item-targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.br-item-targets button{min-width:0;padding:6px;border-radius:11px;border:1px solid #ffffff26;background:#ffffff08}.br-item-targets img{display:block;width:45px;height:45px;object-fit:contain;margin:auto}.br-item-targets b{display:block;font-size:10px}.br-item-targets small{font-size:10px}.br-sheet .selected{border-color:#8ff0ff}
 .br-item-save-error{color:#ffd3cb}
-.br-banner{position:absolute;z-index:90;left:50%;top:46%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;transition:.2s;background:#0b1526e6;border:1px solid #d8bd86;border-radius:24px;padding:7px 13px;font-size:18px;font-weight:900;color:#ffe7a8;white-space:nowrap}.br-banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.br-banner.invasion{font-size:30px;color:#ff9b96}.br-banner.weak{color:#c9d3e4}
+
 .br-damage{position:absolute;z-index:95;color:#fff;text-shadow:1px 1px 2px #811;font-size:27px;font-weight:900;pointer-events:none;animation:brDamage .9s forwards}.br-damage.good{font-size:33px;color:#ffe08a}.br-damage.heal{color:#7be495}.br-damage.poison{color:#d5a1ff}@keyframes brDamage{0%{opacity:0;transform:translateY(10px) scale(.7)}20%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-40px)}}
 .br-link-fx{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle,#b44a8cbb,#7a2f6aaa,#0b1526ee);color:#fff;pointer-events:none}.br-link-fx h2{font-size:24px;text-shadow:0 0 12px #ff4fb0}.br-link-fx img{width:48%;max-height:50%;object-fit:contain;filter:drop-shadow(0 0 22px #ff8fd0);transition:transform .45s,opacity .45s}.br-link-fx p{font-size:12px}.br-link-fx b{font-size:11px;color:#ffe08a}.br-link-fx.fly img{transform:translate(-80px,80px) scale(.2);opacity:.15}.br-link-fx.fly{background:#7a2f6a55}
 #battle.is-renewed #battleOutcome:not(.hidden){position:fixed;inset:0;z-index:190;display:flex;flex-direction:column;width:min(100%,440px);max-width:440px;box-sizing:border-box;margin:0 auto;background:radial-gradient(120% 70% at 50% 0%,#2a3f6b,#0b1526 70%);padding:22px 14px;overflow:auto;max-height:100dvh;border-radius:0;align-items:stretch;text-align:left}
 #battle.is-renewed .battle-outcome-copy{width:100%}#battle.is-renewed #battleOutcomeTitle{text-align:center;font-size:30px}#battle.is-renewed #battleOutcomeIcon{display:none}#battle.is-renewed #battleOutcomeEyebrow{display:block;text-align:center;letter-spacing:.2em;color:#d8bd86}#battle.is-renewed .battle-outcome-actions{display:block;width:100%;margin:10px 0}#battle.is-renewed .battle-outcome-actions button{width:100%;margin:4px 0;min-height:44px}#battle.is-renewed #next{margin-top:12px;min-height:44px;flex-shrink:0}
 #renewalResultMeta{font-size:12px;color:#bdcbe0;line-height:1.5}#renewalResultMeta p{margin:6px 0}.br-defeat-tip{border:1px solid #f2c55a66;border-radius:12px;padding:12px;background:#f2c55a15}.br-exp-row{background:#ffffff0a;border:1px solid #ffffff20;border-radius:12px;padding:10px;margin:6px 0;font-size:12px}.br-exp-row>span{float:right;font-size:10px}.br-exp-row em{color:#ffe08a;font-weight:900}.br-exp{height:6px;background:#ffffff20;margin-top:8px;border-radius:4px;overflow:hidden}.br-exp i{display:block;height:100%;background:#7aa7ff;animation:brExp 1s ease-out}@keyframes brExp{from{width:var(--exp-before)}}.br-result-buttons{display:flex;gap:6px}.br-result-buttons button{flex:1;margin-top:6px;padding:12px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff15;color:#fff;font-size:13px}
-@media(max-height:700px){#battle.is-renewed .battle-command-pad{grid-template-rows:76px 42px}#battle.is-renewed .battle-command-pad #battleSkillButton{height:72px;min-height:72px;width:72px}#battle.is-renewed .battle-command-dock{min-height:153px}.br-messages{min-height:37px}}
+@media(max-height:700px){#battle.is-renewed .battle-command-pad{grid-template-rows:76px 42px}#battle.is-renewed .battle-command-pad #battleSkillButton{height:72px;min-height:72px;width:72px}#battle.is-renewed .battle-command-dock{min-height:153px}}
 @media(prefers-reduced-motion:reduce){#battle.is-renewed *,#battle.is-renewed *::before,#battle.is-renewed *::after{animation:none!important;transition:none!important}.br-link-fx img{transition:none}.br-link-fx.fly img{transform:none;opacity:1}}
 /* Explicitly supersede the older compact two-column command rules. */
 #battle.is-battle-stage.is-renewed .battle-command-dock #commands.battle-inline-panel{grid-template-columns:repeat(3,minmax(0,1fr));min-height:142px}
@@ -82,8 +80,8 @@ body:has(#battle.active.is-renewed) :is(.app-topbar,.bottom-nav,.app-bottom-nav)
 #battle.is-renewed.br-auto-between :is(#renewalResultMeta,#renewalResultExp,#renewalResultButtons){display:none}
 #battle.is-renewed.br-auto-between #battleOutcomeTitle{font-size:24px}
 #autoSummary{background:radial-gradient(120% 70% at 50% 0%,#2a3f6b,#0b1526 70%);border:1px solid #8ff0ff55;border-radius:18px;color:#eef3fa}
-#battle.is-renewed .br-ko-ghost{position:absolute;inset:0;pointer-events:none;animation:brKo .5s forwards;z-index:5}@keyframes brKo{to{opacity:0;transform:translateY(35px);filter:grayscale(1)}}
-@media(prefers-reduced-motion:reduce){#battle.is-renewed .br-ko-ghost{display:none}}
+
+
 #battle.is-renewed .battle-static-media::after{content:none!important}
 #battle.is-renewed .battle-static-media{background:transparent!important;border:0!important;box-shadow:none!important}
 #battle.is-renewed .br-enter .battle-stage-slot{animation:brEnter .7s ease-out}@keyframes brEnter{from{transform:translateX(110px);opacity:0}to{transform:none;opacity:1}}
@@ -156,3 +154,50 @@ body:has(#battle.active.is-renewed) :is(.app-topbar,.bottom-nav,.app-bottom-nav)
 @keyframes brSwitchRise{from{transform:translateY(105%)}to{transform:translateY(0)}}
 @keyframes brSwitchDim{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.br-switch-sheet,.br-switch-scrim{animation:none}}
+
+/* The field and its own sheets share locally cached type. */
+@font-face{font-family:"Kaisei Opti";font-weight:400;font-display:swap;src:url("fonts/KaiseiOpti-400.woff2") format("woff2")}
+@font-face{font-family:"Kaisei Opti";font-weight:700;font-display:swap;src:url("fonts/KaiseiOpti-700.woff2") format("woff2")}
+:is(#battle.is-renewed,#renewalSheet),:is(#battle.is-renewed,#renewalSheet) *{font-family:"Kaisei Opti",system-ui,sans-serif}
+#battle.is-renewed #pBattleSlot{bottom:50px;left:-7%}
+#battle.is-renewed .battle-hp-line{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#battle.is-renewed .bar .hp{background:#59d599;transition:none}
+#battle.is-renewed .bar .hp-warn{background:#eab42f!important}
+#battle.is-renewed .bar .hp-danger{background:#ff5353!important}
+#battle.is-renewed .battle-skill-number{z-index:70}
+.br-banner{
+  --tone:#9c4418;--edge:#ffb463;
+  position:absolute;z-index:90;inset:auto 0 0;min-height:48px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;
+  background:linear-gradient(100deg,var(--tone),#0b1526f5 76%);border-top:2px solid var(--edge);
+  text-shadow:0 1px 3px #030a15;color:#fff;line-height:1.32;pointer-events:none;visibility:hidden
+}
+.br-banner.on{visibility:visible;animation:brRise var(--enter) ease-out}
+.br-banner.ally{--tone:#126887;--edge:#66d7f2}
+.br-banner.enemy{--tone:#972e41;--edge:#ff8391}
+.br-banner span{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.br-banner b{font-size:20px;text-align:right;overflow-wrap:anywhere}
+.br-banner.status b{font-size:18px}
+.br-banner span:empty{display:none}
+.br-banner:has(span:empty){justify-content:center}
+.br-banner.win{--tone:#946119;--edge:#ffe49e;background:linear-gradient(100deg,#483011f7,#936219 50%,#483011f7)}
+.br-banner.win b{color:#fff0ba;font-size:26px;text-shadow:0 2px 2px #442904}
+@keyframes brRise{from{transform:translateY(100%);opacity:0}}
+#battle.is-renewed .battle-stage-slot.br-ready{translate:0 -4px}
+#battle.is-renewed .battle-stage-slot.br-hold{visibility:visible!important;opacity:1}
+#battle.is-renewed .battle-stage-slot.br-falling{animation:brFlash var(--flash) linear,brSink var(--sink) var(--flash) ease-in forwards}
+@keyframes brFlash{0%,50%,100%{filter:brightness(1)}25%,75%{filter:brightness(3) saturate(0)}}
+@keyframes brSink{to{opacity:0;translate:0 28px;scale:1 .85;filter:brightness(.3) saturate(0)}}
+.br-sparks{position:absolute;z-index:45;pointer-events:none}
+.br-sparks i{position:absolute;width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 6px #9fe6ff;animation:brScatter ease-out both}
+.br-sparks i:nth-child(even){background:#9fe6ff;width:4px;height:4px}
+@keyframes brScatter{to{translate:var(--dx) var(--dy);scale:.2;opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  #battle.is-renewed .br-banner.on,#battle.is-renewed .battle-stage-slot{animation:none;transition:none}
+}
+/* Give the details button its own space and keep enemy names readable. */
+#battle.is-renewed :is(#singleEnemyBox,.multi-enemy-copy) :is(.battle-nameplate,.multi-enemy-heading h2){grid-column:1/-1}
+#battle.is-renewed :is(#singleEnemyBox,.multi-enemy-copy) .battle-hp-line{grid-row:2;grid-column:1/-1;padding-right:38px}
+#battle.is-renewed :is(#singleEnemyBox,.multi-enemy-copy) .bar{grid-row:3}
+#battle.is-renewed :is(#singleEnemyBox,.multi-enemy-copy) .battle-status{grid-row:5}
+#battle.is-renewed #singlePlayerBox h2{padding-right:0}

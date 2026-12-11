@@ -206,7 +206,7 @@ try{
   updateBattleViewport();
   const arena=document.querySelector('#battle .battle-arena'),full=arena.getBoundingClientRect().height;
   const former=document.createElement('div');former.style.height='66px';
-  document.getElementById('renewalMessages').after(former);updateBattleViewport();
+  document.querySelector('#battle .battle-command-dock').before(former);updateBattleViewport();
   const previous=arena.getBoundingClientRect().height;former.remove();updateBattleViewport();
   return {full,previous};
  });

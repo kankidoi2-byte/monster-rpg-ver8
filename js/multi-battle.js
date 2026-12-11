@@ -152,7 +152,7 @@ function updateMultiBattleView() {
   pHp = Math.max(0,pHp);
   const pm=playerMaxHp(), lv=activeInstance?.level||1, xp=activeInstance?.exp||0, nd=needExp(lv);
   document.getElementById('pInfo').innerHTML=`Lv.${lv} ${typesHtml(player.types)} / 素早さ:${Math.round(typeof traitPlayerSpeed==='function'?traitPlayerSpeed(monSpd(player,activeInstance)):monSpd(player,activeInstance))}`;
-  const pp=pHp/pm*100, pBar=document.getElementById('pHpBar'); pBar.style.width=pp+'%'; pBar.className='hp'+(pp<25?' hp-danger':pp<50?' hp-warn':'');document.getElementById('pHpTrail').style.width=pp+'%';
+  const pp=pHp/pm*100, pBar=document.getElementById('pHpBar'); pBar.style.width=pp+'%'; pBar.className='hp'+(pp<=20?' hp-danger':pp<=50?' hp-warn':'');document.getElementById('pHpTrail').style.width=pp+'%';
   document.getElementById('pHpText').textContent=`${pHp} / ${pm}`; document.getElementById('pExpBar').style.width=(isMaxLevel(lv)?100:xp/nd*100)+'%'; document.getElementById('pExpText').textContent=isMaxLevel(lv)?'EXP MAX':`EXP ${xp} / ${nd}`;
   const cardsHtml=multiBattle.enemies.map((entry,index)=>{
     const pct=Math.max(0,entry.hp)/entry.maxHp*100;
@@ -165,12 +165,13 @@ function updateMultiBattleView() {
       `<div class="multi-enemy-visual" id="${entry.id}Vis">${battleFieldVisual(entry.mon)}</div>`+
       `<div class="multi-enemy-copy"><div class="multi-enemy-heading"><div><span class="battle-side-label">${enemyLabel} MONSTER</span><h2>${entry.mon.name}</h2></div>${targetable?`<span class="multi-target-cue">${linkTargeting?'リンク対象':'照準中'}</span>`:''}</div>`+
       `<div id="${entry.id}Status" class="battle-status" aria-label="${enemyLabel}の有効状態"></div>`+
-      `<div class="multi-enemy-hp"><div class="battle-hp-line"><strong>HP</strong><span>${Math.max(0,entry.hp)} / ${entry.maxHp}</span></div><div class="bar"><div class="hp-trail" style="width:${pct}%" aria-hidden="true"></div><div class="hp${pct<25?' hp-danger':pct<50?' hp-warn':''}" style="width:${pct}%"></div></div></div>`+
+      `<div class="multi-enemy-hp"><div class="battle-hp-line"><strong>HP</strong><span>${Math.max(0,entry.hp)} / ${entry.maxHp}</span></div><div class="bar"><div class="hp-trail" style="width:${pct}%" aria-hidden="true"></div><div class="hp${pct<=20?' hp-danger':pct<=50?' hp-warn':''}" style="width:${pct}%"></div></div></div>`+
       `<p class="multi-warning">${linkTargeting&&entry.alive?'タップしてリンク能力を発動':targetable?'タップして攻撃':entry.alive?'タップで詳細':['map_story','prologue_part2'].includes(activeHuntRequest?.source)?'その場を離れた':'撃破済み'}</p>`+
       `${entry.detailsOpen?`<div class="multi-enemy-details"><span>Lv.${entry.level}</span><span>${typesHtml(entry.mon.types)}</span><span>素早さ ${multiEnemyKokoroLinkSpeed(entry)}</span><small>もう一方の敵とプレイヤーの両方を攻撃対象にする。</small></div>`:''}</div></article>`;
   }).join('');
   if(typeof renderMultiBattleCards==='function')renderMultiBattleCards(cardsHtml);else document.getElementById('multiEnemyGrid').innerHTML=cardsHtml;
   if(typeof refreshBattleFeedback==='function')refreshBattleFeedback();
+  if(typeof battleTempo!=='undefined')battleTempo.restore();
 }
 function handleMultiTargetKey(event,targetId){if(event.key!=='Enter'&&event.key!==' ')return;event.preventDefault();startMultiBattleTurn(targetId);}
 function handleMultiEnemyCard(targetId){
@@ -222,9 +223,11 @@ async function runMultiActions(actions,index) {
   }
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(actions.storyToken))return;
   if (!multiBattle?.active || multiBattle.finished) return;
-  if (index>=actions.length) { finishMultiBattleTurn(); return; }
+  if (index>=actions.length) { return finishMultiBattleTurn(); }
   const action=actions[index];
-  let result=null;
+  const participates=action.kind==='player'?pHp>0&&activeInstance?.uid===actions.playerUid:multiEnemy(action.actorId)?.alive;
+  if(!participates)return runMultiActions(actions,index+1);
+  const scene=typeof battleTempo!=='undefined'&&battleTempo.begin(action.kind==='player'?'ally':'enemy');
   if (action.kind==='player') {
     // A reserve that replaces a fainted member did not choose this action.
     // Match single battles: do not let it execute the previous member's skill.
@@ -250,7 +253,7 @@ async function runMultiActions(actions,index) {
     if(canAct){
       const resolvedTargetId=resolveLivingMultiTargetId(multiBattle.enemies,action.targetId);
       const target=multiEnemy(resolvedTargetId);
-      if (target) result=await performMultiAttack({kind:'player'},target,action.move);
+      if (target) await performMultiAttack({kind:'player'},target,action.move);
     }
   } else {
     const actor=multiEnemy(action.actorId);
@@ -258,16 +261,18 @@ async function runMultiActions(actions,index) {
       const targets=[{kind:'player',id:'player'},...aliveMultiEnemies().filter(entry=>entry.id!==actor.id).map(entry=>({kind:'enemy',id:entry.id}))];
       const targetDescriptor=targets[Math.floor(combatRandom()*targets.length)];
       const target=targetDescriptor?.kind==='enemy' ? multiEnemy(targetDescriptor.id) : targetDescriptor;
-      if (target) result=await performMultiAttack(actor,target,action.move);
+      if (target) await performMultiAttack(actor,target,action.move);
     }
   }
+  if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(actions.storyToken))return;
+  if(scene){
+    if(!await battleTempo.finish(scene))return;
+  }else await battleMotionDelay(action.kind==='player'?450:300);
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(actions.storyToken))return;
   // Match single battles: enemy annihilation wins before a forced party switch.
   if (!aliveMultiEnemies().length) { winMultiBattle(); return; }
   if (pHp<=0 && !switchPartyMember()) return;
-  await battleMotionDelay(result?.animated?140:550);
-  if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(actions.storyToken))return;
-  runMultiActions(actions,index+1);
+  return runMultiActions(actions,index+1);
 }
 
 async function performMultiAttack(actor,target,move) {
@@ -423,7 +428,8 @@ async function performMultiAttackBase(actor,target,move) {
 }
 
 function appendMultiLog(message){if(typeof activeHuntRequest!=='undefined'&&['map_story','prologue_part2'].includes(activeHuntRequest?.source))message=message.replaceAll('に倒された！','の攻撃でその場を離れた！').replaceAll('反動で倒れた！','反動で動きが鈍った！').replaceAll('毒で倒れた！','毒で動きが鈍った！');const el=document.getElementById('log');if(el)el.innerHTML=message;if(typeof captureBattleLog==='function')captureBattleLog();if(typeof refreshBattleFeedback==='function')refreshBattleFeedback();}
-function finishMultiBattleTurn(){
+async function finishMultiBattleTurn(){
+  const scene=typeof battleTempo!=='undefined'&&battleTempo.beginTicks();
   completeBattleTurn();
   const poison=BATTLE_STATUS_EFFECTS.poison;
   if(pStatus==='poison'&&pPoisonTurns>0&&pHp>0){const dmg=Math.max(1,Math.floor(playerMaxHp()*poison.maxHpDamageRate));const before=pHp;pHp=Math.max(0,pHp-dmg);if(typeof battleHpResult==='function')battleHpResult('pVis',before,pHp,{label:'毒',damage:dmg});pPoisonTurns--;appendMultiLog(`${player.name}は毒で${dmg}ダメージ！`);if(!pPoisonTurns)pStatus=null;}
@@ -432,6 +438,7 @@ function finishMultiBattleTurn(){
   if(pHp>0){const regenMsg=applyPlayerKokoroLinkRegeneration();if(regenMsg)appendMultiLog(regenMsg);}
   if(typeof traitEndTurn==='function')traitEndTurn();
   updateMultiBattleView();
+  if(scene&&!await battleTempo.finish(scene))return;
   // Resolve every end-of-turn effect before testing victory, then party survival.
   if (!aliveMultiEnemies().length) { winMultiBattle(); return; }
   if (pHp<=0 && !switchPartyMember()) return;

@@ -208,7 +208,7 @@ function prepareMaterialQuestVictoryReward(){
   const rawCoins=gBlessHuntReward(baseCoins,false,'coins',bless);
   const coins=typeof traitCoinReward==='function'?traitCoinReward(rawCoins):rawCoins;
   save.coins+=coins;
-  let message=enemy.name+'を倒した！<br>'+grantPartyExp(exp,{saveNow:false,animate:false});
+  let message=grantPartyExp(exp,{saveNow:false,animate:false});
   message+='<br>コイン'+coins+'枚獲得！';
   save.history.wins=(save.history.wins||0)+1;
   save.history.logs=save.history.logs||[];

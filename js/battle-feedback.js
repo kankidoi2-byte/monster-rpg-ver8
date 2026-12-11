@@ -28,7 +28,10 @@ function captureBattleLog(){
   // Legacy append sites only keep their current message; history owns prior text.
   if(html.length>8000){log.innerHTML=added;battleFeedback.lastLog=log.innerHTML;}
   const message=battlePlainText(added);
-  if(busy&&/動けない|眠っていて|自分を攻撃|自分に/.test(message))battleFeedback.action=message.split('\n')[0];
+  if(busy&&/動けない|眠っていて|自分を攻撃|自分に/.test(message)){
+    battleFeedback.action=message.split('\n')[0];
+    if(typeof battleTempo!=='undefined')battleTempo.notify(battleFeedback.action);
+  }
   refreshBattleFeedback(message);
 }
 function resetBattleFeedback(){
@@ -114,29 +117,31 @@ function battleHpResult(vis,before,after,{label='HP',damage=null,barrier=0,reduc
   const over=damage===null?0:Math.max(0,damage-Math.max(0,before));
   const text=`${label} ${loss<0||/回復|吸収|再生/.test(label)?'+':'−'}${amount}${reduced?` / 軽減 ${reduced}`:''}${barrier?` / 障壁 ${barrier}`:''}${over?` / 超過 ${over}`:''}`;
   battleFeedback.hp.set(u.key,Math.max(0,after));
-  const effectsStage=typeof setBattleSkillHpTrailTiming==='function'?document.querySelector('#battle .battle-arena'):null;
   const effectsRate=typeof activeBattleSkillEffect!=='undefined'&&activeBattleSkillEffect?.rate||(typeof autoSpeed==='function'?autoSpeed():1);
-  if(effectsStage)setBattleSkillHpTrailTiming(effectsStage,effectsRate,battleVisuals,{healed:loss<0});
   renderBattleHpAtImpact(u,after);
   if(loss<0&&typeof gameAudioPlay==='function')gameAudioPlay('heal');
   battleHistoryEntry(`${typeof battleStageName==='function'?battleStageName(u.vis):u.name}：${text}（HP ${Math.max(0,before)} → ${Math.max(0,after)}）`,'hp');
-  let rendered=impact&&typeof playBattleImpact==='function'&&playBattleImpact(vis,amount,effectiveness,types,power);
-  const suppress=typeof battleSkillEffectsSuppressed==='function'&&battleSkillEffectsSuppressed();
-  if(!impact&&!suppress&&typeof renderBattleSkillHpDelta==='function'){
-    const target=document.getElementById(vis),stage=document.querySelector('#battle .battle-arena');
-    if(target&&stage&&amount>0){
-      const effect=typeof activeBattleSkillEffect==='undefined'?null:activeBattleSkillEffect;
-      const key=label==='吸収'?'drain':label==='反動'?'recoil':null;
-      const display=()=>renderBattleSkillHpDelta({stage,target,loss,label,rate:effectsRate,cleanupRegistry:battleVisuals});
-      if(key&&effect?.source===target&&effect.profile.extras.includes(key)&&effect.controller.whenHpCue){
-        effect.controller.whenHpCue(key).then(ready=>{if(ready&&target.isConnected)display();});
-        rendered=true;
-      }else rendered=display();
-    }
-  }
   const queue=battleFeedback.results.get(u.key)||[];queue.push(text);if(queue.length>3)queue.shift();battleFeedback.results.set(u.key,queue);
   renderBattleHpResults(u,queue);
-  if(typeof renewalHpFeedback==='function')renewalHpFeedback(u,loss,{label,effectiveness,showNumber:!rendered&&!suppress});
+  const display=()=>{
+    let rendered=impact&&typeof playBattleImpact==='function'&&playBattleImpact(vis,amount,effectiveness,types,power);
+    const suppress=typeof battleSkillEffectsSuppressed==='function'&&battleSkillEffectsSuppressed();
+    if(!impact&&!suppress&&typeof renderBattleSkillHpDelta==='function'){
+      const target=document.getElementById(vis),stage=document.querySelector('#battle .battle-arena');
+      if(target&&stage&&amount>0){
+        const effect=typeof activeBattleSkillEffect==='undefined'?null:activeBattleSkillEffect;
+        const key=label==='吸収'?'drain':label==='反動'?'recoil':null;
+        const pop=()=>renderBattleSkillHpDelta({stage,target,loss,label,rate:effectsRate,cleanupRegistry:battleVisuals});
+        if(key&&effect?.source===target&&effect.profile.extras.includes(key)&&effect.controller.whenHpCue){
+          effect.controller.whenHpCue(key).then(ready=>{if(ready&&target.isConnected)pop();});
+          rendered=true;
+        }else rendered=pop();
+      }
+    }
+    if(typeof renewalHpFeedback==='function')renewalHpFeedback(u,loss,{label,effectiveness,showNumber:!rendered&&!suppress});
+  };
+  if(typeof battleTempo!=='undefined')battleTempo.hit(u,before,after,label,display);
+  else display();
 }
 // Update only presentation here: do not clamp game state or run turn logic.
 // A repeat attack must visibly consume HP once per hit, before its final update().
@@ -147,7 +152,7 @@ function renderBattleHpAtImpact(u,after){
   const bar=prefix?document.getElementById(`${prefix}HpBar`):host?.querySelector('.hp');
   const trail=prefix?document.getElementById(`${prefix}HpTrail`):host?.querySelector('.hp-trail');
   const label=prefix?document.getElementById(`${prefix}HpText`):host?.querySelector('.battle-hp-line span');
-  if(bar){bar.style.width=`${pct}%`;bar.className='hp'+(pct<25?' hp-danger':pct<50?' hp-warn':'');bar.setAttribute('aria-valuenow',String(hp));}
+  if(bar){bar.style.width=`${pct}%`;bar.className='hp'+(pct<=20?' hp-danger':pct<=50?' hp-warn':'');bar.setAttribute('aria-valuenow',String(hp));}
   if(trail)trail.style.width=`${pct}%`;
   if(label)label.textContent=`${hp} / ${u.max}`;
 }
@@ -168,16 +173,17 @@ function refreshBattleFeedback(message=''){
     }else battleFeedback.hp.set(u.key,hp);
     const statuses=battleTimedStatuses(u);
     const state=battleStateLabels(u,statuses).join('・');
-    // Link poison has its own turn counter and already appears in the link history text.
-    if(u.hp>0&&u.vis!=='pVis'&&!statuses.has('poison')){
+    // Linked ailments have independent counters. Announce only new applications.
+    if(u.hp>0&&u.vis!=='pVis'){
       const targetKey=u.vis==='eVis'?singleEnemyKokoroLinkKey():u.key;
-      const poison=kokoroLinkEnemyEffectsFor(targetKey).find(effect=>effect.category==='poison');
-      if(poison?.remainingTurns>0)statuses.set('poison',poison.remainingTurns);
+      for(const effect of kokoroLinkEnemyEffectsFor(targetKey)){
+        if(['poison','burn'].includes(effect.category)&&effect.remainingTurns>0&&!statuses.has(effect.category))statuses.set(effect.category,effect.remainingTurns);
+      }
     }
     const prior=battleFeedback.states.get(u.key);
     if(prior){
       if(prior.text!==state)battleHistoryEntry(`${typeof battleStageName==='function'?battleStageName(u.vis):u.name}：${state||'状態正常（効果解除）'}`,'status');
-      if(typeof renewalStatusFeedback==='function')renewalStatusFeedback(statuses,prior.statuses);
+      if(typeof renewalStatusFeedback==='function')renewalStatusFeedback(statuses,prior.statuses,u.name);
     }
     battleFeedback.states.set(u.key,{text:state,statuses});
     const el=document.getElementById(u.statusId);

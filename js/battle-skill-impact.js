@@ -88,7 +88,7 @@ function renderBattleSkillImpact({stage,target,source,damage,effectiveness=1,pow
   if(!stage||!target||battleSkillImpactSuppressed())return false;
   rate=battleSkillEffectRate(rate);
   const feel=battleSkillHitFeel(profile,power);
-  battleSkillPopNumber({stage,target,text:`${effectiveness>1?'WEAK! ':''}-${damage}`,kind:'damage',big:feel.big,rate,cleanupRegistry});
+  battleSkillPopNumber({stage,target,text:`-${damage}`,kind:'damage',big:feel.big,rate,cleanupRegistry});
   if(!(damage>0))return true;
   battleSkillStartShake(stage,feel.trauma,rate,cleanupRegistry);
   battleSkillKnockback({source,target,distance:feel.knockback,rate,cleanupRegistry});
@@ -105,22 +105,4 @@ function renderBattleSkillHpDelta({stage,target,loss,label,rate,cleanupRegistry}
   battleSkillPopNumber({stage,target,text:`${loss<0?'+':'-'}${Math.abs(loss)}`,kind:loss<0?'heal':recoil?'recoil':'damage',rate,cleanupRegistry});
   if(recoil)battleSkillKnockback({target,distance:12,rate,cleanupRegistry,recoil:true});
   return true;
-}
-
-// Apply before the HP widths are written. Use inherited variables so multi-card
-// reconciliation does not remove presentation timing attributes from the bars.
-const battleSkillTrailOwners=new WeakMap();
-function setBattleSkillHpTrailTiming(stage,rate,cleanupRegistry,{healed=false}={}){
-  if(!stage)return;
-  rate=battleSkillEffectRate(rate);
-  const suppressed=battleSkillImpactSuppressed();
-  stage.style.setProperty('--battle-skill-trail-duration',suppressed||healed?'0ms':`${420/rate}ms`);
-  stage.style.setProperty('--battle-skill-trail-delay',suppressed||healed?'0ms':`${320/rate}ms`);
-  if(battleSkillTrailOwners.has(stage))return;
-  const cleanup=()=>{
-    stage.style.removeProperty('--battle-skill-trail-duration');
-    stage.style.removeProperty('--battle-skill-trail-delay');
-    battleSkillTrailOwners.delete(stage);cleanupRegistry?.delete(cleanup);
-  };
-  battleSkillTrailOwners.set(stage,cleanup);cleanupRegistry?.add(cleanup);
 }
