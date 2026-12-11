@@ -7,7 +7,15 @@ function startBattleSkillEffect({stage,source,target,profile,rate=1,short=false,
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
   const dpr=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=Math.round(CW*dpr); canvas.height=Math.round(CH*dpr);
+  // Keep in-flight particles in one logical coordinate system. The CSS box
+  // follows the arena, including the frame that closes the command panel.
+  function fitCanvas(){
+    const width=Math.round(stage.clientWidth*dpr),height=Math.round(stage.clientHeight*dpr);
+    if(width&&height&&(canvas.width!==width||canvas.height!==height)){
+      canvas.width=width;canvas.height=height;
+    }
+  }
+  fitCanvas();
   canvas.setAttribute('aria-hidden','true');
   Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'12',pointerEvents:'none'});
   stage.append(canvas);
@@ -124,7 +132,7 @@ function updateParts(dt){
 }
 function star4(x,y,r,rot){ctx.beginPath();for(let i=0;i<8;i++){const a=rot+i*Math.PI/4,rr=i%2?r*.32:r;ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
 function drawParts(){
-  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,CW,CH);
+  ctx.setTransform(canvas.width/CW,0,0,canvas.height/CH,0,0); ctx.clearRect(0,0,CW,CH);
   // Extra strikes can shake their visual layer without disturbing battle controls.
   ctx.save();
   const amp=16*trauma*trauma;
@@ -432,9 +440,10 @@ async function playSupport(mv,e1){
   }
   function loop(now){
     if(!active)return;
-    if(!canvas.isConnected||!source.isConnected||!target.isConnected||stage.clientWidth!==CW||stage.clientHeight!==CH||
+    if(!canvas.isConnected||!source.isConnected||!target.isConnected||
       (typeof autoFastForward==='function'&&autoFastForward())||
       (typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)){cleanup();return;}
+    fitCanvas();
     let dt=Math.min(50,Math.max(0,now-(last??now)))*Math.max(.1,rate);
     last=now;let gdt=0;
     if(freezeLeft>0){freezeLeft=Math.max(0,freezeLeft-dt);if(!freezeLeft)for(const cb of freezeCbs.splice(0))cb();}

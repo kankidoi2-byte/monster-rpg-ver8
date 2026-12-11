@@ -58,8 +58,7 @@ try{
   activeHuntRequest=createHuntRequest(selectedMap,enemy,'normal',[],{allowOvertier:false});
   activeHuntRequest.battleMode='single';beginChosenBattle(selectedMap.id,enemy.id,'normal',activeHuntRequest);show('battle');
  });
- // The effect cancels on a stage resize. Wait for the initial mobile layout to settle
- // so the contact assertion tests the animation rather than battle-screen startup.
+ // Compare screenshots after the initial mobile layout settles.
  await page.evaluate(async ()=>{
   const arena=document.querySelector('#battle.active .battle-arena');
   if(!arena)throw new Error('Battle arena missing before skill effect playback');
