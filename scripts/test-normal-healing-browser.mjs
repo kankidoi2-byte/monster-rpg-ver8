@@ -32,7 +32,7 @@ try{
   for(const level of [1,10,50,100])for(const shortage of [800,5,0]){
    activeCase=`${skillId}/${mode}/${side}/Lv${level}/shortage${shortage}`;
    // Initiate once in the page. Do not ask CDP to await the transient action promise.
-   const probe=await page.evaluateHandle(({mode,side,level,shortage,skillId})=>{
+   const probe=await page.evaluateHandle(({mode,side,level,shortage,skillId,scaleClock})=>{
     const probe={status:'pending',phase:'setup'};
     probe.action=(async()=>{
     clearTutorialUi();save.instances[0].level=side==='player'?level:99;prepareBattleParty();
@@ -55,21 +55,24 @@ try{
     pHp=playerMaxHp();eHp=enemyMaxHp();
     if(isPlayer)pHp=before;else if(multi)entries[index].hp=before;else eHp=before;
     if(multi)updateMultiBattleView();else update();refreshBattleFeedback();
-    const feedback=[],original=battleHpResult;
+    const feedback=[],original=battleHpResult,originalSpeed=autoSpeed;
     battleHpResult=(...args)=>{feedback.push({id:args[0],before:args[1],after:args[2],label:args[3].label});return original(...args);};
     const move=skillToMove(skillId);
     if(move[3]!=='heal'&&!(move[3]==='tactical'&&move[9]?.heal))throw Error('real healing skill missing');
     try{
+     // Local calculation matrix only. Keep one real-time cast per skill,
+     // mode and side, including all screenshots. Never change public runs.
+     if(scaleClock)autoSpeed=()=>10;
      probe.phase='action';
      if(multi)await performMultiAttack(isPlayer?{kind:'player'}:entries[index],isPlayer?entries[1]:{kind:'player'},move);
      else await doAttack(isPlayer?player:enemy,isPlayer?enemy:player,move,isPlayer);
      const after=isPlayer?pHp:multi?entries[index].hp:eHp;
      return {before,after,maximum,legacyMaximum,missing,feedback,log:document.getElementById('log').textContent};
-    }finally{battleHpResult=original;}
+    }finally{battleHpResult=original;if(scaleClock)autoSpeed=originalSpeed;}
     })();
     probe.action.then(result=>{probe.result=result;probe.status='done';},error=>{probe.error=error?.stack||String(error);probe.status='error';});
     return probe;
-   },{mode,side,level,shortage,skillId});
+   },{mode,side,level,shortage,skillId,scaleClock:!publicUrl&&!(level===10&&shortage===5)});
    let result;
    try{
     const ready=await page.waitForFunction(p=>p.status!=='pending',probe,{polling:50,timeout:15000});
