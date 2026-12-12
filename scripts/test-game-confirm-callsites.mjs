@@ -10,7 +10,7 @@ function fixture(){
   r.context.gameConfirm=options=>new Promise(resolve=>questions.push({options,resolve}));
   return {...r,questions,snapshot:()=>r.run('JSON.stringify(save)')};
 }
-async function checkDeferred(r,action,{stale,success,danger=false}){
+async function checkDeferred(r,action,{stale,success,danger=false,resultTitle}){
   const before=r.snapshot();
   const cancelled=r.run(action);
   await r.run(action);
@@ -32,6 +32,15 @@ async function checkDeferred(r,action,{stale,success,danger=false}){
   assert.equal(r.questions.length,1);
   const confirmation=r.questions.shift();
   confirmation.resolve(true);confirmation.resolve(true);
+  if(resultTitle){
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(r.questions.length,1,'one result dialog');
+    const result=r.questions.shift();
+    assert.equal(result.options.title,resultTitle);
+    await r.run(action);
+    assert.equal(r.questions.length,0,'cannot resubmit while showing the result');
+    result.resolve(false);
+  }
   await accepted;
   assert(r.run(success),'the accepted action executes once');
 }
@@ -71,7 +80,7 @@ async function checkDeferred(r,action,{stale,success,danger=false}){
     changeSkillSynthesisMaterial('s110_002',1);var draws=0;Math.random=()=>{draws++;return .99};`);
   await checkDeferred(r,'confirmSkillSynthesis()',{
     stale:"save.skillCards.s110_001=1;'save.skillCards.s110_001=4'",
-    success:'draws===2&&save.skillCards.s110_001===2&&save.skillCards.s110_002===1'
+    resultTitle:'上級の技が完成！',success:'draws===2&&save.skillCards.s110_001===2&&save.skillCards.s110_002===1'
   });
 }
 {

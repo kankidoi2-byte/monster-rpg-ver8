@@ -1,3 +1,4 @@
+import {testMobileSynthesis} from './test-skill-synthesis-mobile.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,6 +8,7 @@ const out='artifacts/skill-card-layout/skill-dex';fs.mkdirSync(out,{recursive:tr
 try{
  await new Promise((resolve,reject)=>{server.stdout.once('data',resolve);server.once('error',reject);});
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
+ await testMobileSynthesis(browser,'http://127.0.0.1:4184',out);
  for(const [width,height] of [[320,568],[390,844],[430,932],[844,390]]){
   const page=await browser.newPage({viewport:{width,height}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());
   await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -85,6 +87,8 @@ try{
   assert.equal(result.cards.s110_107,(beforeCraft.s110_107-2)+(result.id==='s110_107'?1:0));
   assert.equal(Object.values(result.cards).reduce((n,v)=>n+v,0),Object.values(beforeCraft).reduce((n,v)=>n+v,0)-1);
   assert(await page.locator('#skillSynthesisResult').isVisible());
+  assert(await page.getByRole('button',{name:'続けておまかせ'}).isDisabled());
+  await tap(page.locator('.synthesis-result-dialog button').filter({hasText:'閉じる'}));
   // Mixed material choice through real controls, then a repeated copy, and a saved result.
   await tap(page.locator('[data-synthesis-id="synth_tier_low_v1"]'));
   await tap(page.locator('#synthesis-add-s110_001'));await tap(page.locator('#synthesis-add-s110_002'));await tap(page.locator('#synthesis-add-s110_001'));
@@ -93,6 +97,7 @@ try{
   await tap(page.locator('#gameConfirmDialog [data-game-confirm-action="ok"]'));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'material/result overflow');
   await page.screenshot({path:`${out}/synthesis-result-${width}.png`,fullPage:true,animations:'disabled'});
+  await tap(page.locator('.synthesis-result-dialog button').filter({hasText:'閉じる'}));
   await page.evaluate(()=>show('skillDex'));
   await page.locator('#skillDexCost').selectOption('25');assert.equal(await page.locator('[data-skill-dex-id]').count(),4);
   await page.locator('[data-skill-dex-id]').first().click();assert.match(await page.locator('#skillDexDetail').textContent(),/合成限定/);
