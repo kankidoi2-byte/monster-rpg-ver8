@@ -153,5 +153,33 @@ let browser;try{
  assert(await page.locator('#titleScreen').isVisible());
  assert.deepEqual((await page.evaluate(()=>caches.keys())).filter(k=>k.includes('shell:')).map(k=>k.split('shell:')[1]),['fixture-2']);
  console.log('PASS interrupted/resumed full download and delayed update outside title');
+ // Also open a client AFTER the title requests activation, while the worker
+ // is giving the outgoing release time to finish its navigation requests.
+ const joining=await ctx.newPage();
+ revision++;
+ await page.evaluate(()=>{
+   const send=ServiceWorker.prototype.postMessage;
+   ServiceWorker.prototype.postMessage=function(...args){
+     const value=send.apply(this,args);
+     if(args[0]?.type==='activateAtTitle'){
+       window.activationRequested=true;
+       ServiceWorker.prototype.postMessage=send;
+     }
+     return value;
+   };
+   void navigator.serviceWorker.getRegistration().then(r=>r.update());
+ });
+ await page.waitForFunction(()=>window.activationRequested,null,{timeout:120000});
+ await page.waitForTimeout(100);
+ await joining.goto(origin+scope+'english/');
+ await joining.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await page.waitForTimeout(1100);
+ assert.equal(await page.locator('meta[name="fixture-release"]').getAttribute('content'),'2');
+ assert(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting));
+ await joining.close();
+ await page.locator('meta[name="fixture-release"][content="3"]').waitFor({state:'attached',timeout:120000});
+ assert(await page.locator('#titleScreen').isVisible());
+ assert.deepEqual((await page.evaluate(()=>caches.keys())).filter(k=>k.includes('shell:')).map(k=>k.split('shell:')[1]),['fixture-3']);
+ console.log('PASS title re-check protects a game opened during activation');
  assert.deepEqual(errors,[]);console.log('PASS',inventory.initial,inventory.total);
 }finally{await browser?.close();server.closeAllConnections();server.close();}

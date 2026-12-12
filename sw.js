@@ -69,8 +69,18 @@ self.addEventListener('message',event=>{
     try{
       if(type==='activateAtTitle'){
         // Never replace the controller of another open game in mid-battle.
-        const clients=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(c=>c.url.startsWith(base));
-        if(clients.length===1&&clients[0].id===event.source.id){await self.skipWaiting();reply(true);}else reply(false);
+        const onlyTitleClient=async()=>{
+          const clients=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(c=>c.url.startsWith(base));
+          return clients.length===1&&clients[0].id===event.source.id;
+        };
+        if(!await onlyTitleClient()){reply(false);return;}
+        // A reload can leave the previous worker serving the title's assets.
+        // Activating in that burst can stall skipWaiting for ~5 min in Chromium.
+        // The requesting title holds input until our reply. Recheck its identity
+        // after the short grace period in case a second game opened or it left.
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        if(!await onlyTitleClient()){reply(false);return;}
+        await self.skipWaiting();reply(true);
       }else if(type==='inventory'){
         const c=await caches.open(media),saved=new Set((await c.keys()).map(q=>q.url));
         reply({initial,total,items:rows.filter(r=>r.lazy).map(r=>({p:r.p,n:r.n,done:saved.has(key(r))}))});

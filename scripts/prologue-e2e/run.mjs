@@ -147,6 +147,10 @@ async function journey(page, log) {
   await page.locator('#titleScreen').waitFor({state:'detached'});
   for(;;){
     await page.waitForTimeout(90);
+    // #464 covers the first dialogue with an episode title until it is tapped.
+    if(await visible('.story-episode-title button')){
+      await tap('.story-episode-title button');continue;
+    }
     const s=await page.evaluate(readState);
     const signature=JSON.stringify(s);
     if(signature!==last){last=signature;changed=Date.now();}

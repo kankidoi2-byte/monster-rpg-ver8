@@ -3,6 +3,7 @@
 // deployment checkout. Serve the unmodified distributions at one loopback URL.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import {chromium} from 'playwright';
@@ -23,16 +24,29 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const origin='http://127.0.0.1:'+server.address().port;
+// Reopen the same isolated profile after a real browser shutdown. No player
+// profile is read, and the server rejects every request during offline checks.
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mb-upgrade-'));
 try{
-  browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
-  const ctx=await browser.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true});
-  await ctx.route(url=>url.origin!==origin,r=>r.abort());
-  const page=await ctx.newPage(),errors=[];
-  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
-  page.on('dialog',d=>d.accept());
-  // Entering a new area can schedule a rank-up dialog in this existing save.
-  const rank=page.locator('#contractorRankUpOverlay:not(.hidden)');
-  await page.addLocatorHandler(rank,async()=>rank.locator('button').first().click());
+  const errors=[];
+  const open=async()=>{
+    browser=await chromium.launchPersistentContext(profile,{
+      executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,
+      viewport:{width:412,height:915},isMobile:true,hasTouch:true,offline
+    });
+    await browser.route(url=>url.origin!==origin,r=>r.abort());
+    const page=browser.pages()[0]||await browser.newPage();
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+    page.on('dialog',d=>d.accept());
+    const rank=page.locator('#contractorRankUpOverlay:not(.hidden)');
+    await page.addLocatorHandler(rank,async()=>rank.locator('button').first().click());
+    if(offline){
+      const cdp=await browser.newCDPSession(page);
+      await cdp.send('Network.overrideNetworkState',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+    }
+    return page;
+  };
+  let page=await open();
   const enter=async()=>{
     await page.locator('#titleScreen').dblclick();
     await page.locator('#titleScreen').waitFor({state:'detached'});
@@ -125,10 +139,9 @@ try{
   const expected=structuredClone(saved);expected[0]+=100;expected[1]+=10;
   assert.deepEqual(await snapshot(),expected);
   offline=true;
-  await ctx.setOffline(true);
-  const cdp=await ctx.newCDPSession(page);
-  await cdp.send('Network.overrideNetworkState',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
-  await page.reload();await enter();
+  await browser.close();
+  page=await open();
+  await page.goto(origin+scope);await enter();
   assert.deepEqual(await snapshot(),expected);
   assert(!await page.evaluate(v=>save.updateRewards.pending.includes(v),version));
   console.log('PASS T23 one claim, +100 coins +10 reserve, no redelivery');
@@ -149,9 +162,20 @@ try{
   assert.deepEqual(await page.evaluate(()=>[window.sounds,JSON.parse(safeStorageGet(SAVE_KEY)).mapStories.grassland_whose.resume.phase]),[1,'post']);
   if(process.env.STORY_TEMPO_EVIDENCE){
     fs.mkdirSync(process.env.STORY_TEMPO_EVIDENCE,{recursive:true});
+    await page.locator('#battleOutcome.is-revealing').waitFor({state:'hidden'});
     await page.screenshot({path:path.join(process.env.STORY_TEMPO_EVIDENCE,'offline.png')});
   }
+  const earned=await snapshot();
   await button.tap();assert(await page.locator('#mapStory.active').isVisible());
+  await browser.close();
+  page=await open();
+  await page.goto(origin+scope);await enter();
+  assert.deepEqual(await snapshot(),earned);
+  await verify(1);
+  assert.deepEqual(await page.evaluate(()=>[navigator.onLine,mapStoryState().resume.phase,mapStoryProgress('gl_01').victoryCount]),[false,'post',1]);
   assert.deepEqual(errors,[]);
-  console.log('PASS T14 offline reload, both weights, real skill, story result and resume');
-}finally{await browser?.close();server.closeAllConnections();server.close();}
+  console.log('PASS T14 two offline browser restarts, both weights, real skill, story result and resume');
+}finally{
+  await browser?.close();server.closeAllConnections();server.close();
+  fs.rmSync(profile,{recursive:true,force:true});
+}
