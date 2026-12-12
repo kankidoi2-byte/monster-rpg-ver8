@@ -47,8 +47,10 @@ run('Math.random=window.qaRandom;toggleBattleSkillPanel()');
 assert(by('commands').querySelector('.br-effect'));
 assert(d.querySelector('.battle-command-pad').hidden);
 run('battleUiBack()');assert.equal(d.activeElement.id,'battleSkillButton');
-const wait=async()=>{
- for(let i=0;i<100&&run('busy');i++)await new Promise(r=>setTimeout(r,50));
+// A three-way turn now plays three complete actions in sequence. Keep the
+// existing 5 s guard per action, and return as soon as the controls unlock.
+const wait=async(actions=1)=>{
+ for(let i=0;i<100*actions&&run('busy');i++)await new Promise(r=>setTimeout(r,50));
  assert(!run('busy'),'action unlock');
 };
 // Refuse a full-HP target, then commit a single item use and one enemy turn.
@@ -99,7 +101,7 @@ assert.equal(run("battleUiMoveTarget(['防御',0,'normal','guard'])"),'自分');
 // Selecting the skill strikes the selected enemy and cannot submit twice.
 multi();run('toggleBattleSkillPanel()');
 by('enemy_bCard').querySelector('.multi-enemy-copy').click();
-run('turn(0);turn(0)');await wait();
+run('turn(0);turn(0)');await wait(3);
 assert.equal(run('battleTurnCount'),1);
 assert(run('battleFeedback.history.some(h=>h.kind==="hp"&&h.text.includes("敵B：ボルモーグ"))'));
 // Manual swap consumes one action; repeated submission while busy is ignored.

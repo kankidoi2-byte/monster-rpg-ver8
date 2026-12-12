@@ -75,7 +75,7 @@ if(window.parent!==window){
     assert(healer.hp===healer.maxHp&&battleFeedback.history.some(e=>/回復 \+3/.test(e.text)),'敵の上限回復');
     qaSetup(true);pGuard=true;pAquaShield=true;activateKokoroLinkFromBattle(save.party[1]);updateMultiBattleView();busy=true;await performMultiAttack(multiBattle.enemies[0],{kind:'player'},['攻撃',12,'normal']);busy=false;
     assert(battleFeedback.history.some(e=>e.kind==='hp'&&/防御.*水の盾.*障壁/.test(e.text))&&!pGuard&&!pAquaShield,'防御・盾・障壁の表示と消費');
-    qaSetup(true);const poisoned=multiBattle.enemies[0];poisoned.status='poison';poisoned.poisonTurns=1;poisoned.poisonSourceIsPlayer=true;poisoned.hp=1;updateMultiBattleView();finishMultiBattleTurn();
+    qaSetup(true);const poisoned=multiBattle.enemies[0];poisoned.status='poison';poisoned.poisonTurns=1;poisoned.poisonSourceIsPlayer=true;poisoned.hp=1;updateMultiBattleView();await finishMultiBattleTurn();
     assert(!poisoned.alive&&poisoned.defeatedByPlayer&&battleFeedback.history.some(e=>/毒 −1/.test(e.text)),'毒撃破・実損失・契約帰属');
     chooseMultiBattleTarget(-1);assert(!document.getElementById('enemy_aCard').classList.contains('is-targetable')&&document.getElementById('enemy_bCard').classList.contains('is-targetable'),'撃破済みを対象から除外');
     assert(resolveLivingMultiTargetId(multiBattle.enemies,'enemy_a')==='enemy_b','行動前に対象が倒れた場合の再選択');cancelMultiBattleTarget();
@@ -101,7 +101,7 @@ if(window.parent!==window){
       qaSetup(test==='multi'||test.startsWith('multi-')||test==='enemy-repeat');
       if(test==='enemy-repeat'){busy=true;await performMultiAttack(multiBattle.enemies[0],multiBattle.enemies[1],['連撃',12,'normal','repeat_attack',1]);busy=false;refreshBattleFeedback();}
       else if(test==='multi-heal'){const actor=multiBattle.enemies[0];actor.hp-=3;updateMultiBattleView();busy=true;await performMultiAttack(actor,actor,['回復',0,'normal','heal']);busy=false;refreshBattleFeedback();}
-      else if(test==='multi-poison'){for(const actor of multiBattle.enemies){actor.status='poison';actor.poisonTurns=2;}updateMultiBattleView();finishMultiBattleTurn();}
+      else if(test==='multi-poison'){for(const actor of multiBattle.enemies){actor.status='poison';actor.poisonTurns=2;}updateMultiBattleView();await finishMultiBattleTurn();}
       if(test==='status'){pStatus='poison';pPoisonTurns=3;pParalysisTurns=2;pGuard=true;pAquaShield=true;activateKokoroLinkFromBattle(save.party[1]);update();}
       else if(test==='poison'){pStatus='poison';pPoisonTurns=2;update();applyPoisonEndTurn();}
       else if(test==='sleep'){pSleepTurns=1;await performAction(player,enemy,['通常攻撃',24,'normal'],true);}
