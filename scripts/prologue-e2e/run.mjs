@@ -147,6 +147,8 @@ async function journey(page, log) {
   await page.locator('#titleScreen').waitFor({state:'detached'});
   for(;;){
     await page.waitForTimeout(90);
+    // The opening title temporarily hides the guide before each episode.
+    await page.locator('.story-episode-title:visible').waitFor({state:'hidden'});
     const s=await page.evaluate(readState);
     const signature=JSON.stringify(s);
     if(signature!==last){last=signature;changed=Date.now();}
