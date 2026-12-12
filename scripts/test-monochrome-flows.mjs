@@ -54,6 +54,7 @@ export async function runMonochromeFlows(page,out,record){
  assert.equal(crafted.cards[crafted.id],(beforeCraft[crafted.id]||0)+1-(crafted.id==='s110_091'?3:0));
  const recipe={id:'synth_tier_super_v1'};
  await pass('skill-synthesis',{recipeId:recipe.id});
+ await click(page.getByRole('dialog').filter({has:page.locator('#skillSynthesisResult')}).getByRole('button',{name:'閉じる'}));
  await click(page.locator('#skillSynthesis .ui-back-link'));
  assert(await page.locator('#growthHub').isVisible());
 

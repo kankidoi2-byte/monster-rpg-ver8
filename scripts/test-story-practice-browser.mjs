@@ -74,6 +74,7 @@ try{
   await seed('pb_11','pb_11_pre_32');await shot('01-synthesis-before');
   const before=await inventory();
   await next();
+  assert.equal(await page.locator('#skillSynthesis #synthesisAuto,#skillSynthesis #synthesisKeepOne').count(),0);
   const materials=page.locator('#skillSynthesis.active [data-synthesis-material]');
   assert.deepEqual(await materials.evaluateAll(rows=>rows.map(row=>row.dataset.synthesisMaterial)),['s110_001','s110_002','s110_008']);
   assert.equal(await page.locator('#skillSynthesis .synthesis-tier-picker button:visible,.app-bottom-nav:visible,.app-topbar:visible,#skillSynthesis .ui-back-link:visible').count(),0);

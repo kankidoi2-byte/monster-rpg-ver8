@@ -46,15 +46,109 @@
 .skill-synthesis-card .skill-card-title{white-space:normal;overflow-wrap:anywhere}
 .skill-dex-numbers{white-space:normal;overflow-wrap:anywhere;line-height:1.7}
 
-/* Tier synthesis: selection and result stay within the mobile content column. */
+/* Only regular synthesis fills the space between the two natural-height bars. */
+body:has(> #skillSynthesis.active):not([data-story-practice]){
+  display:flex;flex-direction:column;height:100dvh;min-height:0;padding-bottom:0;
+}
+body:has(> #skillSynthesis.active):not([data-story-practice]) > .app-bottom-nav{
+  position:relative;inset:auto;transform:none;flex:none;width:min(100%,520px);margin-inline:auto;
+}
+body:has(> #skillSynthesis.active):not([data-story-practice]) > .app-topbar{flex:none}
+body:not([data-story-practice]) #skillSynthesis.active{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px;overflow:hidden;
+}
+body:not([data-story-practice]) #skillSynthesis .ui-page-heading{
+  display:flex;align-items:center;gap:10px;min-height:44px;width:min(100%,560px);margin:0 auto;
+  border:0;padding:0;background:none;
+}
+body:not([data-story-practice]) #skillSynthesis .ui-back-link{margin:0;font-size:13px}
+body:not([data-story-practice]) #skillSynthesis h1{margin:0;font-size:20px;flex:1}
+body:not([data-story-practice]) #skillSynthesisList{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;width:min(100%,560px);margin:0 auto;
+}
+.synthesis-tier-picker,.synthesis-slots{display:grid;gap:6px}
+.synthesis-tier-picker{grid-template-columns:repeat(4,minmax(0,1fr))}
+#skillSynthesis.active #skillSynthesisList .synthesis-tier-picker button{
+  margin:0;min-width:0;min-height:40px;padding:4px;font-size:14px;border-radius:12px;
+}
+#skillSynthesis.active #skillSynthesisList .synthesis-tier-picker button[aria-pressed=true],
+#skillSynthesis #skillSynthesisSubmit:enabled{outline:3px solid #19283c;outline-offset:-3px}
+#skillSynthesis.active #skillSynthesisList .synthesis-tier-picker button[aria-pressed=true]{background:#eee9dd}
+.synthesis-tray{background:#fff;border:1px solid #aa9663;border-radius:16px;padding:10px;display:grid;gap:8px}
+#skillSynthesis.active #skillSynthesisList .synthesis-slot{
+  min-width:0;min-height:58px;margin:0;padding:4px;border:1.5px dashed #c9b88c;border-radius:10px;
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center;font-size:12px;color:#9aa1ae;background:#faf8f2;
+}
+#skillSynthesis.active #skillSynthesisList button.synthesis-slot{padding-inline:9px 4px;border:1.5px solid #19283c;color:#19283c}
+@media(prefers-reduced-motion:no-preference){
+  button.synthesis-slot{animation:synthesis-pop .18s ease}
+}
+@keyframes synthesis-pop{from{transform:scale(.92)}to{transform:none}}
+.synthesis-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#5b6478;flex-wrap:wrap}
+.synthesis-meta label{display:flex;align-items:center;gap:6px;min-height:32px}
+.synthesis-meta input{width:18px;height:18px;accent-color:#19283c;margin:0}
+.synthesis-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#skillSynthesis.active #skillSynthesisList .synthesis-actions button{margin:0;min-height:48px;font-size:16px;border-radius:12px}
+#skillSynthesis.active #skillSynthesisList .synthesis-actions button:disabled{opacity:.75}
+.synthesis-note{margin:0;font-size:12px;color:#9a4b1d;text-align:center}
+.synthesis-note:empty{display:none}
+.synthesis-hand-heading{display:flex;align-items:baseline;gap:8px;padding:0 2px;background:#ffffffeb;border-radius:4px}
+.synthesis-hand-heading strong{font-size:14px;color:#19283c}
+.synthesis-hand-heading small{font-size:11px;color:#5b6478}
+.synthesis-hand-heading small:last-child{margin-left:auto}
+.synthesis-hand{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;gap:6px;padding:2px 2px 6px;background:rgba(255,255,255,.85);border-radius:12px;
+}
+#skillSynthesis.active #skillSynthesisList .synthesis-tile{
+  margin:0;min-height:52px;min-width:0;padding:6px 40px 6px 14px;text-align:left;display:grid;
+  grid-template-columns:minmax(0,1fr);align-content:center;gap:1px;border:1px solid #d9cfb4;border-radius:10px;color:#19283c;
+}
+#skillSynthesis.active #skillSynthesisList .synthesis-tile.is-selected-material{border:1px solid #19283c}
+#skillSynthesis.active #skillSynthesisList .synthesis-tile:disabled{opacity:.72}
+.synthesis-tile,button.synthesis-slot{position:relative;overflow:visible;isolation:isolate}
+.synthesis-tile::before,button.synthesis-slot::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--chip-bg) 85%,#3a3a3a) 0 6px,color-mix(in srgb,var(--chip-bg) 26%,#fff) 6px);
+}
+.synthesis-tile:disabled::before{filter:grayscale(.6)}
+:is(.synthesis-tile,.synthesis-slot) b{font-size:13px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.synthesis-tile,.synthesis-slot) small{display:flex;align-items:center;gap:4px;font-size:10px;color:#5b6478;white-space:nowrap}
+.synthesis-slot small{justify-content:center}
+:is(.synthesis-tile,.synthesis-slot) .type-chip{min-block-size:16px;padding:0 5px;font-size:10px}
+.synthesis-owned{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:700}
+.synthesis-equipped{position:absolute;right:6px;bottom:3px;font-size:9px;color:#9a4b1d}
+.synthesis-used{position:absolute;left:-3px;top:-3px;width:20px;height:20px;border-radius:50%;background:#19283c;color:#fff;font-size:11px;display:grid;place-items:center}
+.synthesis-empty{grid-column:1/-1;text-align:center;color:#5b6478;font-size:13px;padding:20px}
+.synthesis-result-dialog #gameConfirmTitle,.synthesis-result-dialog .skill-card-title,
+.synthesis-result-dialog .skill-type-line{color:#19283c;text-shadow:none}
+.synthesis-result-dialog #gameConfirmTitle{font:700 16px/1.55 system-ui}
+.synthesis-result-dialog .synthesis-result-card{margin:8px 0 4px;padding:10px;border:1px solid #aa9663;border-radius:12px}
+@media(max-width:359px){
+  .synthesis-meta{font-size:11px;gap:3px}
+  .synthesis-slot small{gap:2px;font-size:9px}
+  .synthesis-slot .type-chip-group{gap:1px}
+  .synthesis-slot .type-chip-group .type-chip{padding:0 3px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:660px){
+  body:not([data-story-practice]) #skillSynthesis.active{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;overflow:auto;gap:4px 8px}
+  body:not([data-story-practice]) #skillSynthesisList{display:contents}
+  #skillSynthesis .ui-page-heading{grid-column:2;grid-row:1}
+  .synthesis-tier-picker{grid-column:1;grid-row:1}
+  .synthesis-tray{grid-column:1;grid-row:2/4;align-content:center;padding:5px;gap:4px}
+  .synthesis-hand-heading{grid-column:2;grid-row:2}
+  .synthesis-hand{grid-column:2;grid-row:3}
+}
+@media(max-height:500px) and (max-width:659px){
+  body:not([data-story-practice]) #skillSynthesis.active{overflow-y:auto}
+  body:not([data-story-practice]) #skillSynthesisList{min-height:370px}
+}
+
+/* The prologue retains its loaned cards, quantity controls and inline result. */
 #skillSynthesisList{grid-template-columns:minmax(0,1fr)}
-.synthesis-tier-picker,.synthesis-material-grid{display:grid;gap:12px}
-.synthesis-tier-picker{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
-.synthesis-material-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
-.synthesis-tier-picker button{min-width:0;min-height:64px;display:grid;gap:4px}
-.synthesis-tier-picker button[aria-pressed="true"]{outline:3px solid #19283c;outline-offset:-3px;background:#eee9dd}
-.synthesis-rules,.synthesis-selection,.synthesis-confirm-panel{overflow-wrap:anywhere}
-.synthesis-rules p,.synthesis-selection p,.synthesis-material p{margin:8px 0}
+.synthesis-material-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.synthesis-selection{overflow-wrap:anywhere}
+.synthesis-selection p,.synthesis-material p{margin:8px 0}
 .synthesis-selection{padding:14px;border:1px solid #aa9663;border-radius:12px;background:#fff;color:#19283c}
 .synthesis-material{min-width:0;margin:0;display:grid;gap:8px;align-content:start;overflow-wrap:anywhere}
 .synthesis-material>strong{font-size:1rem}.synthesis-material>small{line-height:1.5}
@@ -62,7 +156,6 @@
 .synthesis-quantity{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
 .synthesis-quantity button{min-width:44px;min-height:44px;margin:0;padding:8px}
 .synthesis-quantity span{font-weight:700}
-.synthesis-confirm-panel button{min-height:48px;max-width:100%;white-space:normal}
 .synthesis-result{position:relative;overflow-wrap:anywhere;text-align:center}
 .synthesis-flash{display:block;font-size:2rem;animation:synthesis-reveal .25s ease both}
 .synthesis-result-tier{font-weight:700;animation:synthesis-reveal .25s .25s ease both}
