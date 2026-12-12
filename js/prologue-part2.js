@@ -29,7 +29,8 @@ function prologuePart2Write(mutate,onSaved){
       prologuePart2Retry=attempt;
       prologuePart2StopText();
       show('prologuePart2');
-      prologuePart2Root().innerHTML='<p role="alert">進行を保存できませんでした。</p><button type="button" onclick="prologuePart2RetrySave()">保存を再試行</button>';
+      if(typeof dismissUiNotice==='function')dismissUiNotice();
+      prologuePart2Root().innerHTML='<div class="panel"><p role="alert">進行を保存できませんでした。</p><button type="button" onclick="prologuePart2RetrySave()">保存を再試行</button></div>';
       return false;
     }
     prologuePart2Retry=null;

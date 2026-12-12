@@ -25,7 +25,8 @@ function mapStoryWrite(mutate,onSaved){
       const next=document.getElementById('next');if(next)next.classList.add('hidden');
       document.getElementById('battleOutcomeActions').innerHTML='';
       show('mapStory');
-      document.getElementById('mapStoryContent').innerHTML='<p role="alert">保存できませんでした。もう一度保存してください。</p><button type="button" onclick="retryMapStorySave()">保存を再試行</button>';
+      if(typeof dismissUiNotice==='function')dismissUiNotice();
+      document.getElementById('mapStoryContent').innerHTML='<div class="panel"><p role="alert">保存できませんでした。もう一度保存してください。</p><button type="button" onclick="retryMapStorySave()">保存を再試行</button></div>';
       return false;
     }
     mapStorySaveRetry=null;if(onSaved)showCommittedSaveResult(onSaved);return true;

@@ -237,6 +237,13 @@ try{
   await advance().tap();console.log('PASS T05 two independent three-way KOs');
 
   const failSave=()=>page.evaluate(()=>{window.blockSave=true;eHp=0;win();win();});
+  const checkStoryRetry=async id=>{
+    const panel=page.locator('#'+id+' .panel').filter({has:page.locator('[role=alert]')});
+    await panel.waitFor();
+    assert(await panel.getByRole('button',{name:'保存を再試行'}).isVisible());
+    assert(await panel.evaluate(el=>getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)'));
+    assert.equal(await page.locator('#uiNotice.is-visible').count(),0);
+  };
   const retry=async()=>{
     await page.evaluate(()=>{window.blockSave=false;});
     const button=page.getByRole('button',{name:'保存を再試行',exact:true});
@@ -264,7 +271,7 @@ try{
   };
   for(const reload of [true,false]){
     await start('map');
-    if(reload){await failSave();await noVictory();assert.equal((await disk()).mapStories.grassland_whose.resume.phase,'battle');await retry();}
+    if(reload){await failSave();await noVictory();await checkStoryRetry('mapStoryContent');assert.equal((await disk()).mapStories.grassland_whose.resume.phase,'battle');await retry();}
     else await page.evaluate(()=>{eHp=0;win();});
     if(reload)assert(await advance().count()===0&&await page.evaluate(()=>storyVictoryTimer!==null));
     else await advance().waitFor();
@@ -281,6 +288,7 @@ try{
   await start('p2_07_a');
   const initial=(await disk()).items.contract_scroll;
   await failSave();await noVictory();
+  await checkStoryRetry('prologuePart2Content');
   assert.equal((await disk()).items.contract_scroll,initial);
   await retry();await advance().waitFor();
   assert.equal(await page.locator('#battleOutcomeRewards span').count(),1);
