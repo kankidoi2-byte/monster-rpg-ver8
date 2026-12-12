@@ -64,6 +64,15 @@ let browser;try{
    if(!saveGame())throw Error('seed');show('home');
  });
  assert(await page.locator('#home.active').isVisible());console.log('PASS offline restart title/home');
+ for(const weight of [400,700]){
+   const name='css/fonts/KaiseiOpti-'+weight+'.woff2';
+   assert(inventory.rows.some(r=>r.p===name&&!r.lazy),name+' in initial cache');
+   assert(await page.evaluate(async weight=>{
+     const faces=await document.fonts.load(weight+' 18px "Kaisei Opti"','勝負に勝った！ 123');
+     return !navigator.onLine&&faces.some(f=>f.status==='loaded'&&f.weight===String(weight));
+   },weight),'battle face available after offline restart '+weight);
+ }
+ console.log('PASS Kaisei Opti 400/700 loaded after offline restart');
  assert.deepEqual(await page.evaluate(()=>[navigator.onLine,save.prologuePart2.completed,document.querySelector('#homeDriftButton')?.classList.contains('is-offline')]),[false,true,true],'native offline signal, unlock and button styling');
  await page.locator('#homeDriftButton.is-offline').click();
  assert.equal(await page.locator('#uiNotice').innerText(),'通信できる場所で見られます');

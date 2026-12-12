@@ -39,7 +39,7 @@ function setupBattle() {
   document.getElementById('multiEnemyGrid')?.classList.add('hidden');
   document.getElementById('eName').textContent = (battleOvertierLabel()?`【${battleOvertierLabel()}】`:'')+enemy.name;
   document.getElementById('eVis').innerHTML =
-    `<div class="visual-wrap">${battleFieldVisual(enemy)}<div id="enemyDefeatOverlay" class="defeat-overlay">倒した！</div></div>`;
+    `<div class="visual-wrap">${battleFieldVisual(enemy)}</div>`;
   // 技ボタン
   renderSkillButtons();
   closeBattleSkillPanel();
@@ -149,6 +149,7 @@ function clearBattleVisuals(){
 }
 async function finishBattleSkillMotion(animated){
   await Promise.all([...battleMotionTails]);
+  if(typeof battleTempo!=='undefined')await battleTempo.settleMotion();
   return {animated};
 }
 function battleMotionTiming(motion){
@@ -164,6 +165,7 @@ function battleSkillEffectsSuppressed(){
 }
 async function playBattleSkillMotion(sourceId,targetId,mv,{untilImpact=false}={}){
   if(typeof autoFastForward==='function'&&autoFastForward())return false;
+  if(typeof battleTempo!=='undefined'&&battleTempo.holding(sourceId)&&!await battleTempo.prepare(sourceId,mv))return false;
   if(typeof showBattleStageAction==='function')showBattleStageAction(sourceId,targetId);
   else if(typeof showSingleBattleActionTarget==='function')showSingleBattleActionTarget(targetId);
   if(battleSkillEffectsSuppressed())return false;
@@ -293,7 +295,7 @@ function playLegacyBattleImpact(targetId, damage, effectiveness=1, typeOrTypes='
   if (isStrong) stage.classList.add('battle-impact-strong');
   const burst = document.createElement('strong');
   burst.className = `battle-damage-burst is-${impactType}${effectiveness > 1 ? ' is-critical' : ''}${isStrong ? ' is-strong' : ''}`;
-  burst.textContent = `${effectiveness > 1 ? 'WEAK! ' : ''}-${damage}`;
+  burst.textContent = `-${damage}`;
   const targetRect = target.getBoundingClientRect();
   const stageRect = stage.getBoundingClientRect();
   burst.style.left = `${targetRect.left - stageRect.left + targetRect.width * .62}px`;
@@ -637,7 +639,7 @@ function update() {
   const pp = pHp/pm*100;
   pBar.style.width = pp+'%';
   document.getElementById('pHpTrail').style.width = pp+'%';
-  pBar.className = 'hp'+(pp<25?' hp-danger':pp<50?' hp-warn':'');
+  pBar.className = 'hp'+(pp<=20?' hp-danger':pp<=50?' hp-warn':'');
   pBar.setAttribute('aria-valuemin', '0');
   pBar.setAttribute('aria-valuemax', String(pm));
   pBar.setAttribute('aria-valuenow', String(pHp));
@@ -645,7 +647,7 @@ function update() {
   const ep = eHp/em*100;
   eBar.style.width = ep+'%';
   document.getElementById('eHpTrail').style.width = ep+'%';
-  eBar.className = 'hp'+(ep<25?' hp-danger':ep<50?' hp-warn':'');
+  eBar.className = 'hp'+(ep<=20?' hp-danger':ep<=50?' hp-warn':'');
   eBar.setAttribute('aria-valuemin', '0');
   eBar.setAttribute('aria-valuemax', String(em));
   eBar.setAttribute('aria-valuenow', String(eHp));
@@ -653,4 +655,5 @@ function update() {
   document.getElementById('eHpText').textContent = `${eHp} / ${em}`;
   document.getElementById('pExpBar').style.width = (isMaxLevel(lv)?100:xp/nd*100)+'%';
   document.getElementById('pExpText').textContent = isMaxLevel(lv)?'EXP MAX':`EXP ${xp} / ${nd}`;
+  if(typeof battleTempo!=='undefined')battleTempo.restore();
 }

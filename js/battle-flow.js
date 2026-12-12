@@ -282,7 +282,6 @@ function changeActivePartyMember(nextIndex, {faintCurrent=false, message=''}={})
   return true;
 }
 function switchPartyMember() {
-  if(typeof renewalKoClone==='function')renewalKoClone();
   const current = partyBattle[activePartyIdx];
   if (current) { current.hp = 0; current.fainted = true; }
   const next = livingPartySwitchCandidates(partyBattle, activePartyIdx)[0];
@@ -428,7 +427,7 @@ function prepareSingleVictoryReward(){
   const coinGain = typeof traitCoinReward==='function'?traitCoinReward(rawCoins):rawCoins;
   let displayedCoinGain = coinGain;
   save.coins += coinGain;
-  let msg = `${enemy.name}を倒した！<br>`;
+  let msg = '';
   const materialRewards=[];
   if (turnBonusActive) {
     msg += turnBonusSucceeded
@@ -583,7 +582,6 @@ function settleNormalVictory(multi){
       resetBattleTransientEffects();
       if(typeof worldMapSelectedEvent!=='undefined')worldMapSelectedEvent=candidate.selection;
       if(typeof resetKokoroLinkBattleState==='function')resetKokoroLinkBattleState();
-      const overlay=document.getElementById('enemyDefeatOverlay');if(overlay)overlay.style.display='flex';
       document.getElementById('log').innerHTML=candidate.message;
       const before=JSON.parse(receipt.before);
       if(save.instances.some(ins=>ins.level>(before.instances.find(old=>old.uid===ins.uid)?.level||ins.level))){

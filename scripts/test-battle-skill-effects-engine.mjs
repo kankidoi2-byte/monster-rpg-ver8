@@ -23,12 +23,15 @@ assert.equal(data.filter(x=>x.special).length,9);
 const el=x=>({querySelector:()=>null,getBoundingClientRect:()=>({left:x,top:150,width:40,height:40}),style:{},isConnected:true});
 const run=vm.runInContext('startBattleSkillEffect',context);
 async function play(profile,short,reverse,interrupt=false){
- const stage={clientWidth:360,clientHeight:640,getBoundingClientRect:()=>({left:0,top:0,width:360,height:640}),append(){connected=true;}};
+ const stage={clientWidth:360,clientHeight:640,getBoundingClientRect:()=>({left:0,top:0,width:360,height:640}),append(canvas){this.canvas=canvas;connected=true;}};
  const cleanupRegistry=new Set(), source=el(reverse?280:60),target=el(reverse?60:280);
  let contact,done=false;
  const fx=run({stage,source,target,profile,rate:short?1.6:1,short,cleanupRegistry});
  fx.contact.then(x=>{contact=x;});fx.tail.then(()=>{done=true;});
  for(let i=0;i<450&&!done;i++){
+   if(i===0)stage.clientHeight-=16;
+   if(i===3)stage.clientWidth+=12;
+   if(i===4)assert.deepEqual([stage.canvas.width,stage.canvas.height],[744,1248]);
    if(interrupt&&i===4)fx.cleanup();
    for(const [id,frame] of Array.from(queue)){queue.delete(id);frame(i*16);}
    await new Promise(r=>setImmediate(r));

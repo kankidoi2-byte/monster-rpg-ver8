@@ -7,7 +7,15 @@ function startBattleSkillEffect({stage,source,target,profile,rate=1,short=false,
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
   const dpr=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=Math.round(CW*dpr); canvas.height=Math.round(CH*dpr);
+  // Keep in-flight particles in one logical coordinate system. The CSS box
+  // follows the arena, including the frame that closes the command panel.
+  function fitCanvas(){
+    const width=Math.round(stage.clientWidth*dpr),height=Math.round(stage.clientHeight*dpr);
+    if(width&&height&&(canvas.width!==width||canvas.height!==height)){
+      canvas.width=width;canvas.height=height;
+    }
+  }
+  fitCanvas();
   canvas.setAttribute('aria-hidden','true');
   Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'12',pointerEvents:'none'});
   stage.append(canvas);
@@ -38,7 +46,7 @@ function startBattleSkillEffect({stage,source,target,profile,rate=1,short=false,
   const S={short},SKY={thunder:1,light:1,star:1};
   const center=(e,y=.55)=>({x:e.baseline.x+e.x,y:e.baseline.y+e.baseline.h*y+e.y});
   const dirPE=()=>{const p=center(P),e=center(EN),dx=e.x-p.x,dy=e.y-p.y,L=Math.hypot(dx,dy)||1; return {x:dx/L,y:dy/L,L};};
-  const flashO={a:0},dimO={a:0},nameO={a:0,s:1},bandO={x:-1.3,a:0,text:'',colorA:'',colorB:''};
+  const flashO={a:0},dimO={a:0};
 const EL={
   normal:{name:'無',c:'#f4f6fa',g:'#aab4c4',d:'#5b6474',grav:700},
   fire:{name:'火',c:'#ffc45a',g:'#ff5a1f',d:'#a8200a',grav:-150},
@@ -124,7 +132,7 @@ function updateParts(dt){
 }
 function star4(x,y,r,rot){ctx.beginPath();for(let i=0;i<8;i++){const a=rot+i*Math.PI/4,rr=i%2?r*.32:r;ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
 function drawParts(){
-  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,CW,CH);
+  ctx.setTransform(canvas.width/CW,0,0,canvas.height/CH,0,0); ctx.clearRect(0,0,CW,CH);
   // Extra strikes can shake their visual layer without disturbing battle controls.
   ctx.save();
   const amp=16*trauma*trauma;
@@ -297,7 +305,11 @@ const FXS={
 function cracks(c,n,len,color){const lines=[];for(let i=0;i<n;i++){let a=i/n*6.28+R(-.25,.25),x=c.x,y=c.y;const ln=[[x,y]];
   for(let j=0;j<6;j++){a+=R(-.5,.5); const st=len/6*R(.7,1.3); x+=Math.cos(a)*st; y+=Math.sin(a)*st*.55; ln.push([x,y]);} lines.push(ln);} addP({type:'crack',x:c.x,y:c.y,lines,life:1.1,color});}
 function orbitP(c,k,o){const p=elP(k,c.x,c.y,0,0,o.life||R(.5,.9),o.size||R(3,6)); p.orb={cx:c.x,cy:c.y,ang:R(0,6.28),rad:o.rad,av:o.av,rv:o.rv||0,yo:o.yo||0,lift:o.lift||0}; p.grav=0; return p;}
-const spStart=async(mv,cA,cB,dim=.62)=>{tw(dimO,{a:dim},240); const b=band(mv.name,cA,cB); if(!short) await wait(380); return b;};
+// Retain the dedicated introduction's three beats without drawing a second title.
+const spStart=async(_mv,_colorA,_colorB,dim=.62)=>{
+  tw(dimO,{a:dim},240);
+  if(!short){await wait(200);await wait(620);await wait(200);}
+};
 const spEnd=()=>tw(dimO,{a:0},450);
 const proj=o=>{const pr=Object.assign({active:true,el:null},o); projs.push(pr); return pr;};
 const unproj=pr=>{pr.active=false; const i=projs.indexOf(pr); if(i>=0) projs.splice(i,1);};
@@ -382,14 +394,11 @@ async function playSupport(mv,e1){
     else contact();
     await hitStop(stop);
   }
-  async function band(label,cA,cB){
-    if(short)return;
-    Object.assign(bandO,{x:-1.3,a:0,text:label,colorA:cA,colorB:cB});
-    await tw(bandO,{x:0,a:1},200); await wait(620); await tw(bandO,{x:1.3,a:0},200,E_.inQ);
+  function tag(_center,label){
+    if(typeof battleTempo!=='undefined')battleTempo.notify(label);
+    // Keep the original tag lifetime in the effect's timeline.
+    wait(960);
   }
-  const tags=[];
-  function tag(c,label,color){const o={x:c.x,y:c.y-70,s:.3,a:1,label,color}; tags.push(o);
-    tw(o,{s:1},160,E_.back); tw(o,{y:o.y-26},900); tw(o,{a:0},260,E_.lin,700).then(()=>{const i=tags.indexOf(o);if(i>=0)tags.splice(i,1);});}
   function renderActor(e){
     e.el.style.translate=`${e.x}px ${e.y}px`;
     e.el.style.scale=`${e.sx} ${e.sy}`;
@@ -405,17 +414,6 @@ async function playSupport(mv,e1){
     ctx.globalAlpha=dimO.a; ctx.globalCompositeOperation='destination-over'; ctx.fillStyle='#000';ctx.fillRect(0,0,CW,CH);
     ctx.globalCompositeOperation='source-over';
     ctx.globalAlpha=flashO.a; ctx.fillStyle='#fff';ctx.fillRect(0,0,CW,CH);
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    if(bandO.a>0){
-      ctx.save();ctx.translate(CW*(.5+bandO.x),CH*.38);
-      const g=ctx.createLinearGradient(-CW*.55,0,CW*.55,0);
-      g.addColorStop(0,'transparent');g.addColorStop(.18,bandO.colorA);g.addColorStop(.82,bandO.colorB);g.addColorStop(1,'transparent');
-      ctx.globalAlpha=bandO.a;ctx.fillStyle=g;ctx.fillRect(-CW*.55,-23,CW*1.1,46);
-      ctx.fillStyle='#fff';ctx.font='bold 23px sans-serif';ctx.fillText(bandO.text,0,0,CW*.86);ctx.restore();
-    }
-    ctx.font='bold 22px sans-serif';ctx.globalAlpha=nameO.a;ctx.fillStyle='#fff7df';
-    if(nameO.a>0){ctx.save();ctx.translate(CW*.5,CH*.35);ctx.scale(nameO.s,nameO.s);ctx.fillText(mv.name,0,0,CW*.88);ctx.restore();}
-    for(const o of tags){ctx.save();ctx.translate(o.x,o.y);ctx.scale(o.s,o.s);ctx.globalAlpha=o.a;ctx.fillStyle=o.color;ctx.fillText(o.label,0,0);ctx.restore();}
     ctx.globalAlpha=1;
   }
   function cleanup(){
@@ -432,9 +430,10 @@ async function playSupport(mv,e1){
   }
   function loop(now){
     if(!active)return;
-    if(!canvas.isConnected||!source.isConnected||!target.isConnected||stage.clientWidth!==CW||stage.clientHeight!==CH||
+    if(!canvas.isConnected||!source.isConnected||!target.isConnected||
       (typeof autoFastForward==='function'&&autoFastForward())||
       (typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)){cleanup();return;}
+    fitCanvas();
     let dt=Math.min(50,Math.max(0,now-(last??now)))*Math.max(.1,rate);
     last=now;let gdt=0;
     if(freezeLeft>0){freezeLeft=Math.max(0,freezeLeft-dt);if(!freezeLeft)for(const cb of freezeCbs.splice(0))cb();}
@@ -451,11 +450,10 @@ async function playSupport(mv,e1){
     frame=requestAnimationFrame(loop);
   }
   async function play(){
-    const fx={P,EN,S,EL,TK,SKY,E_,R,CW,CH,center,dirPE,tw,wait,hitStop,impact,backTo,kill,vib,flashO,dimO,nameO,addP,elP,burst,ring,ringIn,slash,inward,bolt,band,tag,cracks,orbitP,spStart,spEnd,proj,unproj,FXS,contact,shake,cueHpDelta,parts,get gTime(){return gTime;},get active(){return active;}};
+    const fx={P,EN,S,EL,TK,SKY,E_,R,CW,CH,center,dirPE,tw,wait,hitStop,impact,backTo,kill,vib,flashO,dimO,addP,elP,burst,ring,ringIn,slash,inward,bolt,tag,cracks,orbitP,spStart,spEnd,proj,unproj,FXS,contact,shake,cueHpDelta,parts,get gTime(){return gTime;},get active(){return active;}};
     const special=mv.sp&&typeof BATTLE_SKILL_SPECIALS==='function'?BATTLE_SKILL_SPECIALS(fx)[mv.n]:null;
     if(special)await special(mv);
     else{
-      if(mv.tier===2){nameO.s=1.4;tw(nameO,{a:1,s:1},160,E_.back);tw(nameO,{a:0},220,E_.lin,520);}
       if(mv.p>0)await playAttack(mv,K,EL[k1],EL[k2],k1,k2);else await playSupport(mv,EL[k1]);
     }
   }

@@ -142,7 +142,7 @@
     "check:g-bless": "node scripts/test-g-bless.mjs && node scripts/test-g-bless-browser.mjs && node scripts/test-app-resource-bar-browser.mjs",
     "check:no-emoji": "node scripts/test-no-emoji.mjs",
     "check:type-status-chips": "node scripts/test-type-status-chips.mjs && node scripts/test-type-status-chips-browser.mjs",
-    "check:battle-renewal": "node scripts/test-battle-renewal.mjs && node scripts/test-battle-renewal-browser.mjs && node scripts/test-battle-result-contrast-browser.mjs",
+    "check:battle-renewal": "node scripts/test-battle-renewal.mjs && node scripts/test-battle-renewal-browser.mjs && node scripts/test-battle-result-contrast-browser.mjs && node scripts/test-battle-tempo-browser.mjs",
     "check:monster-status": "node scripts/test-monster-status.mjs && node scripts/test-monster-status-browser.mjs",
     "check:difficulty-tiers": "node scripts/test-difficulty-tiers.mjs && node scripts/test-difficulty-save-migration.mjs && node scripts/test-multi-overtier.mjs && node scripts/test-difficulty-skill110.mjs && node scripts/test-difficulty-tiers-browser.mjs",
     "check:save-string-security": "node scripts/test-save-string-security.mjs",

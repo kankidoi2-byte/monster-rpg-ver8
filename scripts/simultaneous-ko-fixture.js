@@ -39,6 +39,13 @@ async function simultaneousKoScenario({mode='single',cause='player-recoil',reser
   enemyKokoroLinkSpeed=()=>1;
   const coinsBefore=save.coins,winsBefore=save.history.wins||0;
   try {
+    // This matrix checks settlement, not wall time. Keep all presentation
+    // promises, but scale their clock for these repeated browser cases only.
+    // The tempo browser test measures real x1 and x2 separately.
+    if(typeof battleTempo!=='undefined'){
+      originals.autoSpeed=autoSpeed;
+      autoSpeed=()=>10;
+    }
     pHp=cause==='player-recoil'?koRecoilThreshold(playerMaxHp()):cause==='poison'||cause==='enemy-recoil'||cause==='defeat'?1:100;
     partyBattle[0].hp=pHp;
     eHp=cause==='enemy-recoil'?koRecoilThreshold(multi?entries[0].maxHp:enemyMaxHp()):cause==='poison'||cause==='player-recoil'||cause==='victory'?1:100;
@@ -59,12 +66,10 @@ async function simultaneousKoScenario({mode='single',cause='player-recoil',reser
       entries.forEach((e,i)=>{e.status='poison';e.poisonTurns=1;e.poisonSourceIsPlayer=i===0;});
     }
     busy=true;startBattleTurn();
-    if(cause==='poison')multi?finishMultiBattleTurn():finishTurnWithPoison();
+    if(cause==='poison')await (multi?finishMultiBattleTurn():finishTurnWithPoison());
     else if(multi){
       const enemyActs=cause==='enemy-recoil'||cause==='defeat';
       await runMultiActions([enemyActs?{kind:'enemy',actorId:'enemy_a',move:nextEnemyMoveWithKokoroLinkForesight().move}:{kind:'player',targetId:'enemy_a',move:getEquippedMovesForInstance()[0]}],0);
-      // runMultiActions tail recursion intentionally isn't awaited in production.
-      for(let i=0;i<30;i++)await Promise.resolve();
     }else{busy=false;await turn(0);}
     const simultaneous=['player-recoil','enemy-recoil','poison'].includes(cause);
     const winning=(simultaneous&&!enemiesRemain)||cause==='victory';
@@ -114,7 +119,7 @@ async function simultaneousKoEnemyAttribution({mode='multi',reserve=false,poison
       await performMultiAttack(entries[1],entries[0],['敵の毒',1,'normal','poison',1]);
       assert(entries[0].status==='poison'&&!entries[0].poisonSourceIsPlayer,'other enemy applied poison source');
       entries.forEach(e=>{e.hp=1;e.poisonTurns=1;});pStatus='poison';pPoisonTurns=1;
-      busy=true;startBattleTurn();finishMultiBattleTurn();
+      busy=true;startBattleTurn();await finishMultiBattleTurn();
     }else{
       busy=true;startBattleTurn();
       await runMultiActions([{kind:'enemy',actorId:'enemy_a',move:['敵同士の反動',1000,'normal','recoil']}],0);

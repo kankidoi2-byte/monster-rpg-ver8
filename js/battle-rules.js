@@ -276,6 +276,12 @@ function tryConfusionAction(isPlayer) {
   return result;
 }
 async function performAction(attacker, defender, move, isPlayer) {
+  const scene=typeof battleTempo!=='undefined'&&battleTempo.begin(isPlayer?'ally':'enemy');
+  const result=await resolveBattleAction(attacker,defender,move,isPlayer);
+  if(scene)await battleTempo.finish(scene);
+  return result;
+}
+async function resolveBattleAction(attacker,defender,move,isPlayer){
   const storyToken=typeof mapStoryBattleToken==='function'?mapStoryBattleToken():null;
   if(typeof beginBattleAction==='function')beginBattleAction(attacker,move,isPlayer);
   const logEl = document.getElementById('log');
@@ -345,13 +351,15 @@ function applyPoisonEndTurn(skipPlayerEffects=false) {
   update();
   return msgs.join('<br>');
 }
-function finishTurnWithPoison({skipPlayerEffects=false}={}) {
+async function finishTurnWithPoison({skipPlayerEffects=false}={}) {
+  const scene=typeof battleTempo!=='undefined'&&battleTempo.beginTicks();
   const logEl = document.getElementById('log');
   completeBattleTurn();
   const poisonMsg = applyPoisonEndTurn(skipPlayerEffects);
   if (poisonMsg) logEl.innerHTML += `<br>${poisonMsg}`;if(typeof captureBattleLog==='function')captureBattleLog();
   const linkStatusMsg=tickSingleEnemyKokoroLinkEffects();if(linkStatusMsg)logEl.innerHTML+=`<br>${linkStatusMsg}`;if(typeof captureBattleLog==='function')captureBattleLog();
   if(typeof traitEndTurn==='function')traitEndTurn({skipPlayerEffects});
+  if(scene&&!await battleTempo.finish(scene))return;
   if (eHp <= 0) { win(); return; }
   if(!skipPlayerEffects&&pHp>0){const regenMsg=applyPlayerKokoroLinkRegeneration();if(regenMsg)logEl.innerHTML+=`<br>${regenMsg}`;if(typeof captureBattleLog==='function')captureBattleLog();}
   if (pHp <= 0) {
@@ -382,12 +390,10 @@ async function turn(i) {
   const playerFirst = pSpeed === eSpeed ? combatRandom() < 0.5 : pSpeed > eSpeed;
 
   if (playerFirst) {
-    const playerResult=await performAction(player, enemy, playerMove, true);
+    await performAction(player, enemy, playerMove, true);
     if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     if (eHp <= 0) { win(); return; }
     if (pHp <= 0 && !switchPartyMember()) return;
-    await battleMotionDelay(playerResult.animated?140:700);
-    if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     await performAction(enemy, player, enemyMove, false);
     if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     if (eHp <= 0) { win(); return; }
@@ -395,28 +401,24 @@ async function turn(i) {
       if (!switchPartyMember()) return;
       // Enemy-side effects still expire once; the incoming reserve did not
       // take this turn and must not inherit the defeated front's end effects.
-      finishTurnWithPoison({skipPlayerEffects:true});
-      return;
+      return finishTurnWithPoison({skipPlayerEffects:true});
     }
-    finishTurnWithPoison();
+    return finishTurnWithPoison();
   } else {
-    const enemyResult=await performAction(enemy, player, enemyMove, false);
+    await performAction(enemy, player, enemyMove, false);
     if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     if (eHp <= 0) { win(); return; }
     if (pHp <= 0) {
       if (!switchPartyMember()) return;
       // Enemy-side effects still expire once; the incoming reserve did not
       // take this turn and must not inherit the defeated front's end effects.
-      finishTurnWithPoison({skipPlayerEffects:true});
-      return;
+      return finishTurnWithPoison({skipPlayerEffects:true});
     }
-    await battleMotionDelay(enemyResult.animated?140:700);
-    if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     await performAction(player, enemy, playerMove, true);
     if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     if (eHp <= 0) { win(); return; }
     if (pHp <= 0 && !switchPartyMember()) return;
-    finishTurnWithPoison();
+    return finishTurnWithPoison();
   }
 }
 // The same accessors and effect resolver serve single battles and every three-way

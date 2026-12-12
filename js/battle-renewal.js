@@ -1,7 +1,7 @@
 /* Adopted battle UI v4. Only ephemeral selections and presentation live here.
    Save writes, damage, rewards, contract rolls and AUTO decisions remain owned
    by the existing engines. No persisted fields or IDs are introduced. */
-const renewal={targetId:null,itemId:null,itemTarget:null,linkUid:null,linkReady:false,linkPending:false,contractBusy:false,focus:null,epoch:0,bannerTimer:null,turns:0,result:null};
+const renewal={targetId:null,itemId:null,itemTarget:null,linkUid:null,linkReady:false,linkPending:false,contractBusy:false,focus:null,epoch:0,turns:0,result:null};
 const renewalEl=id=>document.getElementById(id);
 const renewalHtml=escapeGameHtml;
 function renewalUnitImageHtml(unit,alt=''){
@@ -31,7 +31,6 @@ function renewalMount(){
   battle.classList.add('is-renewed');
   battle.insertAdjacentHTML('afterbegin','<header id="renewalHeader" class="br-header"></header><div id="renewalLoop" class="br-loop" hidden></div>');
   const dock=battle.querySelector('.battle-command-dock');
-  dock.insertAdjacentHTML('beforebegin','<div id="renewalMessages" class="br-messages" aria-live="polite"></div>');
   dock.insertAdjacentHTML('beforeend','<p id="renewalHint" class="br-hint"></p>');
   battle.querySelector('.battle-arena').insertAdjacentHTML('beforeend','<div id="renewalBanner" class="br-banner" role="status"></div>');
   document.body.insertAdjacentHTML('beforeend','<dialog id="renewalSheet" class="br-sheet" aria-labelledby="renewalSheetTitle"><header><h2 id="renewalSheetTitle"></h2><button type="button" onclick="renewalClose()" aria-label="閉じる">閉じる</button></header><div id="renewalSheetBody"></div></dialog>');
@@ -44,7 +43,7 @@ function renewalMount(){
 function renewalReset(){
   renewal.epoch++;renewal.targetId=null;renewal.itemId=null;renewal.itemTarget=null;renewal.linkUid=null;renewal.linkPending=false;renewal.linkReady=false;renewal.result=null;renewal.turns=0;
   renewalEl('battle')?.classList.remove('br-auto-between');
-  renewalClose();clearTimeout(renewal.bannerTimer);renewalEl('renewalBanner')?.classList.remove('on');renewalEl('renewalLinkFx')?.remove();
+  renewalClose();if(typeof battleTempo!=='undefined')battleTempo.reset();renewalEl('renewalLinkFx')?.remove();
   renewalMarkup('renewalResultMeta','');renewalMarkup('renewalResultExp','');renewalMarkup('renewalResultButtons','');
 }
 function renewalOpen(title,html){
@@ -66,8 +65,6 @@ function renewalRender(){
   renewalMarkup('renewalHeader',`<div class="br-location"><b>${renewalHtml(selectedMap?.name||'バトル')}</b><span>${renewalHtml(activeHuntRequest?.difficultyLabel||'')}</span>${kind?`<span class="br-kind">${kind}</span>`:''}<small>ターン <b>${battleFeedback.finished?Math.max(1,renewal.turns):battleTurnCount+1}</b></small>${save.gBless?.on?'<small>G-BLESS</small>':''}</div><div class="br-tools">${autoVisible?`<button onclick="autoControl('manual')" aria-pressed="${auto}">${auto?'AUTO':'オート'}</button><button onclick="autoControl('speed')" ${participating?'':'disabled'}>×${r?.settings?.speed||1}</button>`:''}<button onclick="renewalHistory()" aria-label="戦闘の履歴">履歴</button></div>`);
   const loop=renewalEl('renewalLoop');loop.hidden=!participating;
   if(participating)renewalMarkup('renewalLoop',`<span>オート周回 <b>${Math.min(r.times,r.battles.length+1)}/${r.times}戦目</b></span><div class="ab-bars">${autoBars(r)}</div><button onclick="autoControl('end')">${r.stop?'この戦闘で終了':'周回を終える'}</button>`);
-  const latest=battleFeedback.history.filter(h=>h.kind==='result'||h.kind==='action').slice(-2).reverse();
-  renewalMarkup('renewalMessages',latest.map((h,i)=>`<p class="${i?'old':''}">${auto?'[AUTO] ':''}${renewalHtml(h.text.split('\n').filter(Boolean).slice(-1)[0]||'')}</p>`).join('')||'<p>コマンドを選んでください</p>');
   renewalEl('battle').classList.toggle('br-auto',auto);
   const pad=renewalEl('battle').querySelector('.battle-command-pad');pad.inert=!canAct;
   const commands=renewalEl('commands');commands.inert=!canAct;
@@ -107,13 +104,16 @@ function renewalNameplates(target){
       if(multiBattle?.invasion&&entry.id==='enemy_b'&&!box.dataset.renewalEntered){box.dataset.renewalEntered='true';box.classList.add('br-enter');setTimeout(()=>box.classList.remove('br-enter'),700/autoSpeed());}
       const slot=box.querySelector('.battle-stage-slot');slot?.classList.toggle('br-selected',!!selected);
       for(const hit of [slot,hud])if(hit){hit.setAttribute('role','button');hit.setAttribute('aria-label',mon.name+'を狙う');hit.tabIndex=entry.alive&&entry.hp>0?0:-1;hit.onclick=e=>{if(e.target.closest('button'))return;if(pendingKokoroLinkStatusSourceUid)handleMultiEnemyCard(entry.id);else renewalSelectTarget(entry.id);};hit.onkeydown=e=>{if(e.target===hit&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(pendingKokoroLinkStatusSourceUid)handleMultiEnemyCard(entry.id);else renewalSelectTarget(entry.id);}};}
-      // KO art fades rather than switching to an opaque fallback card.
-      slot?.classList.toggle('br-ko',!entry.alive||entry.hp<=0);
+      renewalFaintState(slot,entry.id+'Vis',!entry.alive||entry.hp<=0);
     }
   }
-  renewalEl('pBattleSlot')?.classList.toggle('br-ko',pHp<=0);
-  renewalEl('eBattleSlot')?.classList.toggle('br-ko',!multiBattle?.active&&eHp<=0);
-
+  renewalFaintState(renewalEl('pBattleSlot'),'pVis',pHp<=0);
+  renewalFaintState(renewalEl('eBattleSlot'),'eVis',!multiBattle?.active&&eHp<=0);
+}
+function renewalFaintState(slot,vis,down){
+  const hold=down&&typeof battleTempo!=='undefined'&&battleTempo.holding(vis);
+  slot?.classList.toggle('br-hold',hold);
+  slot?.classList.toggle('br-ko',down&&!hold);
 }
 function renewalDecorateSkills(){
   const commands=renewalEl('commands');if(!commands||!activeInstance)return;
@@ -158,8 +158,8 @@ function renewalEnemyInfo(id=null){
   const unit=battleCombatants().find(u=>u.vis===(id?id+'Vis':'eVis'));
   renewalOpen('相手の詳細',`<div class="br-enemy-head">${renewalUnitImageHtml(mon)}<div><h3>${renewalHtml(mon.name)}</h3><p>Lv.${entry.level} · ${renewalHtml(mon.rarity)} · ${skillTypeChips(mon.types)}</p><p>HP ${Math.max(0,entry.hp)} / ${entry.maxHp}</p><p class="battle-effect-chips">${battleStateChips(unit)}</p></div></div><h3>能力の目安</h3>${traits.map((n,i)=>{const d=renewalDistribution[i],rank=d.filter(v=>v<n).length/d.length;return `<p class="br-stat"><span>${['攻撃','防御','素早さ'][i]}</span><i><i style="width:${Math.max(8,rank*100)}%"></i></i><span>${n>d[Math.floor(d.length*2/3)]?'高い':n<d[Math.floor(d.length/3)]?'低い':'ふつう'}</span></p>`;}).join('')}<h3>弱点</h3><p>${(weak.length?skillTypeChips(weak):'')||'なし'}</p><h3>効きにくい属性</h3><p>${(resist.length?skillTypeChips(resist):'')||'なし'}</p><h3>使ってくる技</h3>${(mon.moves||[]).map(m=>`<div class="br-info-move"><b>${renewalHtml(m[0])}</b><small>${skillTypeChips(moveTypes(m))} · ${m[1]?'威力 '+m[1]:'補助'}</small><p>${renewalHtml(moveEffectText(m).replace(/\d+(?:\.\d+)?[%％]/g,'').replace(/確率[^。]*/g,'ことがある'))}</p></div>`).join('')}<p class="br-dex">図鑑：${known?'登録済み':'未登録'} · ${owned?'契約済み':'未契約'}</p>`);
 }
-function renewalBanner(text,kind=''){
-  renewalMount();const el=renewalEl('renewalBanner');el.textContent=text;el.className='br-banner on '+kind;clearTimeout(renewal.bannerTimer);renewal.bannerTimer=setTimeout(()=>el.classList.remove('on'),1100/autoSpeed());
+function renewalBanner(text,kind='status',who='',ms=700){
+  if(typeof battleTempo!=='undefined')battleTempo.notify(text,kind,who,ms);
 }
 function renewalHpFeedback(unit,loss,{label,effectiveness,showNumber=true}){
   const visual=renewalEl(unit.vis);if(!visual)return;
@@ -168,7 +168,7 @@ function renewalHpFeedback(unit,loss,{label,effectiveness,showNumber=true}){
   const rect=stage.getBoundingClientRect(),base=arena.getBoundingClientRect(),num=document.createElement('span');
   num.className='br-damage '+(loss<0?'heal':/毒|継続/.test(label)?'poison':effectiveness>1?'good':'');num.textContent=(loss<0?'+':'')+Math.abs(loss);num.style.left=rect.left-base.left+rect.width/2+'px';num.style.top=rect.top-base.top+rect.height/2+'px';arena.append(num);setTimeout(()=>num.remove(),950/autoSpeed());
   }
-  if(effectiveness>1)renewalBanner('効果は抜群だ！');else if(effectiveness<1)renewalBanner('いまひとつのようだ…','weak');
+  if(effectiveness>1)renewalBanner('効果は抜群だ！','status','',650);else if(effectiveness<1)renewalBanner('効果はいまひとつのようだ','status','',650);
 }
 function renewalEscape(){if(!renewalCanAct())return;renewalOpen('逃走','<p>戦闘から逃げますか？</p><p>逃げると、この戦闘の報酬はもらえません。</p><div class="br-two"><button onclick="renewalClose()">戦いを続ける</button><button onclick="renewalConfirmEscape()">逃げる</button></div>');}
 function renewalConfirmEscape(){if(!renewalCanAct())return;renewalClose();runAway();}
@@ -267,20 +267,16 @@ function renewalAutoBetween(outcome,pause){
   renewalEl('battle').classList.add('br-auto-between');
   renewalEl('battleOutcomeNote').textContent=pause?'契約のチャンス！':`EXP +${outcome.exp} · 契約は見送り · 次の戦闘へ`;
 }
-function renewalStatusFeedback(statuses,prior){
-  for(const [kind,turns] of statuses){
+function renewalStatusFeedback(statuses,prior,name){
+  for(const kind of statuses.keys()){
     if(prior.has(kind))continue;
-    renewalBanner(battleTimedStatusLabel(kind,turns),'status');
-    break;
+    const label=kind==='burn'?'やけど':BATTLE_STATUS_CHIP_NAMES[kind];
+    renewalBanner(label+'になった','status',name);
   }
-}
-function renewalKoClone(){
-  const visual=renewalEl('pVis'),slot=renewalEl('pBattleSlot');if(!visual||!slot)return;
-  const ghost=visual.cloneNode(true);ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));ghost.querySelectorAll('video').forEach(el=>el.remove());ghost.querySelectorAll('img').forEach(el=>el.style.visibility='visible');
-  ghost.className='br-ko-ghost';slot.append(ghost);setTimeout(()=>ghost.remove(),550/autoSpeed());
 }
 function renewalScreenChanged(id){
   if(id==='battle')return;
+  if(typeof battleTempo!=='undefined')battleTempo.reset();
   renewalClose();renewal.itemId=null;renewal.itemTarget=null;renewal.linkUid=null;
   if(renewal.linkPending){renewal.epoch++;renewal.linkPending=false;renewal.linkReady=false;renewalEl('renewalLinkFx')?.remove();}
 }

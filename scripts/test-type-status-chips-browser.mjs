@@ -101,11 +101,12 @@ try {
       // Use the battle action resolver so turn counts, notifications and history come from gameplay.
       if(viewport.width===412){
         for(const [kind,label,moveId] of [['sleep','ねむり','skill_grassbeat_05'],['confusion','こんらん','s110_036']]){
-          const shown=page.locator('#renewalBanner.on.status').filter({hasText:label+' 2T'});
+          const shown=page.locator('#renewalBanner.on.status b').filter({hasText:label+'になった'});
           const chip=page.locator('#pBattleStatus .status-chip--'+kind);
           const notification=shown.waitFor({state:'visible'}).then(async ()=>{
             assert.equal(await chip.innerText(),label+' 2');
-            assert.equal(await shown.innerText(),label+' 2T');
+            assert.equal(await shown.innerText(),label+'になった');
+            assert.equal(await page.locator('#renewalBanner span').innerText(),await page.evaluate(()=>player.name));
           });
           await Promise.all([notification,page.evaluate(async moveId=>{
             endPartyRecovery();prepareBattleParty();
@@ -121,7 +122,7 @@ try {
             }finally{combatRandom=random;}
           },moveId)]);
           assert.equal(await chip.innerText(),label+' 2');
-          assert.equal(await page.locator('#renewalBanner').textContent(),label+' 2T');
+          assert.equal(await page.locator('#renewalBanner.on').count(),0,'no notification remains after the action');
           const turn=await page.locator('#renewalHeader .br-location small b').first().innerText();
           await page.getByRole('button',{name:'戦闘の履歴'}).tap();
           const history=page.locator('#renewalSheet .br-history p');
@@ -143,7 +144,7 @@ try {
             }finally{combatRandom=random;}
           });
           assert.equal(await chip.count(),0);
-          assert.equal(await page.locator('#renewalBanner').textContent(),label+' 2T');
+          assert.equal(await page.locator('#renewalBanner.on').count(),0,'no notification remains after the action');
           await page.getByRole('button',{name:'戦闘の履歴'}).tap();
           const released=await history.allTextContents();
           assert(released.some(text=>text.includes(kind==='sleep'?'目を覚ました':'こんらんが治った')));

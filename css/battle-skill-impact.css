@@ -24,8 +24,8 @@
   transition:none;
 }
 #battle:is(.battle-screen,.is-renewed) :is(.battle-vitals,.multi-enemy-hp) .hp-trail{
-  background:#fff;
-  transition:width var(--battle-skill-trail-duration,420ms) ease-out var(--battle-skill-trail-delay,320ms);
+  background:#ffda55;
+  transition:none;
 }
 @media(prefers-reduced-motion:reduce){
   #battle .battle-skill-number{display:none;animation:none}
