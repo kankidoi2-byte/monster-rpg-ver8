@@ -25,7 +25,8 @@ function mapStoryWrite(mutate,onSaved){
       const next=document.getElementById('next');if(next)next.classList.add('hidden');
       document.getElementById('battleOutcomeActions').innerHTML='';
       show('mapStory');
-      document.getElementById('mapStoryContent').innerHTML='<p role="alert">保存できませんでした。もう一度保存してください。</p><button type="button" onclick="retryMapStorySave()">保存を再試行</button>';
+      if(typeof dismissUiNotice==='function')dismissUiNotice();
+      document.getElementById('mapStoryContent').innerHTML='<div class="panel"><p role="alert">保存できませんでした。もう一度保存してください。</p><button type="button" onclick="retryMapStorySave()">保存を再試行</button></div>';
       return false;
     }
     mapStorySaveRetry=null;if(onSaved)showCommittedSaveResult(onSaved);return true;
@@ -290,12 +291,17 @@ function mapStoryBattleBanner(){
   document.getElementById('battleMapBanner').innerHTML=`<div class="panel"><h2>${mapStoryEscape(activeHuntRequest.difficultyLabel)}</h2><p>${mapStoryEscape(e.title)} · ${e.battleMode==='three_way'?'三つ巴戦':'1対1'}</p><p>${mapStoryEscape(mapStoryEnemiesLabel(e))}</p></div>`;
 }
 function mapStoryAwardExp(uids,amount){
+  const gains=[];
   for(const uid of uids){const ins=save.instances.find(i=>i.uid===uid);if(!ins)continue;
     if(isMaxLevel(ins.level)){ins.level=MAX_LEVEL;ins.exp=0;continue;}
-    ins.exp=(ins.exp||0)+(typeof traitExperienceReward==='function'?traitExperienceReward(ins,amount,uids.map(id=>save.instances.find(p=>p.uid===id)).filter(Boolean)):amount);
+    const earned=typeof traitExperienceReward==='function'?traitExperienceReward(ins,amount,uids.map(id=>save.instances.find(p=>p.uid===id)).filter(Boolean)):amount;
+    ins.exp=(ins.exp||0)+earned;
     while(!isMaxLevel(ins.level)&&ins.exp>=needExp(ins.level)){ins.exp-=needExp(ins.level);ins.level++;}
+    const gain=earned-(isMaxLevel(ins.level)?ins.exp:0);
+    if(gain>0)gains.push({name:by(ins.id).name,gain});
     if(isMaxLevel(ins.level))ins.exp=0;
   }
+  return gains;
 }
 function mapStoryOutcome(kind,request=activeHuntRequest){
   if(request?.source!=='map_story')return false;
@@ -303,13 +309,16 @@ function mapStoryOutcome(kind,request=activeHuntRequest){
   const episode=mapStoryEpisode(request.episodeId);
   if(kind==='victory'&&(multiBattle?.active?aliveMultiEnemies().length>0:eHp>0))return true;
   const reward=mapStoryProgress(episode.id).firstRewardClaimed?episode.repeatReward:episode.firstReward;
+  let coins=0,gains=[];
   busy=true;renderBattleInputState();
   mapStoryWrite(()=>{
     const s=mapStoryState(),r=s.resume;if(r?.attemptId!==request.attemptId||r.phase!=='battle')return;
     if(kind==='victory'){
       const p=s.episodes[episode.id]||{completed:false,firstVictory:false,firstRewardClaimed:false,victoryCount:0};
       if(p.lastAttemptId===request.attemptId)return;
-      mapStoryAwardExp(r.participantUids,reward.exp);save.coins+=typeof traitCoinReward==='function'?traitCoinReward(reward.coins):reward.coins;
+      gains=mapStoryAwardExp(r.participantUids,reward.exp);
+      coins=typeof traitCoinReward==='function'?traitCoinReward(reward.coins):reward.coins;
+      save.coins+=coins;
       s.episodes[episode.id]={...p,firstVictory:true,firstRewardClaimed:true,victoryCount:p.victoryCount+1,lastAttemptId:request.attemptId};
       s.resume={...r,phase:'post',nodeId:episode.postNodes[0].id,rewardCommitted:true,postPending:true};
     }else s.resume={...r,phase:'pre',nodeId:null,attemptId:null,rewardCommitted:false,postPending:false};
@@ -321,9 +330,18 @@ function mapStoryOutcome(kind,request=activeHuntRequest){
     if(typeof resetKokoroLinkBattleState==='function')resetKokoroLinkBattleState();
     partyBattle.forEach(p=>{p.hp=instanceMaxHp(p.inst);p.fainted=false;});
     if(kind==='victory')request.participantUids.forEach(uid=>{const ins=save.instances.find(i=>i.uid===uid);if(ins)checkEvolution(ins);});
-    show('battle');showBattleOutcome({kind,title:kind==='victory'?`第${episode.number}話：道を切り開いた`:kind==='defeat'?'いったん戻ろう':'無理せず、戻ろう',exp:kind==='victory'?reward.exp:0,coins:kind==='victory'?reward.coins:0,note:kind==='victory'?'野生個体はその場を離れた。契約は通常探索で行えます。':kind==='defeat'?'グノーシス：大丈夫、いったん戻ろう。立て直してからだ！':'契約者：無理せず、戻ろう。'});
-    const next=document.getElementById('next');next.classList.add('hidden');
-    document.getElementById('battleOutcomeActions').innerHTML=kind==='victory'?'<button type="button" onclick="resumeMapStoryAfterBattle()">物語の続きを見る</button>':'<button type="button" onclick="resumeMapStoryAfterBattle()">再挑戦</button><button type="button" onclick="mapStoryEditAfterBattle()">編成を見直す</button><button type="button" onclick="mapStoryListAfterBattle()">話一覧へ</button>';
+    show('battle');
+    if(kind==='victory'){
+      const uniform=gains.length===request.participantUids.length&&gains.every(g=>g.gain===gains[0].gain);
+      const detail=uniform?'':gains.map(g=>`${g.name} EXP +${g.gain}`).join('／');
+      showStoryVictory({title:`第${episode.number}話：道を切り開いた`,exp:uniform?gains[0]?.gain:0,coins,
+        note:detail||'野生個体はその場を離れた。契約は通常探索で行えます。'},resumeMapStoryAfterBattle);
+      return;
+    }
+    showBattleOutcome({kind,title:kind==='defeat'?'いったん戻ろう':'無理せず、戻ろう',
+      note:kind==='defeat'?'グノーシス：大丈夫、いったん戻ろう。立て直してからだ！':'契約者：無理せず、戻ろう。'});
+    document.getElementById('next').classList.add('hidden');
+    document.getElementById('battleOutcomeActions').innerHTML='<button type="button" onclick="resumeMapStoryAfterBattle()">再挑戦</button><button type="button" onclick="mapStoryEditAfterBattle()">編成を見直す</button><button type="button" onclick="mapStoryListAfterBattle()">話一覧へ</button>';
   });return true;
 }
 function mapStoryListAfterBattle(){if(mapStorySaveRetry)return;endPartyRecovery();hideBattleOutcome();activeHuntRequest=null;busy=false;openMapStory();}

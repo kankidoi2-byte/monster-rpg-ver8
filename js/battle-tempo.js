@@ -193,8 +193,11 @@ const battleTempo=(()=>{
       if(finalVictory()){
         await battleMotionDelay(250);
         if(!valid(scene))return false;
-        // A story result owns its own victory pause when that feature is present.
-        if(!(typeof showStoryVictory==='function'&&(isMapStoryBattle()||isProloguePart2Battle()||tutorialBattleSession?.active))){
+        // Match the actual outcome handlers. An inactive tutorial checkpoint
+        // or a multi-battle outside the story never hands off to the tutorial.
+        const tutorial=!multiBattle?.active&&tutorialBattleSession?.active&&currentTutorialState();
+        const story=isMapStoryBattle()||isProloguePart2Battle()||tutorial?.status==='in_progress'||tutorial?.replaying;
+        if(!story||typeof showStoryVictory!=='function'){
           show('win','','勝負に勝った！');
           await battleMotionDelay(1100);
         }

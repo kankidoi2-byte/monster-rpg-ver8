@@ -91,7 +91,7 @@ let browser;try{
  await page.evaluate(()=>openMapStory('grassland_whose'));const story=page.locator('#mapStoryContent');
  for(const label of ['第1話を始める','会話スキップ','戦闘開始'])await story.getByRole('button',{name:label}).click();
  await page.locator('#battleSkillButton').click();await page.locator('#commands .skill-button').first().click();
- await page.getByRole('button',{name:'物語の続きを見る'}).click({timeout:30000});
+ await page.getByRole('button',{name:'物語へ進む'}).click({timeout:30000});
  for(const label of ['会話スキップ','第1話を終える'])await story.getByRole('button',{name:label}).click();
  assert(await page.evaluate(()=>mapStoryState().episodes.gl_01.completed));console.log('PASS offline battle and story episode');
  const uid=await page.evaluate(()=>{const fast=addInstance('aquaron',13,needExp(13)-1,{evolutionOffset:-2});save.items.giga_data=2;if(!saveGame())throw Error();show('party');return fast.uid;});
@@ -153,5 +153,33 @@ let browser;try{
  assert(await page.locator('#titleScreen').isVisible());
  assert.deepEqual((await page.evaluate(()=>caches.keys())).filter(k=>k.includes('shell:')).map(k=>k.split('shell:')[1]),['fixture-2']);
  console.log('PASS interrupted/resumed full download and delayed update outside title');
+ // Also open a client AFTER the title requests activation, while the worker
+ // is giving the outgoing release time to finish its navigation requests.
+ const joining=await ctx.newPage();
+ revision++;
+ await page.evaluate(()=>{
+   const send=ServiceWorker.prototype.postMessage;
+   ServiceWorker.prototype.postMessage=function(...args){
+     const value=send.apply(this,args);
+     if(args[0]?.type==='activateAtTitle'){
+       window.activationRequested=true;
+       ServiceWorker.prototype.postMessage=send;
+     }
+     return value;
+   };
+   void navigator.serviceWorker.getRegistration().then(r=>r.update());
+ });
+ await page.waitForFunction(()=>window.activationRequested,null,{timeout:120000});
+ await page.waitForTimeout(100);
+ await joining.goto(origin+scope+'english/');
+ await joining.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await page.waitForTimeout(1100);
+ assert.equal(await page.locator('meta[name="fixture-release"]').getAttribute('content'),'2');
+ assert(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting));
+ await joining.close();
+ await page.locator('meta[name="fixture-release"][content="3"]').waitFor({state:'attached',timeout:120000});
+ assert(await page.locator('#titleScreen').isVisible());
+ assert.deepEqual((await page.evaluate(()=>caches.keys())).filter(k=>k.includes('shell:')).map(k=>k.split('shell:')[1]),['fixture-3']);
+ console.log('PASS title re-check protects a game opened during activation');
  assert.deepEqual(errors,[]);console.log('PASS',inventory.initial,inventory.total);
 }finally{await browser?.close();server.closeAllConnections();server.close();}

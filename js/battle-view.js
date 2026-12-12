@@ -316,7 +316,56 @@ function playLegacyBattleImpact(targetId, damage, effectiveness=1, typeOrTypes='
   stopTimer=setTimeout(()=>stage.classList.remove('battle-impact-stop','battle-impact-strong'),isStrong?190:130);
   removeTimer=setTimeout(cleanup,isStrong?820:650);
 }
+// Presentation only. The caller has already committed the outcome and next story cursor.
+let storyVictoryTimer=null,outcomeRevealTimer=null,storyVictoryEpoch=0;
+function cancelBattleOutcomeTimers(){
+  storyVictoryEpoch++;
+  clearTimeout(storyVictoryTimer);
+  clearTimeout(outcomeRevealTimer);
+  storyVictoryTimer=outcomeRevealTimer=null;
+}
+function showStoryVictory(result,resume){
+  hideBattleOutcome();
+  const request=activeHuntRequest,identity=saveTransactionIdentity(),epoch=storyVictoryEpoch;
+  const current=()=>epoch===storyVictoryEpoch&&request===activeHuntRequest&&identity===saveTransactionIdentity()
+    &&document.getElementById('battle').classList.contains('active');
+  busy=true;
+  renderBattleInputState();
+  storyVictoryTimer=setTimeout(()=>{
+    storyVictoryTimer=null;
+    if(!current())return;
+    // This timer runs outside the original commit. A failed renderer must
+    // leave a way to continue, without replaying the reward or the sound.
+    try{
+      showBattleOutcome({...result,kind:'victory'});
+    }catch(error){
+      console.error('Committed story result display failed:',error);
+      document.getElementById('battle').classList.add('is-finished');
+      document.getElementById('battleOutcome').className='battle-outcome is-victory';
+      document.getElementById('battleOutcomeTitle').textContent='勝利を保存しました';
+      for(const id of ['battleOutcomeIcon','battleOutcomeEyebrow','battleOutcomeRewards','battleOutcomeNote','renewalResultMeta','renewalResultExp']){
+        document.getElementById(id)?.replaceChildren();
+      }
+    }
+    // The ordinary outcome also supplies the sound, result animation and battle summary.
+    document.getElementById('next').classList.add('hidden');
+    document.getElementById('renewalResultButtons')?.replaceChildren();
+    if(!result.exp)document.getElementById('battleRewardExp')?.remove();
+    if(!result.coins)document.getElementById('battleRewardCoins')?.remove();
+    if(!result.materials?.length)document.getElementById('battleRewardMaterials')?.remove();
+    if(!result.contractorExp)document.getElementById('battleRewardContractorExp')?.remove();
+    const button=document.createElement('button');
+    button.type='button';button.className='battle-next-button';button.textContent='物語へ進む';
+    button.addEventListener('click',()=>{
+      if(!current()||!button.isConnected)return;
+      hideBattleOutcome();
+      resume();
+    },{once:true});
+    document.getElementById('battleOutcomeActions').replaceChildren(button);
+  },900);
+}
 function hideBattleOutcome() {
+  cancelBattleOutcomeTimers();
   if(typeof battleFeedback!=='undefined')battleFeedback.finished=false;
   const battle = document.getElementById('battle');
   const outcome = document.getElementById('battleOutcome');
@@ -373,7 +422,8 @@ function renderBattleOutcome({kind='victory', title, exp=0, coins=0, materials=n
     next.textContent='保存を再試行して探索先へ戻る ›';
   }
   if(!victory&&typeof autoLost==='function')autoLost(kind);
-  setTimeout(() => outcome.classList.remove('is-revealing'), 850);
+  clearTimeout(outcomeRevealTimer);
+  outcomeRevealTimer=setTimeout(() => outcome.classList.remove('is-revealing'), 850);
   if (typeof updateAppResourceBar === 'function') updateAppResourceBar();
   if(typeof renewalOutcome==='function')renewalOutcome({kind,exp,coins});
   if(typeof activeHuntRequest!=='undefined'&&activeHuntRequest?.source==='material_quest'&&(typeof autoRun==='undefined'||!autoRun))materialQuestRenderResult({kind,reward:materialQuestReward,tierId:activeHuntRequest.difficultyId});

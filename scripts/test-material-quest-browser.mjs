@@ -76,15 +76,23 @@ try{
   assert.equal(first,0);await returnCorridor();
   await tier('d1');await find('[data-mq-action=depart]').tap();const retreatBefore=await snap();
   await page.evaluate(()=>runAway());await isResult();assert.deepEqual((await snap()).items,retreatBefore.items);await returnCorridor();
+  // This matrix supplies each KO itself. Stop the scheduled AI in the same
+  // browser task as departure so a slow driver cannot race the scripted win.
+  // Real timed autoAct turns are covered by check:auto-battle and check:story-victory-tempo.
+  await page.evaluate(()=>{
+    window.addEventListener('click',event=>{
+      if(event.target.closest('[data-mq-action=depart]')&&autoRun?.phase==='fight')autoClearTimer();
+    });
+  });
   await tier('d1');await find('[data-mq-runs="3"]').tap();const beforeAuto=await snap();
   await find('[data-mq-action=depart]').tap();
   assert.equal(await page.evaluate(()=>save.autoBattle.run?.times),3);
   for(let n=0;n<3;n++){
     await page.waitForFunction(i=>autoRun?.phase==='fight'&&autoRun.battles.length===i,n);
     await page.evaluate(()=>{autoClearTimer();eHp=0;win();});
-    if(n<2)await page.evaluate(()=>{autoClearTimer();autoAdvance();});
+    if(n<2)await page.evaluate(()=>{autoClearTimer();autoAdvance();autoClearTimer();});
   }
-  await page.evaluate(()=>{autoClearTimer();autoAdvance();});await isResult();
+  await page.evaluate(()=>{autoClearTimer();autoAdvance();autoClearTimer();});await isResult();
   const auto=await page.evaluate(()=>({result:structuredClone(autoRun.items),wins:autoRun.battles.length}));
   const afterAuto=await snap();assert.equal(auto.wins,3);assert.match(await find('#battleOutcomeNote').innerText(),/3回周回した合計/);
   for(const key of dataIds)assert.equal(afterAuto.items[key]-beforeAuto.items[key],auto.result[key]||0);await shot('auto');await returnCorridor();
@@ -93,7 +101,7 @@ try{
       await tier('d1');await find('[data-mq-runs="'+rounds+'"]').tap();const start=await snap();await find('[data-mq-action=depart]').tap();
       for(let n=0;n<rounds;n++){
         await page.waitForFunction(i=>autoRun?.phase==='fight'&&autoRun.battles.length===i,n);
-        await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();});
+        await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();autoClearTimer();});
       }
       await isResult();assert.match(await find('#battleOutcomeNote').innerText(),new RegExp(rounds+'回周回した合計'));
       const autoCase=await page.evaluate(()=>({total:autoRun.battles.length,items:autoRun.items}));
@@ -101,7 +109,7 @@ try{
       await returnCorridor();
     }
     await tier('d1');await find('[data-mq-runs="3"]').tap();await find('[data-mq-action=depart]').tap();
-    await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();});
+    await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();autoClearTimer();});
     await page.waitForFunction(()=>autoRun?.phase==='fight'&&autoRun.battles.length===1);
     const beforeLoss=await snap();
     await page.evaluate(()=>{autoClearTimer();losePartyBattle();});

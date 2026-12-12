@@ -15,7 +15,7 @@ const context=vm.createContext({
   by:()=>mon,instanceEvolutionRoutes:()=>[],ensureContractScrollItem(){},getDataItems:()=>[item],itemCountText:()=>'',itemInlineVisual:()=>'',
   ITEM_DEX_BY_ID:{water_mirror:{}},ITEM_BY_ID:{kilo_data:item},SHOP_ITEMS:[],vis:()=>'',typesHtml:()=>'',
   MAX_LEVEL:100,isMaxLevel:level=>level>=100,needExp:()=>100,getEquippedSkillIds:()=>[],SKILL_BY_ID:{},equippedSkillCost:()=>0,skillCostLimitFor:()=>1,isCharacterUnit:()=>false,
-  pendingEvolutions:[],checkEvolution(){},saveGame:()=>true,alert(){throw Error('native alert is forbidden here');},showUiNotice(){},setTimeout(){},
+  pendingEvolutions:[],checkEvolution(){},saveGame:()=>true,alert(){throw Error('native alert is forbidden here');},showUiNotice(){},setTimeout,clearTimeout,
   // Persistence is exercised by test-save-transactions; this fixture isolates roster rendering.
   commitSaveMutation:mutate=>{mutate();return true;},showCommittedSaveResult:render=>render(),
   activeHuntRequest:null

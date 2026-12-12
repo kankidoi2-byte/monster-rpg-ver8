@@ -29,7 +29,8 @@ function prologuePart2Write(mutate,onSaved){
       prologuePart2Retry=attempt;
       prologuePart2StopText();
       show('prologuePart2');
-      prologuePart2Root().innerHTML='<p role="alert">進行を保存できませんでした。</p><button type="button" onclick="prologuePart2RetrySave()">保存を再試行</button>';
+      if(typeof dismissUiNotice==='function')dismissUiNotice();
+      prologuePart2Root().innerHTML='<div class="panel"><p role="alert">進行を保存できませんでした。</p><button type="button" onclick="prologuePart2RetrySave()">保存を再試行</button></div>';
       return false;
     }
     prologuePart2Retry=null;
@@ -255,6 +256,7 @@ function prologuePart2Complete(){
 }
 function prologuePart2GoHome(){prologuePart2Ui=null;show('home');}
 function prologuePart2BattleCallbacks(episode,step,battle){
+  let scrollGranted=false;
   return {
     loanHealAvailable:()=>episode.id==='pb_09'&&!save.prologuePart2.grants.pb09LoanHealUsed,
     onLoanHeal(finish){
@@ -268,7 +270,9 @@ function prologuePart2BattleCallbacks(episode,step,battle){
         if(kind==='victory'){
           if(!state.wonBattleIds.includes(battle.id))state.wonBattleIds.push(battle.id);
           state.rewardTargetUids=[...(request.participantUids||[])].slice(0,3);
-          if(battle.id==='p2_07_a'&&!save.prologuePart2.grants.pb07Scroll){
+          // A rolled-back attempt must never supply the receipt for a retry.
+          scrollGranted=battle.id==='p2_07_a'&&!save.prologuePart2.grants.pb07Scroll;
+          if(scrollGranted){
             save.items.contract_scroll=(save.items.contract_scroll||0)+1;
             save.prologuePart2.grants.pb07Scroll=true;
           }
@@ -277,9 +281,15 @@ function prologuePart2BattleCallbacks(episode,step,battle){
       },finish);
     },
     onFinished(kind){
-      if(typeof closeProloguePart2Battle==='function')closeProloguePart2Battle();
-      if(kind==='victory')prologuePart2Return();
-      else{
+      if(kind==='victory'){
+        // A successful retry may return here from the save-error screen.
+        if(activeScreenId()!=='battle')show('battle');
+        showStoryVictory({title:'戦闘に勝利！',itemRewards:scrollGranted?[ITEM_BY_ID.contract_scroll.name]:[]},()=>{
+          closeProloguePart2Battle();
+          prologuePart2Return();
+        });
+      }else{
+        closeProloguePart2Battle();
         show('prologuePart2');
         const msg=kind==='retreat'?'無理はしない。道を考え直そう！':'大丈夫、いったん戻ろう。立て直してからだ！';
         prologuePart2Root().innerHTML=`<section class="prologue-part2-finish"><p>グノーシス：${msg}</p><button type="button" onclick="prologuePart2Return()">再挑戦</button><button type="button" onclick="prologuePart2ShowParty()">編成を見直す</button><button type="button" onclick="prologuePart2Leave()">話一覧へ</button></section>`;

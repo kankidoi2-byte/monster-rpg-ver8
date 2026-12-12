@@ -522,9 +522,9 @@ function prepareNormalVictory(receipt){
     normalVictoryPreparing=false;
   }
 }
-function showNormalVictoryRetry(stale=false){
+function showNormalVictoryRetry(stale=false,retryStory=null){
   busy=true;
-  const message=stale?'別の保存や戦闘の変更を検出したため、報酬の確定を停止しました。再読み込み前にセーブを書き出して保管してください。'
+  const message=retryStory?'勝利を保存できませんでした。再読み込みや終了をせず、保存を再試行してください。':stale?'別の保存や戦闘の変更を検出したため、報酬の確定を停止しました。再読み込み前にセーブを書き出して保管してください。'
     :'獲得はまだ確定していません。再読み込みや終了をせず、保存を再試行してください。';
   const log=document.getElementById('log');if(log)log.textContent=message;
   // The legacy log is hidden in the current UI. Use the visible result surface,
@@ -533,11 +533,13 @@ function showNormalVictoryRetry(stale=false){
   const outcome=document.getElementById('battleOutcome');if(outcome)outcome.className='battle-outcome is-save-pending';
   document.getElementById('battleOutcomeIcon').textContent='';
   document.getElementById('battleOutcomeEyebrow').textContent='SAVE PENDING';
-  document.getElementById('battleOutcomeTitle').textContent=stale?'報酬の確定を停止しました':'勝利報酬の保存待ち';
+  document.getElementById('battleOutcomeTitle').textContent=retryStory?'勝利の保存待ち':stale?'報酬の確定を停止しました':'勝利報酬の保存待ち';
   document.getElementById('battleOutcomeRewards').innerHTML='';
   document.getElementById('battleOutcomeNote').textContent=message;
   if(typeof dismissUiNotice==='function')dismissUiNotice();
-  document.getElementById('battleOutcomeActions').innerHTML=stale?'':'<button onclick="retryNormalVictorySave()">保存を再試行</button>';
+  const actions=document.getElementById('battleOutcomeActions');
+  actions.innerHTML=stale?'':'<button onclick="retryNormalVictorySave()">保存を再試行</button>';
+  if(retryStory)actions.querySelector('button').onclick=retryStory;
   document.getElementById('next')?.classList.add('hidden');
   document.getElementById('singleContractPanel')?.classList.add('hidden');
   document.getElementById('multiContractPanel')?.classList.add('hidden');
@@ -589,13 +591,11 @@ function settleNormalVictory(multi){
         if(pv){pv.classList.remove('levelup-anim');void pv.offsetWidth;pv.classList.add('levelup-anim');}
       }
       document.getElementById('battleOutcomeActions').innerHTML='';
-      showBattleOutcome(candidate.outcome);
-      if(multi)renderMultiContractPanel();
-      else{
-        const tutorialOutcomeHandled=typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory',candidate.outcome,{victorySaved:true});
-        if(activeHuntRequest?.source!=='material_quest'){
-          if(!tutorialOutcomeHandled)renderSingleBattleContractPanel();
-        }
+      const tutorialOutcomeHandled=!multi&&typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory',candidate.outcome,{victorySaved:true});
+      if(!tutorialOutcomeHandled){
+        showBattleOutcome(candidate.outcome);
+        if(multi)renderMultiContractPanel();
+        else if(activeHuntRequest?.source!=='material_quest')renderSingleBattleContractPanel();
       }
       if(typeof autoVictoryCommitted==='function')autoVictoryCommitted(candidate.outcome,candidate.autoResult);
       if(typeof refreshContractorRankUi==='function')refreshContractorRankUi();
