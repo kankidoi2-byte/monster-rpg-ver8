@@ -157,6 +157,9 @@ function normalizedVictoryMessageDecoration(rewardBlock,name){
     const decorated=plainText.slice(0,start)+prefix+plainText.slice(start);
     rewardBlock=rewardBlock.replace(decorated,plainText);
   }
+  // The gold victory strip replaces only this single-battle message initializer.
+  // Preserve the adjacent coin grant and every other statement in the comparison.
+  if(name==='win')rewardBlock=rewardBlock.replace('  let msg = `${enemy.name}を倒した！<br>`;\n',"  let msg = '';\n");
   return rewardBlock;
 }
 // Compare the unchanged reward statements across the atomic-save extraction.
@@ -435,6 +438,17 @@ for(const altered of [
   oldVictory.replace('${coinGain}','${coinGain+1}'),
   oldVictory.replace('🪙','🎁')
 ])assert.notEqual(normalizedVictoryMessageDecoration(altered,'win'),newVictory);
+
+const oldIntro='  save.coins += coinGain;\n  let msg = `${enemy.name}を倒した！<br>`;\n';
+const stripIntro="  save.coins += coinGain;\n  let msg = '';\n";
+assert.equal(normalizedVictoryMessageDecoration(oldIntro,'win'),stripIntro);
+assert.equal(normalizedVictoryMessageDecoration(oldIntro,'winMultiBattle'),oldIntro);
+for(const changed of [
+  oldIntro.replace('coinGain;', 'coinGain+1;'),
+  oldIntro.replace('enemy.name','enemy.dropItem'),
+  oldIntro.replace('let msg', 'Math.random();let msg'),
+  oldIntro+'  save.coins++;'
+])assert.notEqual(normalizedVictoryMessageDecoration(changed,'win'),stripIntro);
 
 const baselineSnapshot=canonicalSnapshot(baseline);
 const currentSnapshot=canonicalSnapshot(current);
