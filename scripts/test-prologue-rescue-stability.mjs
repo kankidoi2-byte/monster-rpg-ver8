@@ -78,8 +78,8 @@ const winSource=flow.slice(winStart);
 assert.ok(winStart>=0);
 assert.ok(winSource.indexOf('if (eHp > 0) return;')<winSource.indexOf('continueTutorialRescueWave'),'a stale duplicate win must not clear a freshly spawned wave');
 assert.ok(winSource.indexOf('continueTutorialRescueWave')<winSource.indexOf('if (battleRewardGranted) return;'),'wave continuation must precede final reward settlement');
-assert.ok(winSource.includes("const tutorialOutcomeHandled=typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory'"),'tutorial victory must be resolved before offering a contract');
-assert.ok(winSource.includes('if(!tutorialOutcomeHandled)renderSingleBattleContractPanel()'),'the rescue Slime must not show the legacy post-battle contract offer');
+assert.ok(winSource.includes("const tutorialOutcomeHandled=!multi&&typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory'"),'tutorial victory must be resolved before offering a contract');
+assert.match(winSource,/if\(!tutorialOutcomeHandled\)\{[^}]*renderSingleBattleContractPanel\(\)/,'the rescue Slime must not show the legacy post-battle contract offer');
 
 assert.ok(rules.includes('if (busy) return;')&&rules.indexOf('if (busy) return;',rules.indexOf('async function turn'))<rules.indexOf("handleTutorialBattleAction(tutorialAction,",rules.indexOf('async function turn')),'double-tapped attacks must be rejected before STEP advancement');
 assert.ok(flow.includes('if (busy || !livingPartySwitchCandidates()'),'double-tapped switches must be rejected');

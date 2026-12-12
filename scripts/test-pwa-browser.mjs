@@ -91,7 +91,7 @@ let browser;try{
  await page.evaluate(()=>openMapStory('grassland_whose'));const story=page.locator('#mapStoryContent');
  for(const label of ['第1話を始める','会話スキップ','戦闘開始'])await story.getByRole('button',{name:label}).click();
  await page.locator('#battleSkillButton').click();await page.locator('#commands .skill-button').first().click();
- await page.getByRole('button',{name:'物語の続きを見る'}).click({timeout:30000});
+ await page.getByRole('button',{name:'物語へ進む'}).click({timeout:30000});
  for(const label of ['会話スキップ','第1話を終える'])await story.getByRole('button',{name:label}).click();
  assert(await page.evaluate(()=>mapStoryState().episodes.gl_01.completed));console.log('PASS offline battle and story episode');
  const uid=await page.evaluate(()=>{const fast=addInstance('aquaron',13,needExp(13)-1,{evolutionOffset:-2});save.items.giga_data=2;if(!saveGame())throw Error();show('party');return fast.uid;});

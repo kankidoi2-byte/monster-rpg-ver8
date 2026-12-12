@@ -261,6 +261,10 @@ try{
     assert(await page.locator('#storyPrologueChapter').evaluate(el=>el.open),'unfinished prologue must expose Continue without expanding details');
     await tap('#storyContinueCard button');
    }else if(state.screen==='battle'){
+    if(await isVisible('#battleOutcomeActions .battle-next-button')){
+     assert.deepEqual(await page.locator('#battleOutcome button:visible').allTextContents(),['物語へ進む']);
+     await tap('#battleOutcomeActions .battle-next-button');continue;
+    }
     if(state.busy){await page.waitForTimeout(300);continue;}
     if(await isVisible('[data-tutorial-normal-attack]'))await tap('[data-tutorial-normal-attack]');
     else if(await isVisible('#battleSkillButton:not(:disabled)'))await tap('#battleSkillButton');

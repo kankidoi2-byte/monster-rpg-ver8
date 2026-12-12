@@ -1403,8 +1403,7 @@ function completeTutorialStellaMockVictory(){
   eHp=0;pStatus=null;eStatus=null;pPoisonTurns=0;ePoisonTurns=0;
   const log=document.getElementById('log');
   if(log)log.innerHTML='<b>ステラに勝利した！</b>';if(typeof captureBattleLog==='function')captureBattleLog();
-  if(typeof showBattleOutcome==='function')showBattleOutcome({kind:'victory',title:'ステラに勝利',note:'この戦闘では通常の討伐報酬・契約判定は発生しません。'});
-  handleTutorialBattleOutcome('victory');
+  handleTutorialBattleOutcome('victory',{kind:'victory',title:'ステラに勝利',note:'この戦闘では通常の討伐報酬・契約判定は発生しません。'});
   busy=true;if(typeof renderBattleInputState==='function')renderBattleInputState();
   return true;
 }
@@ -2048,13 +2047,37 @@ function handleTutorialBattleOutcome(kind,rewards={}, {victorySaved=false}={}){
   if(typeof rememberTutorialBattleRetry==='function')rememberTutorialBattleRetry(kind);
   const rescue=tutorialBattleSession.kind==='elna_rescue';
   const stellaMock=tutorialBattleSession.kind==='stella_mock';
+  const afterResult=resume=>{
+    if(kind!=='victory'||rewards.kind!=='victory')return resume();
+    clearTutorialUi();
+    showStoryVictory(rewards,resume);
+  };
   if(stellaMock){
     const cleared=kind==='victory';
     tutorialBattleSession.active=false;tutorialBattleSession.kind=null;tutorialBattleSession.advantageUsed=false;tutorialBattleSession.enemyQueue=[];
-    setTutorialStep(cleared?'stella_mock_victory':'stella_mock_battle');
-    if(typeof saveGame==='function')/* save-result-allow: tutorial-mock-outcome */saveGame();
-    if(typeof endPartyRecovery==='function')endPartyRecovery();
-    resumeTutorialMainFlowAfterEvent(cleared?'stella_mock_victory':'stella_mock_retry',tutorial.replaying);
+    const resume=()=>{
+      if(typeof endPartyRecovery==='function')endPartyRecovery();
+      resumeTutorialMainFlowAfterEvent(cleared?'stella_mock_victory':'stella_mock_retry',tutorial.replaying,{checkpointSaved:cleared});
+    };
+    if(cleared){
+      const identity=saveTransactionIdentity(),request=activeHuntRequest;
+      let committed=false;
+      const commit=()=>{
+        if(committed||identity!==saveTransactionIdentity()||request!==activeHuntRequest)return;
+        if(!persistTutorialStep('stella_mock_victory',{chapterGate:false})){
+          clearTutorialUi();
+          showNormalVictoryRetry(false,commit);
+          return;
+        }
+        committed=true;
+        afterResult(resume);
+      };
+      commit();
+    }else{
+      setTutorialStep('stella_mock_battle');
+      if(typeof saveGame==='function')/* save-result-allow: tutorial-mock-outcome */saveGame();
+      resume();
+    }
     return true;
   }
   if(kind==='victory'){
@@ -2064,7 +2087,7 @@ function handleTutorialBattleOutcome(kind,rewards={}, {victorySaved=false}={}){
       setTutorialStep(rescue?'elna_rescue_complete':'first_contract');
       if(typeof saveGame==='function')/* save-result-allow: tutorial-victory-outcome */saveGame();
     }
-    resumeTutorialMainFlowAfterEvent(nextStep,tutorial.replaying,{checkpointSaved:victorySaved});
+    afterResult(()=>resumeTutorialMainFlowAfterEvent(nextStep,tutorial.replaying,{checkpointSaved:victorySaved}));
     return true;
   }
   tutorialBattleSession.active=false;tutorialBattleSession.kind=null;tutorialBattleSession.enemyQueue=[];

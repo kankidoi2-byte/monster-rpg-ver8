@@ -57,6 +57,7 @@ const assert=require('node:assert/strict');
         await page.locator('[data-tutorial-normal-attack]').click();
         await page.waitForFunction(()=>!busy||!tutorialBattleSession.active);
       }
+      await page.getByRole('button',{name:'物語へ進む',exact:true}).click();
       await at('stella_mock_victory');
       assert.equal(await page.evaluate(()=>currentTutorialState().stepId),'stella_mock_victory');
       assert.equal(await page.evaluate(()=>JSON.stringify({coins:save.coins,items:save.items,instances:save.instances,skills:save.skillCards})),inventory,'no battle rewards, contracts or persistent party damage');
