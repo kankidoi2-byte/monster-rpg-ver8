@@ -89,7 +89,7 @@ try{
   await page.locator('[data-tab="skill"]').click();assert.equal(await page.locator('.tree').count(),2);
   await page.locator('[data-tab="log"]').click();assert(await page.locator('#bk-out').isVisible());
   await page.locator('[data-tab="quest"]').click();await page.locator('#f-nm').fill('テスト読書');await page.locator('#f-unit').selectOption('ページ');await page.locator('#addq button').click();await page.locator('.qrow').filter({hasText:'テスト読書'}).waitFor();assert.equal(await page.locator('.qrow').count(),9);
-  // Return straight to Monster Battle after midnight, without revisiting Life Quest.
+  // Return straight to Fools’ Code after midnight, without revisiting Life Quest.
   await page.clock.setFixedTime(new Date('2026-11-02T00:05:00+09:00'));
   await page.goto('http://127.0.0.1:4249/?legacy=1',{waitUntil:'networkidle'});await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
   await page.evaluate(()=>{clearTutorialUi();clearTimeout(contractorRankUpTimer);document.getElementById('contractorRankUpOverlay').classList.add('hidden');show('home')});

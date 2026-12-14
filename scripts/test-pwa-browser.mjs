@@ -8,6 +8,11 @@ import path from 'node:path';
 import {chromium} from 'playwright';
 const root=fs.realpathSync(process.argv[2]),scope='/monster-rpg-ver8/';
 const inventory=JSON.parse(fs.readFileSync(path.join(root,'pwa-assets.js'),'utf8').slice('self.PWA_ASSETS='.length).trim().slice(0,-1));
+const gameName='フールズコード',manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
+assert.equal(manifest.name,gameName);
+assert.equal(manifest.short_name,gameName);
+assert(fs.readFileSync(path.join(root,'url-transfer.html'),'utf8').includes(`<title>${gameName} お引っ越し</title>`));
+for(const {src} of manifest.icons)assert(inventory.rows.some(r=>r.p===src&&!r.lazy),src+' in initial cache');
 const movie=inventory.rows.find(x=>x.p.endsWith('.webm')&&x.p.includes('galdra')).p;
 const renamed=movie.replace('galdra_', 'renamed_galdra_');
 let online=true,revision=0;
@@ -55,7 +60,12 @@ let browser;try{
  const enter=async()=>{await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});};
  const checkControl=()=>page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:120000});
  await page.goto(origin+scope);await checkControl();
- await off(true);await page.reload();await enter();
+ await off(true);await page.reload();
+ assert.equal(await page.title(),gameName);
+ const logo=page.locator('.title-logo');
+ assert.equal(await logo.getAttribute('alt'),gameName);
+ await logo.evaluate(img=>img.decode());
+ await enter();
  await page.evaluate(()=>{
    clearTutorialUi();save=initSave();save.progress.tutorial=tutorialSaveDefaults({legacy:true});for(const ep of prologuePart2Episodes())save.prologuePart2.episodes[ep.id]={completed:true};save.prologuePart2.completed=true;
    for(const k of Object.keys(save.progress.tutorial.guides))save.progress.tutorial.guides[k]=true;

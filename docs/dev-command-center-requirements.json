@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "system_id": "monster-rpg-dev-command-center",
-  "title": "モンスターバトルRPG 開発司令塔",
+  "title": "フールズコード 開発司令塔",
   "phase": 11,
   "status": "requirements_defined",
   "purpose": "GitHub、CI、GitHub Pages、診断レポートの状態を一画面へ集約し、次に確認すべき作業を安全に示す。",

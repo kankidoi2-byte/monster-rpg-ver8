@@ -32,9 +32,13 @@ expect(!index.includes('‹ ガチャ一覧'),'the adopted view must not return 
 for(const tab of ['character','skill','item'])expect(index.includes(`data-gacha-tab="${tab}"`),tab+' tab is reachable');
 
 const saveKey = 'mb_v95c';
-expect(index.includes('<title>モンスターバトル</title>'), 'browser title must use the public game name without a version');
+const gameName='フールズコード';
+expect(index.includes(`<title>${gameName}</title>`), 'browser title must use the public game name without a version');
+expect(index.includes(`<div class="app-brand">${gameName}</div>`), 'top bar must use the public game name');
+expect(read('english/index.html').includes(`｜${gameName}</title>`) && read('english/app.js').includes(gameName), 'English notebook must reference the public game name');
+expect(read('life-quest/index.html').includes(`>${gameName}へ</a>`), 'Life Quest must link back under the public game name');
 const titleMarkup=(index.match(/<div id="titleScreen"[^>]*>[\s\S]*?<\/div>\s*<header class="app-topbar"/)?.[0]||'').replace(/<!--[\s\S]*?-->/g,'');
-expect(titleMarkup.includes('class="title-logo"'), 'title screen markup must be inspected');
+expect(titleMarkup.includes('class="title-logo"') && titleMarkup.includes(`alt="${gameName}"`), 'title logo must have the public game name as alt text');
 expect(!index.includes('class="title-version"') && !/Ver\s*\d/i.test(titleMarkup), 'title screen must not expose a version badge');
 expect(!/document\.title\s*=/.test(read('js/init.js')), 'title initialization must not restore the version');
 expect(!index.includes('Ver8.0 Claude'), 'obsolete development attribution must not remain player-visible');

@@ -10,6 +10,11 @@ const out=path.resolve(process.argv[2]), hash=x=>createHash('sha256').update(x).
 for(const file of ['sw.js','manifest.webmanifest'])if(path.resolve(source,file)!==path.join(out,file))fs.copyFileSync(path.join(source,file),path.join(out,file));
 const index=path.join(out,'index.html'),html=fs.readFileSync(index,'utf8');
 if(!html.includes('name="mb-offline-build"'))fs.writeFileSync(index,html.replace('</head>','<meta name="mb-offline-build" content="1">\n</head>'));
+// The deployment overlay supplies its own transfer page. Sync its tab title before hashing.
+const transfer=path.join(out,'url-transfer.html'),transferHtml=fs.readFileSync(transfer,'utf8');
+const gameName=JSON.parse(fs.readFileSync(path.join(out,'manifest.webmanifest'),'utf8')).name;
+const branded=transferHtml.replace(/<title>[^<]* お引っ越し<\/title>/,()=>`<title>${gameName} お引っ越し</title>`);
+if(branded!==transferHtml)fs.writeFileSync(transfer,branded);
 copyPwaFonts(out);
 const rows=[];
 function add(p){

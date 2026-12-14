@@ -79,7 +79,7 @@ function reconcileCharacterGachaRecoveryAfterReplacement(newSave,replace){
     try{status=JSON.parse(previous.raw)?.status;}catch(_error){}
     if(['prepared','failed'].includes(status)){
       if(!confirm('未確定の契約記録があります。書き出してから続けますか？'))return false;
-      downloadTextFile('monster-battle-soul-contract-before-replacement.json',previous.raw);
+      downloadTextFile('fools-code-soul-contract-before-replacement.json',previous.raw);
     }
     const archive=readCharacterGachaRecoveryArchive();
     if(previous.raw!==null){
