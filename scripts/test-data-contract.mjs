@@ -22,7 +22,7 @@ for(const id of ['elixion_standard','galdra_standard'])assert(x.ALCHEMY_RECIPES.
 const core=x.ITEM_DEX_BY_ID.god_core;
 assert.equal(core.name,'神核');assert.equal(core.shop,false);assert.equal(core.category,'錬成素材');assert.equal(core.alchemyMaterial,true);
 assert.equal(core.quality,'normal');assert.equal(x.ITEM_BY_ID.god_core,undefined);assert.equal(x.ITEM_DEX_BY_ID.fine_god_core,undefined);
-assert.equal(core.obtain,'光の平原に降臨した光の女神エリシアに勝利すると、まれに入手');
+assert.equal(core.obtain,'ルクシア平原に降臨した光の女神エリシアに勝利すると、まれに入手');
 const elixion=x.ALCHEMY_RECIPES.find(r=>r.recipeId==='elixion_standard');
 assert.deepEqual(Array.from(elixion.materialChoices,m=>[m.normal,m.fine]),[['magic_crystal','fine_magic_crystal'],['metal_ore','fine_metal_ore'],['raptor_feather','fine_raptor_feather'],['god_core',null]]);
 assert(x.ALCHEMY_RECIPES.some(r=>r.recipeId==='kimeragna_standard'&&r.materialChoices.some(m=>m.normal==='venom_carapace')));

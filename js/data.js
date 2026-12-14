@@ -174,9 +174,9 @@ function battleMapImage(map){
 
 /* ===== マップデータ ===== */
 const MAPS = [
-  {id:'grassland', name:'草原', image:MAPIMG.grassland, chapter:'序章', region:'中央平原', desc:'旅の始まりに広がる穏やかな草原。森・雷・無属性の生き物が行き交う。', ecosystem:'中央平原では、草木と大地に満ちる魔力を起点に、小型種、草食種、空の捕食者へと命がつながっている。スライムは枯草や残留魔力を取り込んで養分を土へ戻し、風を泳ぐシルフィン系は花粉や種子を運ぶ。雷雲が近づくとボルテック系も集まり、開けた空と地上を分け合う多属性の生態系が形づくられる。',
+  {id:'grassland', name:'フィオラ草原', image:MAPIMG.grassland, chapter:'序章', region:'中央平原', desc:'旅の始まりに広がる穏やかな草原。森・雷・無属性の生き物が行き交う。', ecosystem:'中央平原では、草木と大地に満ちる魔力を起点に、小型種、草食種、空の捕食者へと命がつながっている。スライムは枯草や残留魔力を取り込んで養分を土へ戻し、風を泳ぐシルフィン系は花粉や種子を運ぶ。雷雲が近づくとボルテック系も集まり、開けた空と地上を分け合う多属性の生態系が形づくられる。',
    ecosystemDiagram:{
-    heading:'草原の生態系ピラミッド',
+    heading:'フィオラ草原の生態系ピラミッド',
     note:'矢印は、食べられる側から食べる側へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第4層・頂点捕食者',ids:['voltax'],detail:'雷雲下の上空を縄張りとし、小型種や若い個体を狙う。'},
@@ -190,9 +190,9 @@ const MAPS = [
     ]
    },
    enemyIds:['slime','grassbeat','volteck','slime_gold','goblin','spaquinn','voltax','rikasheef','seralphia','sylphin','sylphin','zephyray','proto_icegolem']},
-  {id:'volcano', name:'火山', image:MAPIMG.volcano, chapter:'序章', region:'南部火山帯', desc:'灼熱の溶岩と火山灰に覆われた危険地帯。火に適応したモンスターが多い。', ecosystem:'高熱に耐える火属性種が中心。火山灰の岩場にはゴブリンも入り込み、炎の精霊や獣、火炎鳥と生息域を分け合っている。',
+  {id:'volcano', name:'ヴォルガス火山', image:MAPIMG.volcano, chapter:'序章', region:'南部火山帯', desc:'灼熱の溶岩と火山灰に覆われた危険地帯。火に適応したモンスターが多い。', ecosystem:'高熱に耐える火属性種が中心。火山灰の岩場にはゴブリンも入り込み、炎の精霊や獣、火炎鳥と生息域を分け合っている。',
    ecosystemDiagram:{
-    heading:'火山の生態系ピラミッド',
+    heading:'ヴォルガス火山の生態系ピラミッド',
     note:'矢印は火山の熱と地熱魔力が生物へ渡る流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第4層・火口の大型種',ids:['ignaros','ashleia'],detail:'イグナロスは火口付近を縄張りとし、アシュレイアは上昇気流に乗って火口上空を巡る。'},
@@ -203,9 +203,9 @@ const MAPS = [
     cycles:[{role:'外部からの採集者',ids:['goblin'],detail:'火山灰の岩場へ入り、耐熱植物や鉱石を持ち帰る。'}]
    },
    enemyIds:['freigal','freigal','freiwolf','tsubaki','tsubaki','goblin','ignaros','ashleia']},
-  {id:'lake', name:'湖', image:MAPIMG.lake, chapter:'序章', region:'中央水域', desc:'澄んだ水をたたえる静かな湖。水辺を好むモンスターが集まる。', ecosystem:'アクアロン系など水辺を好む種が主役。冷気を帯びた個体や陸から訪れる種も見られ、水際に生物が集まる。',
+  {id:'lake', name:'リュネール湖', image:MAPIMG.lake, chapter:'序章', region:'中央水域', desc:'澄んだ水をたたえる静かな湖。水辺を好むモンスターが集まる。', ecosystem:'アクアロン系など水辺を好む種が主役。冷気を帯びた個体や陸から訪れる種も見られ、水際に生物が集まる。',
    ecosystemDiagram:{
-    heading:'湖の生態系ピラミッド',
+    heading:'リュネール湖の生態系ピラミッド',
     note:'矢印は水草などから水辺の生物へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第3層・湖の大型竜',ids:['highaquaron'],detail:'深みと岸辺を行き来し、小型の水棲生物が増えすぎるのを抑える。'},
@@ -219,9 +219,9 @@ const MAPS = [
     ]
    },
    enemyIds:['aquaron','highaquaron','suiren','goblin','proto_icegolem']},
-  {id:'seikai_irie', name:'蒼海の入り江', image:MAPIMG.seikai_irie, chapter:'序章', region:'蒼海地方', desc:'青い海と岩礁が入り組む入り江。浅瀬から外洋性の水棲種まで姿を見せる。', ecosystem:'浅瀬にはアクアロン系が多く、岩礁の外側にはオルカーナ系や海竜が現れる。岸から沖へ進むほど大型の水棲種が増える。',
+  {id:'seikai_irie', name:'アズリアの入り江', image:MAPIMG.seikai_irie, chapter:'序章', region:'蒼海地方', desc:'青い海と岩礁が入り組む入り江。浅瀬から外洋性の水棲種まで姿を見せる。', ecosystem:'浅瀬にはアクアロン系が多く、岩礁の外側にはオルカーナ系や海竜が現れる。岸から沖へ進むほど大型の水棲種が増える。',
    ecosystemDiagram:{
-    heading:'蒼海の入り江の生態系ピラミッド',
+    heading:'アズリアの入り江の生態系ピラミッド',
     note:'矢印は浅瀬の生産基盤から沖の大型種へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第4層・沖の海竜',ids:['shenhairon','tienhairon'],detail:'入り江の外縁を回遊し、広い海域の均衡を保つ大型種。'},
@@ -255,9 +255,9 @@ const MAPS = [
     ]
    },
    enemyIds:['orca_stream','orca_stream','orca_stream','orca_stream','orca_stream','orca_stream','orca_stream','orca_stream','shenhairon','shenhairon','shenhairon','shenhairon','orca_abyss','orca_abyss','orca_abyss']},
-  {id:'snow_mountain', name:'雪山', image:MAPIMG.snow_mountain, chapter:'序章', region:'北部山岳', desc:'一年を通じて雪と氷に閉ざされた山岳。寒冷地に強い種が生息する。', ecosystem:'アイスゴーレムを中心に、水辺の種や一般種も寒冷地へ入り込む。種数は限られるが、耐寒性の高い生物が残る。',
+  {id:'snow_mountain', name:'ニヴェル山', image:MAPIMG.snow_mountain, chapter:'序章', region:'北部山岳', desc:'一年を通じて雪と氷に閉ざされた山岳。寒冷地に強い種が生息する。', ecosystem:'アイスゴーレムを中心に、水辺の種や一般種も寒冷地へ入り込む。種数は限られるが、耐寒性の高い生物が残る。',
    ecosystemDiagram:{
-    heading:'雪山の生態系ピラミッド',
+    heading:'ニヴェル山の生態系ピラミッド',
     note:'矢印は乏しい植生と雪解け水から耐寒種へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第3層・氷雪の大型個体',ids:['icegolem'],detail:'氷河の魔力から生まれ、雪原の広い範囲をゆっくり巡る。'},
@@ -270,9 +270,9 @@ const MAPS = [
     ]
    },
    enemyIds:['icegolem','slime','aquaron','goblin']},
-  {id:'forest', name:'森林', image:MAPIMG.forest, chapter:'序章', region:'緑樹地方', desc:'深い緑と古木が広がる森林。森の力を宿す多様な生命が暮らす。', ecosystem:'グラスビート系が個体数の中心を占め、草木に紛れる獣や小型種が共存する。森の深部では、古木と菌類が一体化した巨体モルグラムが森を巡回している。',
+  {id:'forest', name:'シルヴァの森', image:MAPIMG.forest, chapter:'序章', region:'緑樹地方', desc:'深い緑と古木が広がる森林。森の力を宿す多様な生命が暮らす。', ecosystem:'グラスビート系が個体数の中心を占め、草木に紛れる獣や小型種が共存する。森の深部では、古木と菌類が一体化した巨体モルグラムが森を巡回している。',
    ecosystemDiagram:{
-    heading:'森林の生態系ピラミッド',
+    heading:'シルヴァの森の生態系ピラミッド',
     note:'矢印は木々が蓄えた力から採食者や夜の捕食者へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第5層・古森の守護巨体',ids:['morglum'],detail:'古木と菌類の力を蓄えたモルグラムが、森の深部を巡回して環境の均衡を守る。'},
@@ -288,9 +288,9 @@ const MAPS = [
     ]
    },
    enemyIds:['grassbeat','grassbeat','grassbeat','grassbeat','grassbeat','grassbeat','grassbeat','rikasheef','rikasheef','rikasheef','rikasheef','thornbeat','thornbeat','thornbeat','thornbeat','thornbeat','granbeat','granbeat','seralphia','seralphia','slime','slime','slime','goblin','goblin','nightmare','proto_icegolem','morglum']},
-  {id:'light_plain', name:'光の平原', image:MAPIMG.light_plain, chapter:'序章', region:'光明地方', desc:'柔らかな光が絶えず降り注ぐ平原。光属性のモンスターが力を得る。', ecosystem:'光竜系が光の強い環境を利用し、水辺由来の種や一般種と共に暮らしている。光の女神エリシアは群れで生息する存在ではなく、まれにこの平原へ降臨する。',
+  {id:'light_plain', name:'ルクシア平原', image:MAPIMG.light_plain, chapter:'序章', region:'光明地方', desc:'柔らかな光が絶えず降り注ぐ平原。光属性のモンスターが力を得る。', ecosystem:'光竜系が光の強い環境を利用し、水辺由来の種や一般種と共に暮らしている。光の女神エリシアは群れで生息する存在ではなく、まれにこの平原へ降臨する。',
    ecosystemDiagram:{
-    heading:'光の平原の生態系ピラミッド',
+    heading:'ルクシア平原の生態系ピラミッド',
     note:'矢印は豊かな光と水辺から生物へ渡る力の流れを示す。神格や精霊を含むため、戦闘での強さ順ではない。',
     layers:[
       {role:'特別な来訪・女神の降臨',ids:['hikari'],detail:'光の女神エリシアは常住する生物ではなく、まれに平原へ降臨して光の気配を広げる。'},
@@ -306,9 +306,9 @@ const MAPS = [
     ]
    },
    enemyIds:['hikari','hikari','hikari','hikari','hikari','hikari','hikari','hikari','hikari','hikari','hikari','hikari','slime','slime','slime','goblin','goblin','suiren','aquaron','luxseed','luxseed','luxseed','luxiard','proto_icegolem']},
-  {id:'starry_plain', name:'星空の平原', image:MAPIMG.starry_plain, chapter:'序章', region:'星見地方', desc:'昼夜を問わず星が瞬く不思議な平原。星の力を宿す種が現れる。', ecosystem:'ネメス系が星の力に応じて広く分布する。雷や闇など夜空と相性のよい種も混ざり、星属性を中心に多様性が保たれる。',
+  {id:'starry_plain', name:'アステラ平原', image:MAPIMG.starry_plain, chapter:'序章', region:'星見地方', desc:'昼夜を問わず星が瞬く不思議な平原。星の力を宿す種が現れる。', ecosystem:'ネメス系が星の力に応じて広く分布する。雷や闇など夜空と相性のよい種も混ざり、星属性を中心に多様性が保たれる。',
    ecosystemDiagram:{
-    heading:'星空の平原の生態系ピラミッド',
+    heading:'アステラ平原の生態系ピラミッド',
     note:'矢印は星明かりを蓄える草原から大型種へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第4層・星空の大型竜',ids:['nemesion'],detail:'星の魔力が濃い上空を巡り、広い領域の頂点を占める。'},
@@ -322,9 +322,9 @@ const MAPS = [
     ]
    },
    enemyIds:['nemes','nemes','nemes','nemes','nemes','nemes','nemes','nemes','nemesia','nemesia','nemesia','nemesia','nemesion','slime','slime','goblin','goblin','volteck','spaquinn','nightmare','astralepis']},
-  {id:'highland_ruins', name:'高原遺跡', image:MAPIMG.highland_ruins, chapter:'序章', region:'雷鳴高原', desc:'風雨にさらされた古代遺跡。高所に集まる雷と風の力が残響する。', ecosystem:'ヴォルテック系やスパクインが高所の雷を利用し、翼を持つ風属性種も遺跡周辺を回遊する。雷と風が生物相を二分する。',
+  {id:'highland_ruins', name:'ヴァルダ高原', image:MAPIMG.highland_ruins, chapter:'序章', region:'雷鳴高原', desc:'風雨にさらされた古代遺跡が残る高原。高所に集まる雷と風の力が残響する。', ecosystem:'ヴォルテック系やスパクインが高所の雷を利用し、翼を持つ風属性種も遺跡周辺を回遊する。雷と風が生物相を二分する。',
    ecosystemDiagram:{
-    heading:'高原遺跡の生態系ピラミッド',
+    heading:'ヴァルダ高原の生態系ピラミッド',
     note:'矢印は高原の植生と帯電した大気から飛翔種へ渡る主な力の流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第4層・嵐の支配種',ids:['voltax','tempestray'],detail:'雷雲と暴風の中心を縄張りとし、上空の活動域を分け合う。'},
@@ -339,9 +339,9 @@ const MAPS = [
     ]
    },
    enemyIds:['volteck','volteck','volteck','volteck','volteck','volteck','volteck','volteck','spaquinn','spaquinn','spaquinn','spaquinn','spaquinn','spaquinn','volmoog','volmoog','volmoog','voltax','voltax','slime','goblin','sylphin','sylphin','zephyray','tempestray','proto_icegolem']},
-  {id:'arena', name:'闘技場', image:MAPIMG.arena, chapter:'序章', region:'王都地方', desc:'戦士たちが腕を競う石造りの闘技場。鍛え上げられた剣士と対峙する。', ecosystem:'野生の生態系ではなく、修練段階の異なるエルナが対戦者として現れる人工的な戦闘環境。出現傾向は剣士の成長段階を反映する。',
+  {id:'arena', name:'グランヴァル闘技場', image:MAPIMG.arena, chapter:'序章', region:'王都プリミア', desc:'戦士たちが腕を競う石造りの闘技場。鍛え上げられた剣士と対峙する。', ecosystem:'野生の生態系ではなく、修練段階の異なるエルナが対戦者として現れる人工的な戦闘環境。出現傾向は剣士の成長段階を反映する。',
    ecosystemDiagram:{
-    heading:'闘技場の戦闘環境構造図',
+    heading:'グランヴァル闘技場の戦闘環境構造図',
     note:'自然の食物連鎖ではなく、対戦者の修練段階と闘技場を支える仕組みを下から順に示す。',
     layers:[
       {role:'第3段階・上級対戦者',ids:['elna_advanced'],detail:'磨き抜かれた剣技を持ち、闘技場の最上位で挑戦を待つ。'},
@@ -351,9 +351,9 @@ const MAPS = [
     ]
    },
    enemyIds:['elna_beginner','elna_beginner','elna_beginner','elna_beginner','elna_beginner','elna_middle','elna_middle','elna_middle','elna_advanced']},
-  {id:'magic_academy', name:'魔導学園', image:MAPIMG.magic_academy, chapter:'序章', region:'王都地方', desc:'魔法を学ぶ者たちが集う学園。星と無属性の術式が研究されている。', ecosystem:'ステラとルミナの各成長段階が、術式の研究や修練に応じて現れる。星属性を共通基盤に、異なる術者の系統が並存する。',
+  {id:'magic_academy', name:'王立魔導学園アルカナ', image:MAPIMG.magic_academy, chapter:'序章', region:'王都プリミア', desc:'魔法を学ぶ者たちが集う学園。星と無属性の術式が研究されている。', ecosystem:'ステラとルミナの各成長段階が、術式の研究や修練に応じて現れる。星属性を共通基盤に、異なる術者の系統が並存する。',
    ecosystemDiagram:{
-    heading:'魔導学園の修練環境構造図',
+    heading:'王立魔導学園アルカナの修練環境構造図',
     note:'自然の食物連鎖ではなく、二つの術者系統が同じ学習基盤から成長する流れを示す。',
     layers:[
       {role:'第3段階・高位魔導師',ids:['stella_sorcerer','lumina_sorcerer'],detail:'星辰の知識と高位術式を修め、それぞれの魔法体系を完成へ導く。'},
@@ -363,9 +363,9 @@ const MAPS = [
     ]
    },
    enemyIds:['stella_apprentice','stella_apprentice','stella_apprentice','stella_apprentice','stella_wizard','stella_wizard','stella_sorcerer','lumina_apprentice','lumina_apprentice','lumina_apprentice','lumina_wizard','lumina_wizard','lumina_sorcerer']},
-  {id:'ruined_village', name:'廃村跡', image:MAPIMG.ruined_village, chapter:'序章', region:'影森地方', desc:'人の気配が絶えた村の跡。夜になると闇のモンスターが徘徊する。', ecosystem:'ナイトメアと闇竜系が放棄された建物を活動域とし、一般種も廃墟へ入り込む。暗所に適応した闇属性種が優位。',
+  {id:'ruined_village', name:'ミルカ村跡', image:MAPIMG.ruined_village, chapter:'序章', region:'影森地方', desc:'人の気配が絶えた村の跡。夜になると闇のモンスターが徘徊する。', ecosystem:'ナイトメアと闇竜系が放棄された建物を活動域とし、一般種も廃墟へ入り込む。暗所に適応した闇属性種が優位。',
    ecosystemDiagram:{
-    heading:'廃村跡の生態系ピラミッド',
+    heading:'ミルカ村跡の生態系ピラミッド',
     note:'矢印は廃墟に残る有機物や魔力から夜行性種へ渡る主な流れを示す。戦闘での強さ順ではない。',
     layers:[
       {role:'第4層・夜竜の支配種',ids:['noxvelg'],detail:'深い闇に覆われた廃屋を中心に、広い活動域を持つ。'},
@@ -387,9 +387,9 @@ const MAPS = [
     ]
    },
    enemyIds:['nemesion','doom_nemesion'], bossOnly:true, appearRate:0.10},
-  {id:'water_secret', name:'流水の秘境', image:MAPIMG.water_secret, chapter:'序章', region:'蒼海地方', desc:'清流と水鏡に守られた秘境。選ばれた水の使い手だけが姿を見せる。', ecosystem:'水の使い手エルナとスイレン、優雅な水竜ティエンハイロンが現れる限定的な環境。一般的な水棲種の群れではなく、水の力に選ばれた存在だけが確認される。',
+  {id:'water_secret', name:'流水の秘境ミナモ', image:MAPIMG.water_secret, chapter:'序章', region:'蒼海地方', desc:'清流と水鏡に守られた秘境。選ばれた水の使い手だけが姿を見せる。', ecosystem:'水の使い手エルナとスイレン、優雅な水竜ティエンハイロンが現れる限定的な環境。一般的な水棲種の群れではなく、水の力に選ばれた存在だけが確認される。',
    ecosystemDiagram:{
-    heading:'流水の秘境の共生構造図',
+    heading:'流水の秘境ミナモの共生構造図',
     note:'自然の食物連鎖ではなく、清流、精霊、選ばれた守り手が保つ限定的な共生関係を示す。',
     layers:[
       {role:'秘境に棲む水竜',ids:['tienhairon'],detail:'清流と水鏡に囲まれた秘境に棲む、優雅な水竜。'},
@@ -409,9 +409,9 @@ const MAPS = [
     ]
    },
    enemyIds:['false_dragon_alfa'], bossOnly:true, appearRate:0.08},
-  {id:'kaen_village', name:'華炎の里', image:MAPIMG.kaen_village, chapter:'序章', region:'南部火山帯', desc:'火の恵みとともに暮らす里。炎を操る戦士とモンスターが集う。', ecosystem:'炎の精霊ツバキが里の周辺に多く、華炎のエルナも現れる。火の力と共存する者だけでまとまった、火属性中心の環境。',
+  {id:'kaen_village', name:'華炎の里カグラ', image:MAPIMG.kaen_village, chapter:'序章', region:'南部火山帯', desc:'火の恵みとともに暮らす里。炎を操る戦士とモンスターが集う。', ecosystem:'炎の精霊ツバキが里の周辺に多く、華炎のエルナも現れる。火の力と共存する者だけでまとまった、火属性中心の環境。',
    ecosystemDiagram:{
-    heading:'華炎の里の共生構造図',
+    heading:'華炎の里カグラの共生構造図',
     note:'自然の食物連鎖ではなく、地熱、炎の精霊、里の守り手が支え合う関係を示す。',
     layers:[
       {role:'里の守り手',ids:['elna_kaen'],detail:'炎玉の力を剣へ宿し、里と精霊の活動域を守る。'},
@@ -640,7 +640,7 @@ const M = [
    moves:[["星晶の裁き",54,"star",null,null,null,null,null,"skill_lumina_sorcerer_01"],["ルミナスマジック",46,"normal",null,null,null,null,null,"skill_lumina_sorcerer_02"],["セレスティアルレイ",84,"star",null,null,null,null,null,"skill_lumina_sorcerer_03"]]},
   {id:'orcana',entityKind:'monster',eligibility:{"contract":true,"alchemyCatalyst":true,"alchemySuccess":false,"alchemyFailure":true},imgKey:'orcana',no:42,dexNo:24,name:'オルカーナ',rarity:'★★',types:['water'],huntLevels:{normal:22,hard:50},
    hp:160,spd:59,atk:64,def:58,legacyBaseHp:160,catchRate:.16,evolution:'orca_stream',evolutionLevel:22,
-   desc:'蒼海の入り江に現れる水属性のシャチ型モンスター。蒼い結晶の背びれと水流をまとい、海中を俊敏に泳ぐ。',
+   desc:'アズリアの入り江に現れる水属性のシャチ型モンスター。蒼い結晶の背びれと水流をまとい、海中を俊敏に泳ぐ。',
    moves:[["アクアテイル",34,"water",null,null,null,null,null,"skill_orcana_01"],["蒼海の突進",38,"water",null,null,null,null,null,"skill_orcana_02"],["クリスタルウェーブ",56,"water",null,null,null,null,null,"skill_orcana_03"]]},
   {id:'orca_stream',entityKind:'monster',eligibility:{"contract":true,"alchemyCatalyst":true,"alchemySuccess":false,"alchemyFailure":true},imgKey:'orca_stream',no:43,dexNo:25,name:'オルカストリーム',rarity:'★★★',types:['water'],huntLevels:{normal:47,hard:77},
    evolutionOnly:true,evolution:'orca_abyss',evolutionLevel:42,hp:200,spd:67,atk:70,def:66,legacyBaseHp:220,catchRate:.10,
@@ -652,7 +652,7 @@ const M = [
    moves:[["アビステイル",56,"water",null,null,null,null,null,"skill_orca_abyss_01"],["深海の奔流",68,"water",null,null,null,null,null,"skill_orca_abyss_02"],["オルカアビス",92,"water",null,null,null,null,null,"skill_orca_abyss_03"]]},
   {id:'tsubaki',entityKind:'monster',eligibility:{"contract":true,"alchemyCatalyst":true,"alchemySuccess":false,"alchemyFailure":false},imgKey:'tsubaki',no:45,dexNo:33,name:'炎の精霊ツバキ',rarity:'★★',types:['fire'],huntLevels:{normal:28,hard:58},
    hp:143,spd:74,atk:71,def:52,legacyBaseHp:185,catchRate:.12,dropItem:'fire_orb',dropItemName:'炎玉',dropRate:.30,
-   desc:'華炎の里や火山に現れる炎の精霊。花弁のような結晶翼から灼熱の炎を放つ。倒すと30%の確率で「炎玉」を落とす。',
+   desc:'華炎の里カグラやヴォルガス火山に現れる炎の精霊。花弁のような結晶翼から灼熱の炎を放つ。倒すと30%の確率で「炎玉」を落とす。',
    moves:[["火花の舞",36,"fire",null,null,null,null,null,"skill_tsubaki_01"],["灼熱花弁",48,"fire",null,null,null,null,null,"skill_tsubaki_02"],["炎華結界",0,"fire","guard",null,null,null,null,"skill_tsubaki_03"]]},
   {id:'elna_kaen',entityKind:'character',eligibility:{"contract":false,"alchemyCatalyst":true,"alchemySuccess":false,"alchemyFailure":false},imgKey:'elnaKaen',no:46,name:'華炎の剣士エルナ',rarity:'★★★★',types:['fire','normal'],huntLevels:{hard:92},unitType:'character',characterNo:5,contractable:false,
    hp:187,spd:90,atk:80,def:72,legacyBaseHp:235,catchRate:.05,bossClass:'ボス級',
@@ -1177,7 +1177,7 @@ const ALCHEMY_RECIPES = Object.freeze([
 const ALCHEMY_RECIPE_BY_ID = Object.freeze(Object.fromEntries(ALCHEMY_RECIPES.map(recipe => [recipe.recipeId, recipe])));
 const DEFAULT_ALCHEMY_RECIPE_ID = 'alchemion_standard';
 const ITEM_DEX_EXTRA = [
-  {id:'god_core', name:'神核', icon:'💠', price:0, desc:'神の力の核。古の錬成に用いられたという。', shop:false, category:'錬成素材', obtain:'光の平原に降臨した光の女神エリシアに勝利すると、まれに入手', alchemyMaterial:true, quality:'normal'},
+  {id:'god_core', name:'神核', icon:'💠', price:0, desc:'神の力の核。古の錬成に用いられたという。', shop:false, category:'錬成素材', obtain:'ルクシア平原に降臨した光の女神エリシアに勝利すると、まれに入手', alchemyMaterial:true, quality:'normal'},
   {id:'g_ichor', name:'G-ICHOR', icon:'🧪', price:0, desc:'神々の血を封じたアンプル。使うと今週のG-BLESSの加護が満タンになる。予備の加護は変わらない。', shop:false, category:'特殊アイテム', obtain:'開発者からのプレゼントBOX。G-BLESSの画面から使う'},
   {id:'water_mirror', name:'水鏡', icon:'🪞', price:0, desc:'水の力を映し出す神秘的な鏡。特殊進化に使用する素材。', shop:false, category:'進化素材', obtain:'特殊報酬・イベントで入手'},
   {id:'doom_fragment', name:'滅亡のカケラ', icon:'🔻', price:0, desc:'滅亡の力が凝縮された危険なカケラ。特殊進化に使用する素材。', shop:false, category:'進化素材', obtain:'特殊報酬・イベントで入手'}

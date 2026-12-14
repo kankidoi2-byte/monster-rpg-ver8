@@ -201,13 +201,13 @@ try{
   await skip().click();
   if(number===1){
    await page.getByRole('button',{name:'編成を確認',exact:true}).click();
-   assert.equal(await page.locator('#mapStoryPartyReturn').innerText(),'火山の物語へ戻る');
+   assert.equal(await page.locator('#mapStoryPartyReturn').innerText(),'ヴォルガス火山の物語へ戻る');
    await page.locator('#mapStoryPartyReturn').click();
    await page.getByRole('button',{name:'つづきから',exact:true}).click();
   }
   if(number===9)await seedCompletionNotice(number);
   await page.getByRole('button',{name:'戦闘開始',exact:true}).click();
-  assert((await page.locator('#battleMapBanner').innerText()).includes(`火山ストーリー／第${number}話`));
+  assert((await page.locator('#battleMapBanner').innerText()).includes(`ヴォルガス火山ストーリー／第${number}話`));
   assert.equal(await page.evaluate(()=>Boolean(multiBattle?.active)),number===3||number===7);
   if(number===9)await captureCleanBattle('volcano-battle-9');
   if(number===1)await page.evaluate(()=>{eHp=1;return turn(-1);});
@@ -239,7 +239,7 @@ try{
  }
  assert.equal(await page.evaluate(()=>mapStoryCompletedCount(VOLCANO_STORY)),9);
  assert.equal(await page.evaluate(()=>JSON.stringify(mapStoryState('grassland_whose'))),savedGrassland);
- await page.getByRole('button',{name:'火山へ戻る',exact:true}).click();
+ await page.getByRole('button',{name:'ヴォルガス火山へ戻る',exact:true}).click();
  assert.equal(await page.evaluate(()=>worldMapSelectedId),'volcano');
  assert.deepEqual(errors,[]);fs.writeFileSync(`${out}/manifest.json`,JSON.stringify({result:'PASS',publicUrl:publicUrl||null,viewports:[320,430,844],fontScale:200,episodes:20,reload:true,errors},null,2));
  console.log('PASS map story browser: all 20 flows, mobile/landscape/200%, separate saves, post-battle reload, party return and map return.');

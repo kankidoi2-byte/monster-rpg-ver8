@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261214-protopia-places',date:'2026-12-14',category:'update',title:'序章の世界「プロトピア」に地名が付きました',body:'草原は「フィオラ草原」、王都は「王都プリミア」に。世界地図や図鑑、遠征先で新しい名前を確認できます。行き先や冒険の進み具合は変わりません。'},
   {id:'20261212-skill-synthesis-auto',date:'2026-12-12',category:'update',title:'技合成に「おまかせ」を追加しました',body:'装備中のカードを使わずに、空いている素材枠を埋めます。手持ちのカード選びから合成まで、1画面で操作できます。'},
   {id:'20261212-battle-tempo',date:'2026-12-12',category:'update',title:'バトルの技とHPの動きを見やすくしました',body:'先手の技が途中で消える不具合を直しました。技名や状態変化は画面下に順番に表示され、HPの数字は黄色のバーと一緒に減ります。'},
   {id:'20261207-episode-title',date:'2026-12-07',category:'update',title:'物語の各話にタイトル画面を追加しました',body:'序章とマップストーリーの冒頭で、話数とサブタイトルを大きく表示します。画面をタップするとすぐに会話へ進めます。途中から再開するときは、続きの場面から始まります。'},

@@ -13,7 +13,7 @@
       "id": "pb_07",
       "number": 7,
       "title": "行き先のない冒険",
-      "location": "王都外・街道",
+      "location": "王都プリミア郊外・街道",
       "rewards": {
         "exp": 180,
         "coins": 50
@@ -476,7 +476,7 @@
       "id": "pb_08",
       "number": 8,
       "title": "王都の昼下がり",
-      "location": "王都・食堂→市場→広場",
+      "location": "王都プリミア・食堂→市場→広場",
       "rewards": {
         "exp": 0,
         "coins": 0
@@ -967,7 +967,7 @@
       "id": "pb_09",
       "number": 9,
       "title": "門から響く悲鳴",
-      "location": "王都・城門と広場",
+      "location": "王都プリミア・城門と広場",
       "rewards": {
         "exp": 360,
         "coins": 100
@@ -1327,7 +1327,7 @@
       "id": "pb_10",
       "number": 10,
       "title": "傷ついていたのは",
-      "location": "王都・臨時救護所",
+      "location": "王都プリミア・臨時救護所",
       "rewards": {
         "exp": 0,
         "coins": 50
@@ -1621,7 +1621,7 @@
       "id": "pb_11",
       "number": 11,
       "title": "工房に集まる手掛かり",
-      "location": "魔導学園・地下工房",
+      "location": "王立魔導学園アルカナ・地下工房",
       "rewards": {
         "exp": 0,
         "coins": 50
@@ -2123,7 +2123,7 @@
       "id": "pb_12",
       "number": 12,
       "title": "帰れない隊商",
-      "location": "森林・街道の橋",
+      "location": "シルヴァの森・街道の橋",
       "rewards": {
         "exp": 420,
         "coins": 100
@@ -2412,7 +2412,7 @@
       "id": "pb_13",
       "number": 13,
       "title": "森を塞ぐもの",
-      "location": "森林・倒木の谷",
+      "location": "シルヴァの森・倒木の谷",
       "rewards": {
         "exp": 560,
         "coins": 120
@@ -2782,7 +2782,7 @@
       "id": "pb_14",
       "number": 14,
       "title": "廃村に残った剣士",
-      "location": "廃村跡・広場",
+      "location": "ミルカ村跡・広場",
       "rewards": {
         "exp": 600,
         "coins": 120
@@ -3045,7 +3045,7 @@
       "id": "pb_15",
       "number": 15,
       "title": "倒しても消えない異変",
-      "location": "廃村跡・崩れた礼拝所",
+      "location": "ミルカ村跡・崩れた礼拝所",
       "rewards": {
         "exp": 720,
         "coins": 150
@@ -3320,7 +3320,7 @@
       "id": "pb_16",
       "number": 16,
       "title": "星へ続く証拠",
-      "location": "王都・広場→工房",
+      "location": "王都プリミア・広場→工房",
       "rewards": {
         "exp": 0,
         "coins": 100
@@ -3723,7 +3723,7 @@
       "id": "pb_17",
       "number": 17,
       "title": "記憶を守る鎧",
-      "location": "高原遺跡・外縁→記録室",
+      "location": "ヴァルダ高原の遺跡・外縁→記録室",
       "rewards": {
         "exp": 840,
         "coins": 180
@@ -4044,7 +4044,7 @@
       "id": "pb_18",
       "number": 18,
       "title": "回廊の裂け目",
-      "location": "高原遺跡・奥の回廊",
+      "location": "ヴァルダ高原の遺跡・奥の回廊",
       "rewards": {
         "exp": 540,
         "coins": 130
@@ -4268,7 +4268,7 @@
       "id": "pb_19",
       "number": 19,
       "title": "星を追う小さな竜",
-      "location": "星空の平原→遥かなる星の海の入口",
+      "location": "アステラ平原→遥かなる星の海の入口",
       "rewards": {
         "exp": 900,
         "coins": 180

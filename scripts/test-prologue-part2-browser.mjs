@@ -192,7 +192,7 @@ try{
   await assertPreparation('スライム','勝利後、通常の条件で契約できます。');
   await startStoryBattle.click();
   assert.equal(await page.evaluate(()=>activeHuntRequest.battleId),'p2_07_a');
-  assert.match(await page.locator('#renewalHeader').innerText(),/王都外・街道/);
+  assert.match(await page.locator('#renewalHeader').innerText(),/王都プリミア郊外・街道/);
   const originalLead=await page.evaluate(()=>player.name);
   for(const reserve of [1,0,1]){
    await page.locator('#battleSwitchButton').click();
@@ -216,19 +216,19 @@ try{
  assert(await choice.isVisible());
  assert(await choice.getByRole('heading',{name:'契約候補：スライム'}).isVisible());
  assert(await choice.getByText(`契約書：${normalBefore.scroll+1}枚`,{exact:false}).isVisible());
- assert.match(await recap.innerText(),new RegExp(`^王都外・街道 · ${actual.turns}ターン\\s+決着時：${actual.name} · HP ${actual.hp} / ${actual.maxHp}$`));
+ assert.match(await recap.innerText(),new RegExp(`^王都プリミア郊外・街道 · ${actual.turns}ターン\\s+決着時：${actual.name} · HP ${actual.hp} / ${actual.maxHp}$`));
  for(const oldBattleDisplay of ['#renewalHeader','.battle-arena','#battleSwitchLayer','#battleOutcome'])assert.equal(await page.locator(oldBattleDisplay).isVisible(),false);
  await page.screenshot({path:`${out}/chapter7-contract-fresh.png`});
  // A reload retains the earned contract option but has no trustworthy transient turn/HP values.
  await boot();await page.evaluate(()=>{clearTutorialUi();openProloguePart2('pb_07')});
  await confirmScene.click();
- assert.equal(await recap.innerText(),'王都外・街道');
+ assert.equal(await recap.innerText(),'王都プリミア郊外・街道');
  assert(!/草原|0ターン|決着時|HP/.test(await choice.innerText()));
  await page.screenshot({path:`${out}/chapter7-contract-reloaded.png`});
  await choice.getByRole('button',{name:'契約を見送る',exact:true}).click();
  assert.equal(await page.evaluate(()=>save.prologuePart2.episodes.pb_07.contractOutcome),'skip');
  assert.deepEqual(await ordinaryState(),{...normalBefore,scroll:normalBefore.scroll+1});
- console.log(`PASS Chapter 7 contract recap: 王都外・街道 · ${actual.turns}ターン · ${actual.name} HP ${actual.hp}/${actual.maxHp}; reload omits unknown stats; decline does not spend or award twice`);
+ console.log(`PASS Chapter 7 contract recap: 王都プリミア郊外・街道 · ${actual.turns}ターン · ${actual.name} HP ${actual.hp}/${actual.maxHp}; reload omits unknown stats; decline does not spend or award twice`);
  for(let i=0;i<12;i++){
   if(await page.getByRole('button',{name:'戦闘開始',exact:true}).isVisible())break;
   await next();
