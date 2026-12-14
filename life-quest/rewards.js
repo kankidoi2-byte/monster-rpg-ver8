@@ -1,4 +1,4 @@
-/* Standalone bridge: never reads or writes the Monster Battle save. */
+/* Standalone bridge: never reads or writes the Fools’ Code save. */
 (function(root){
 'use strict';
 const KEY='lifequest_rewards_v1', STATE='lifequest.v1';

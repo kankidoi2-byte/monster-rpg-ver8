@@ -370,7 +370,7 @@ export function renderDashboardHtml(viewModel, diagnosticImport = null, issueDra
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>モンスターバトルRPG 開発司令塔</title>
+  <title>フールズコード 開発司令塔</title>
   <link rel="stylesheet" href="/dashboard.css">
 </head>
 <body>

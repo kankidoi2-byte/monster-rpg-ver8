@@ -1,4 +1,4 @@
-/* Life Quest owns its append-only inbox; Monster Battle owns receipts.
+/* Life Quest owns its append-only inbox; Fools’ Code owns receipts.
  * v0 saves claimed the entire prefix, keeping only the last 500 IDs.
  * v1 receipts are individual and never expire with the display history.
  */

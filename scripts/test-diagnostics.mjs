@@ -26,7 +26,7 @@ const context = {
     onLine: true
   },
   document: {
-    title: 'モンスターバトル',
+    title: 'フールズコード',
     body: { classList: { contains: () => false } },
     querySelector(selector) {
       if (selector === '.screen.active') return { id: 'home' };

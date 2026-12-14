@@ -983,7 +983,7 @@ function commitHeldChoice(data){
 function exportSaveHoldOriginal(kind='primary'){
   const raw=saveHold?(kind==='backup'?saveHold.backupRaw:saveHold.primaryRaw):null;
   if(raw===null||raw===undefined){saveTransactionNotice(kind==='backup'?'バックアップの元データはありません。':'セーブ本体の元データはありません。');return false;}
-  downloadTextFile(kind==='backup'?'monster-battle-original-backup.json':'monster-battle-original-save.json',raw);return true;
+  downloadTextFile(kind==='backup'?'fools-code-original-backup.json':'fools-code-original-save.json',raw);return true;
 }
 function exportSaveHoldCandidate(source){
   const candidate=saveHold?.candidates.find(c=>c.source===(source||saveHold.showing));
@@ -991,7 +991,7 @@ function exportSaveHoldCandidate(source){
   const data=JSON.parse(JSON.stringify(candidate.data));
   if(!isSaveObject(data.saveMeta))data.saveMeta={};
   data.saveMeta.integrityHash=saveHash(data);
-  downloadTextFile(`monster-battle-recovery-candidate-${candidate.source}.json`,JSON.stringify(data,null,2));return true;
+  downloadTextFile(`fools-code-recovery-candidate-${candidate.source}.json`,JSON.stringify(data,null,2));return true;
 }
 function renderSaveHoldBanner(){
   if(typeof document==='undefined'||!document.body)return;
@@ -1264,19 +1264,19 @@ function exportReplacementRecovery(kind='all',previous=false){
         let archive=null,record=null;
         try{archive=JSON.parse(state.archive);}catch(_error){}
         try{record=raw?JSON.parse(raw):null;}catch(_error){}
-        downloadTextFile('monster-battle-replacement-recovery.json',JSON.stringify({...(record||{}),
+        downloadTextFile('fools-code-replacement-recovery.json',JSON.stringify({...(record||{}),
           soulContractArchive:archive,soulContractArchiveRaw:state.archive,
           currentPrimaryRaw:state.primary,currentRecoveryRaw:state.recovery,replacementRecoveryRaw:raw}));
         soulContractReplacementExported=JSON.stringify(state);
         replacementRecoveryExportedRaw=raw;refreshReplacementRecoveryStatus();return true;
       }
-      if(raw){downloadTextFile('monster-battle-replacement-recovery.json',raw);replacementRecoveryExportedRaw=raw;return true;}
+      if(raw){downloadTextFile('fools-code-replacement-recovery.json',raw);replacementRecoveryExportedRaw=raw;return true;}
     }
     if(!raw){saveTransactionNotice('保管された読込・復旧記録はありません。');return false;}
     if(!['before','after','backupBefore'].includes(kind))return false;
     const {record}=readReplacementRecovery(),candidate=(previous?record.history?.[0]:record)?.[kind];
     if(!candidate){saveTransactionNotice('この候補のセーブデータはありません。');return false;}
-    downloadTextFile(`monster-battle-recovery-${kind}.json`,candidate);return true;
+    downloadTextFile(`fools-code-recovery-${kind}.json`,candidate);return true;
   }catch(error){saveTransactionNotice(error.message);return false;}
 }
 function acknowledgeReplacementRecovery(){
@@ -1363,11 +1363,11 @@ function exportSaveData(){
   if(saveHold)return exportSaveHoldOriginal(saveHold.primaryRaw!==null?'primary':'backup');
   if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||typeof MonsterProfiles!=='undefined'&&MonsterProfiles.available?.()===false){
     const raw=protectedPrimaryRaw??safeStorageGet(SAVE_KEY);
-    if(raw!==null)downloadTextFile('monster-battle-original-save.json',raw);
+    if(raw!==null)downloadTextFile('fools-code-original-save.json',raw);
     else if(primaryReadFailed)saveTransactionNotice('元データを読み取れません。再読み込みしてから、セーブ管理で書き出してください。');
     return;
   }
-  /* save-result-allow: export-current-save */saveGame();const date=new Date().toISOString().slice(0,10);downloadTextFile(`monster-battle-save-${date}.json`,JSON.stringify(save,null,2));}
+  /* save-result-allow: export-current-save */saveGame();const date=new Date().toISOString().slice(0,10);downloadTextFile(`fools-code-save-${date}.json`,JSON.stringify(save,null,2));}
 function openSaveImport(){document.getElementById('saveImportInput')?.click();}
 function replaceSaveExplicitly(replacement,report,kind){
   if(primaryReadFailed||soulContractReplacementBlocked||protectedPrimaryRaw!==null||saveHold!==null)return false;

@@ -90,7 +90,7 @@ try{
   const sheet=page.locator('#sheet.open');
   assert(await sheet.isVisible());
   assert.equal(await sheet.locator('#roadmapSheetTitle').innerText(),'アプリ版の配信');
-  assert.equal(await sheet.locator('.lead').innerText(),'ストーリーも、絵と音も、システムも、すべてはここへ向かっています。モンスターバトルを、スマートフォンのアプリとして届けることが、この開発のゴールです。');
+  assert.equal(await sheet.locator('.lead').innerText(),'ストーリーも、絵と音も、システムも、すべてはここへ向かっています。フールズコードを、スマートフォンのアプリとして届けることが、この開発のゴールです。');
   assert.deepEqual(await sheet.locator('li').allTextContents(),['ストアからインストールして遊べるように','機種を変えても、データを引き継げるように','ここまでの予定が、ひとつのアプリにまとまって届く']);
   assert.equal(await sheet.locator('img,svg,.chip').count(),0);
   if(width===360)await page.screenshot({path:`${out}/app-goal-detail-360.png`});

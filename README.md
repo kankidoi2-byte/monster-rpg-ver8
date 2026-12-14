@@ -1,5 +1,5 @@
-# monster-rpg-ver8
-ブラウザで遊べるモンスターバトルRPG
+# フールズコード
+ブラウザで遊べるモンスター育成RPG
 
 ## 本編チュートリアル
 
@@ -8,4 +8,4 @@
 - [現行仕様](docs/tutorial-roadmap-phase0-spec.md)
 - [完了記録と検査結果](docs/tutorial-roadmap-progress.md)
 - [ロードマップ区分](docs/roadmap-status.md)
-- [本番版](https://kankidoi2-byte.github.io/monster-rpg-ver8/)
+- [本番版](https://pactforge-studio.github.io/monster-rpg-ver8/)

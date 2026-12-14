@@ -77,7 +77,7 @@ try{
   await open(fresh);assert.equal(await fresh.getByText('プレゼントBOX開設記念',{exact:true}).count(),1);
   rows=[baseline,patch,minor,major];
   await boot(fresh);assert.deepEqual(await pending(fresh),['9.0']);
-  assert.equal(await fresh.title(),'モンスターバトル');
+  assert.equal(await fresh.title(),'フールズコード');
 
   // Existing player returns after skipping three releases; no balance change before claim.
   await boot(legacy);assert.deepEqual(await pending(legacy),['8.0.6','8.1.0','9.0']);

@@ -90,7 +90,7 @@
 
   function diagnosticFilename(report){
     const stamp=String(report?.generatedAt||new Date().toISOString()).replace(/\D/g,'').slice(0,14)||'latest';
-    return `monster-rpg-diagnostics-${stamp}.json`;
+    return `fools-code-diagnostics-${stamp}.json`;
   }
 
   async function copyDiagnosticSummary(){
@@ -134,7 +134,7 @@
       if(typeof share!=='function')throw new Error('share_unavailable');
       const payload=getDiagnosticExport();
       await share.call(root.navigator,{
-        title:'モンスターバトル 診断要約',
+        title:'フールズコード 診断要約',
         text:payload.summary
       });
       setActionStatus('共有操作が完了しました。','success');

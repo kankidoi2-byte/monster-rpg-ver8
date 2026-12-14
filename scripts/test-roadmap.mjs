@@ -10,7 +10,7 @@ assert.deepEqual(Object.keys(data.goal).sort(),['detail','id','label','summary',
 assert.deepEqual(JSON.parse(JSON.stringify(data.goal)),{
  id:'app',title:'アプリ版の配信',label:'ゴール',summary:'この冒険を、スマートフォンのアプリで。',
  detail:{
-  body:'ストーリーも、絵と音も、システムも、すべてはここへ向かっています。モンスターバトルを、スマートフォンのアプリとして届けることが、この開発のゴールです。',
+  body:'ストーリーも、絵と音も、システムも、すべてはここへ向かっています。フールズコードを、スマートフォンのアプリとして届けることが、この開発のゴールです。',
   points:['ストアからインストールして遊べるように','機種を変えても、データを引き継げるように','ここまでの予定が、ひとつのアプリにまとまって届く']
  }
 });
