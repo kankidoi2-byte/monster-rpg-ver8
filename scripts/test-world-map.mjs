@@ -68,3 +68,21 @@ assert.equal(run('save.worldMap.active.water_secret'),null);
 assert.equal(run('save.worldMap.active.elysia'),null);
 assert.equal(run('save.items.golden_land_map'),2,'expiry does not consume held maps');
 console.log('Adapter expiry passed: result deduplication, reload, challenge protection and held items.');
+
+// The capital groups two facilities. It must not become a twentieth destination.
+const names={
+  grassland:'フィオラ草原',lake:'リュネール湖',forest:'シルヴァの森',volcano:'ヴォルガス火山',
+  snow_mountain:'ニヴェル山',highland_ruins:'ヴァルダ高原',ruined_village:'ミルカ村跡',
+  light_plain:'ルクシア平原',starry_plain:'アステラ平原',seikai_irie:'アズリアの入り江',
+  arena:'グランヴァル闘技場',magic_academy:'王立魔導学園アルカナ',kaen_village:'華炎の里カグラ',
+  water_secret:'流水の秘境ミナモ',kaiyu_kaiiki:'回遊海域',deep_sea_end:'深き海の果て',
+  starsea:'遥かなる星の海',golden_land:'黄金郷',world_between:'世界の狭間'
+};
+assert.deepEqual(Object.fromEntries(run('MAPS.map(m=>[m.id,m.name])')),names);
+assert(run('MAPS.every(m=>m.ecosystemDiagram.heading.startsWith(m.name+"の"))'));
+assert(run("by('orcana').desc.startsWith('アズリアの入り江に現れる')"));
+assert(run("by('tsubaki').desc.startsWith('華炎の里カグラやヴォルガス火山に現れる')"));
+vm.runInContext(fs.readFileSync(new URL('../js/world-map.js',import.meta.url),'utf8'),c);
+assert.match(run('worldMapOverviewHTML()'),/プロトピアの世界地図/);
+assert.match(run('worldMapListHTML()'),/王都プリミア/);
+assert.match(run('worldMapFacilityTabsHTML()'),/グランヴァル闘技場.*王立魔導学園アルカナ/);

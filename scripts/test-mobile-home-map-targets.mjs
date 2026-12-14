@@ -54,10 +54,16 @@ try {
     const times = page.locator('.contractor-exp-history small');
     assert(await times.count() > 0, 'expected EXP history after registering the fixture party');
     assert(await times.evaluateAll(items => items.every(el => parseFloat(getComputedStyle(el).fontSize) >= 10)));
+    // Map registration can award EXP. Dismiss any rank-up before testing the map targets.
+    await page.addLocatorHandler(page.locator('#contractorRankUpOverlay:not(.hidden)'), async () => {
+      await page.locator('#contractorRankUpOverlay button').first().tap();
+    });
     await page.evaluate(() => { openBattleHub(); showWorldMapOverview(); });
-    const snow = await page.locator('.wm-pin [data-wm-place=snow_mountain]').boundingBox();
-    await page.touchscreen.tap(snow.x + snow.width / 2, snow.y + snow.height / 2);
-    await page.locator('.wm-sheet h2').filter({hasText: '雪山'}).waitFor();
+    const list = page.getByRole('button', {name: 'プロトピアの行き先一覧'});
+    const coins = await page.locator('.app-resource').boundingBox();
+    assert(coins.x + coins.width <= (await list.boundingBox()).x, 'map list overlaps coins');
+    await page.locator('.wm-pin [data-wm-place=snow_mountain]').tap();
+    await page.locator('.wm-sheet h2').filter({hasText: 'ニヴェル山'}).waitFor();
     const mapChip = page.locator('#gBlessChip');
     const chip = await mapChip.boundingBox();
     assert(chip.width >= 44 && chip.height >= 44);

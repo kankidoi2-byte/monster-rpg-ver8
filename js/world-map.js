@@ -1,17 +1,19 @@
 // Geographic navigation is presentation-only: persistent entrances/events use the worldMap state API.
+const PROLOGUE_WORLD_NAME = 'プロトピア';
+const PROLOGUE_CAPITAL_NAME = '王都プリミア';
 const WORLD_MAP_PLACES = Object.freeze([
-  {id:'snow_mountain',x:49,y:7,route:'北の山脈。雪解け水は湖へ流れる。'},
+  {id:'snow_mountain',x:49,y:7,route:'北の山脈。雪解け水はリュネール湖へ流れる。'},
   {id:'highland_ruins',x:21,y:15,route:'北西の高地。中央平原から山道でつながる。'},
   {id:'starry_plain',x:72,y:13,route:'北東の高原。星海へ通じる気配を観測する。'},
-  {id:'forest',x:17,y:35,route:'草原の西。南へ進むと光の平原と廃村に道が分かれる。'},
-  {id:'grassland',x:44,y:26,route:'世界の中央。王都・西の森・東の湖への分岐点。'},
-  {id:'lake',x:72,y:31,route:'雪山の水を受け、南東の流出口から海へ注ぐ湖。'},
-  {id:'water_secret',x:67,y:43,route:'湖の南東、海へ下る流れから分かれた上流支谷。入口が現れた時に探索できる。'},
-  {id:'seikai_irie',x:82.5,y:50,route:'湖の南東流出口から続く川の河口。水辺の遺構が外海への目印。'},
-  {id:'ruined_village',x:14,y:55,route:'森の南西。月影の洞窟がある周辺地方へ続く。'},
-  {id:'light_plain',x:31.5,y:48,route:'森の南東。陽だまりの森の縁に広がる光の平原。'},
-  {id:'kaen_village',x:52,y:69,route:'火山の南側。溶岩流から離れた山あいに里がある。'},
-  {id:'volcano',x:52,y:57,route:'南部火山帯。華炎の里から北へ山道を登る。'},
+  {id:'forest',x:17,y:35,route:'フィオラ草原の西。南へ進むとルクシア平原とミルカ村跡に道が分かれる。'},
+  {id:'grassland',x:44,y:26,route:'王都プリミア、シルヴァの森、リュネール湖への分岐点。'},
+  {id:'lake',x:72,y:31,route:'ニヴェル山の水を受け、南東の流出口から海へ注ぐ湖。'},
+  {id:'water_secret',x:67,y:43,route:'リュネール湖の南東、海へ下る流れから分かれた上流支谷。入口が現れた時に探索できる。'},
+  {id:'seikai_irie',x:82.5,y:50,route:'リュネール湖の南東流出口から続く川の河口。水辺の遺構が外海への目印。'},
+  {id:'ruined_village',x:14,y:55,route:'シルヴァの森の南西。月影の洞窟がある周辺地方へ続く。'},
+  {id:'light_plain',x:31.5,y:48,route:'シルヴァの森の南東。陽だまりの森の縁に広がる平原。'},
+  {id:'kaen_village',x:52,y:69,route:'ヴォルガス火山の南側。溶岩流から離れた山あいに里がある。'},
+  {id:'volcano',x:52,y:57,route:'南部火山帯。華炎の里カグラから北へ山道を登る。'},
   {id:'kaiyu_kaiiki',x:90,y:62,route:'入り江の沖に循環する海流が広がる外海。東にはまだ見ぬ航路がある。'},
   {id:'deep_sea_end',x:88,y:83,route:'回遊海域の南東。連続する海面の下へ、水に満ちた海溝が深く沈む。'}
 ]);
@@ -140,16 +142,16 @@ function worldMapOverviewHTML() {
   const beyondPending=beyond.some(map=>worldMapPendingIds().includes(map.id));
   const hasCrisis=beyond.some(map=>events.some(event=>event.mapId===map.id&&event.key==='crisis'));
   const city=MAPS.some(map=>['arena','magic_academy'].includes(map.id)&&worldMapVisible(map));
-  return `<div class="wm-viewport" tabindex="0" role="region" aria-label="序章の世界地図"><div class="wm-map">${worldMapTerrainHTML()}${worldMapTerrainEffectsHTML(events)}</div><div class="wm-pins">${geography}${city?'<div class="wm-pin wm-city-pin" data-wm-point="royal_capital" style="--wm-x:49%;--wm-y:38%"><button type="button" data-wm-city aria-label="王都"><span class="wm-pin-icon" aria-hidden="true"></span><span class="wm-pin-name">王都</span></button></div>':''}</div></div>
-    <button type="button" class="wm-list-toggle" data-wm-list aria-label="行き先の一覧">一覧${worldMapPendingIds().some(id=>MAPS.some(map=>map.id===id&&worldMapVisible(map)))?'<i class="wm-new-dot" aria-label="新しい場所"></i>':''}</button>
+  return `<div class="wm-viewport" tabindex="0" role="region" aria-label="${PROLOGUE_WORLD_NAME}の世界地図"><div class="wm-map">${worldMapTerrainHTML()}${worldMapTerrainEffectsHTML(events)}</div><div class="wm-pins">${geography}${city?`<div class="wm-pin wm-city-pin" data-wm-point="royal_capital" style="--wm-x:49%;--wm-y:38%"><button type="button" data-wm-city aria-label="${PROLOGUE_CAPITAL_NAME}"><span class="wm-pin-icon" aria-hidden="true"></span><span class="wm-pin-name">${PROLOGUE_CAPITAL_NAME}</span></button></div>`:''}</div></div>
+    <button type="button" class="wm-list-toggle" data-wm-list aria-label="${PROLOGUE_WORLD_NAME}の行き先一覧"><span>${PROLOGUE_WORLD_NAME}</span>一覧${worldMapPendingIds().some(id=>MAPS.some(map=>map.id===id&&worldMapVisible(map)))?'<i class="wm-new-dot" aria-label="新しい場所"></i>':''}</button>
     ${beyond.length?`<button type="button" class="wm-beyond-toggle${hasCrisis?' is-crisis':''}" data-wm-beyond${beyond.some(map=>map.goldenLand)?' data-tutorial-golden-land':''}>${hasCrisis?'! ':''}世界の外側${beyondPending?'<i class="wm-new-dot" aria-label="新しい場所"></i>':''}</button>`:''}`;
 }
 function worldMapListHTML(beyondOnly=false) {
   const maps=MAPS.filter(map=>worldMapVisible(map)&&!['arena','magic_academy'].includes(map.id)&&(!beyondOnly||WORLD_MAP_BEYOND_IDS.includes(map.id)));
-  return `<h2>${beyondOnly?'世界の外側':'行き先'}</h2><div class="wm-place-grid">${!beyondOnly&&MAPS.some(map=>['arena','magic_academy'].includes(map.id)&&worldMapVisible(map))?'<button type="button" class="wm-place" data-wm-city>王都</button>':''}${maps.map(map=>worldMapPlaceButton(map)).join('')}</div>`;
+  return `<h2>${beyondOnly?'世界の外側':PROLOGUE_WORLD_NAME+'の行き先'}</h2><div class="wm-place-grid">${!beyondOnly&&MAPS.some(map=>['arena','magic_academy'].includes(map.id)&&worldMapVisible(map))?`<button type="button" class="wm-place" data-wm-city>${PROLOGUE_CAPITAL_NAME}</button>`:''}${maps.map(map=>worldMapPlaceButton(map)).join('')}</div>`;
 }
 function worldMapFacilityTabsHTML(mapId=null) {
-  return `<div class="wm-facilities" role="group" aria-label="王都の施設">${['arena','magic_academy'].map(id=>{
+  return `<div class="wm-facilities" role="group" aria-label="${PROLOGUE_CAPITAL_NAME}の施設">${['arena','magic_academy'].map(id=>{
     const map=MAPS.find(map=>map.id===id);
     return worldMapVisible(map)?`<button type="button" data-wm-place="${id}" aria-pressed="${id===mapId}">${worldMapEscape(map.name)}</button>`:'';
   }).join('')}</div>`;
@@ -212,8 +214,8 @@ function worldMapDetailHTML(map,eventKey=null) {
 }
 function worldMapPanelHTML() {
   const map=MAPS.find(map=>map.id===worldMapSelectedId&&worldMapVisible(map));
-  const content=worldMapPanelMode?worldMapListHTML(worldMapPanelMode==='beyond'):map?worldMapDetailHTML(map,worldMapSelectedEvent):worldMapCityOpen?`<h2>王都</h2>${worldMapFacilityTabsHTML()}`:'';
-  return content?`<section class="wm-sheet" aria-label="${worldMapPanelMode?'行き先一覧':map?worldMapEscape(map.name):'王都'}"><div class="wm-sheet-handle" aria-hidden="true"></div><button type="button" class="wm-close" data-wm-back aria-label="パネルを閉じる">×</button><div class="wm-sheet-scroll">${content}</div></section>`:'';
+  const content=worldMapPanelMode?worldMapListHTML(worldMapPanelMode==='beyond'):map?worldMapDetailHTML(map,worldMapSelectedEvent):worldMapCityOpen?`<h2>${PROLOGUE_CAPITAL_NAME}</h2>${worldMapFacilityTabsHTML()}`:'';
+  return content?`<section class="wm-sheet" aria-label="${worldMapPanelMode?'行き先一覧':map?worldMapEscape(map.name):PROLOGUE_CAPITAL_NAME}"><div class="wm-sheet-handle" aria-hidden="true"></div><button type="button" class="wm-close" data-wm-back aria-label="パネルを閉じる">×</button><div class="wm-sheet-scroll">${content}</div></section>`:'';
 }
 function renderWorldMap(list,{saveNavigation=true}={}) {
   if(!list)return false;

@@ -30,7 +30,7 @@ try{
    await img.evaluate(i=>i.decode());assert((await img.getAttribute('src')).endsWith(`${id}_art_v1.webp`));
    assert(await img.evaluate(i=>i.naturalWidth===768&&i.naturalHeight===768));
    if(id==='god_core'){
-    assert.match(await page.locator('#itemDexDetail').innerText(),/光の平原に降臨した光の女神エリシアに勝利すると、まれに入手/);
+    assert.match(await page.locator('#itemDexDetail').innerText(),/ルクシア平原に降臨した光の女神エリシアに勝利すると、まれに入手/);
     assert(await img.evaluate(i=>{
       const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;
       const ctx=c.getContext('2d');ctx.drawImage(i,0,0);

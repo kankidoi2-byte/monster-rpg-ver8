@@ -24,7 +24,8 @@ const {steps,live,readers,characters}=JSON.parse(JSON.stringify(result));
 // The approved tutorial includes the text, page boundaries, target selectors,
 // choices, progression IDs and reward routes. Replays retain their original excerpts.
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-assert.equal(digest(steps),'cfb292bda41edc2a6a9b107fea728594156727d60146ade1476717235d34de71');
+// Protopia changes only the titles and prompts of nine map and expedition steps.
+assert.equal(digest(steps),'0ab6faa896254a5354eef9603aa91637cfb3baac24a101a0391e2de577d4b9ae');
 assert.equal(digest(readers.map(rows=>rows.map(s=>[s.id,s.sourceId,s.kind,s.speaker,s.text,s.background]))),
   '7e139a7a601b4cba236d37e7d4bb76c28ff2d4ac526f21054ebe144fbce8a131');
 const byPage=new Map(live.map(card=>[card.id+':'+card.page,card]));

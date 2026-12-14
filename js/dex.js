@@ -74,7 +74,7 @@ function renderDexHub(){
   grid.innerHTML=cards.map(card=>`<button${card.id?` id="${card.id}"`:''} onclick="show('${card.screen}')"><strong>${card.title}</strong><small>${card.desc}</small><b class="dex-hub-count">${card.count} / ${card.total}</b></button>`).join('');
 }
 function monsterMapEncounterNote(map, monster=null) {
-  if (map.id==='light_plain' && monster?.id==='hikari') return '光の平原の難易度Ⅱ〜Ⅴ・Extreme探索勝利後、まれに降臨（難易度Ⅳ・Ⅴ・戦闘後の契約不可）';
+  if (map.id==='light_plain' && monster?.id==='hikari') return `${map.name}の難易度Ⅱ〜Ⅴ・Extreme探索勝利後、まれに降臨（難易度Ⅳ・Ⅴ・戦闘後の契約不可）`;
   if (map.id==='starsea' && monster?.id==='doom_nemesion') return '通常探索の難易度Ⅱ〜Ⅴ・Extreme勝利後、まれに世界の危機として出現（Extreme限定）';
   if (map.id==='world_between') return '世界の危機を討伐、または対処を任せると残る偽竜の痕跡から遭遇（Extreme限定）';
   if (map.goldenLand) return '通常探索勝利で入口を発見、または地図を使用して入場（出発時に1枚消費）';

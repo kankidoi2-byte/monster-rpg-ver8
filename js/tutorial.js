@@ -1827,13 +1827,13 @@ function handleTutorialWorldMapLocationSelection(mapId,eventKey=null){
   const stepId=tutorialCurrentStepId();
   if(stepId==='rescue_world_map_grassland'){
     if(mapId===TUTORIAL_FIRST_HUNT.mapId&&eventKey==null)return false;
-    if(typeof showUiNotice==='function')showUiNotice('今は地図中央の「草原」を選んで、エルナのもとへ向かおう。','warning');
+    if(typeof showUiNotice==='function')showUiNotice('今は地図中央の「フィオラ草原」を選んで、エルナのもとへ向かおう。','warning');
     if(typeof showWorldMapOverview==='function')showWorldMapOverview();
     return true;
   }
   if(TUTORIAL_WORLD_MAP_FACILITY_SELECTION_STEPS.has(stepId)){
     if(mapId==='magic_academy'&&eventKey==null)return false;
-    if(typeof showUiNotice==='function')showUiNotice('今は王都の施設にある「魔導学園」を選ぼう。','warning');
+    if(typeof showUiNotice==='function')showUiNotice('今は王都プリミアの「王立魔導学園アルカナ」を選ぼう。','warning');
     if(typeof showWorldMapOverview==='function')showWorldMapOverview();
     return true;
   }
@@ -1842,7 +1842,7 @@ function handleTutorialWorldMapLocationSelection(mapId,eventKey=null){
 function handleTutorialWorldMapDeparture(mapId,difficultyId,eventKey=null){
   const stepId=tutorialCurrentStepId();
   if(stepId==='rescue_world_map_grassland'){
-    if(typeof showUiNotice==='function')showUiNotice('まずは世界地図で「草原」を選ぼう。','warning');
+    if(typeof showUiNotice==='function')showUiNotice('まずは世界地図で「フィオラ草原」を選ぼう。','warning');
     if(typeof showWorldMapOverview==='function')showWorldMapOverview();
     return true;
   }
@@ -1851,7 +1851,7 @@ function handleTutorialWorldMapDeparture(mapId,difficultyId,eventKey=null){
       &&difficultyId===TUTORIAL_FIRST_HUNT.difficultyId
       &&eventKey==null;
     if(!expected){
-      if(typeof showUiNotice==='function')showUiNotice(`最初は草原の${TUTORIAL_FIRST_HUNT_DIFFICULTY_LABEL}を選んで、エルナを助けに行こう。`,'warning');
+      if(typeof showUiNotice==='function')showUiNotice(`最初はフィオラ草原の${TUTORIAL_FIRST_HUNT_DIFFICULTY_LABEL}を選んで、エルナを助けに行こう。`,'warning');
       return true;
     }
     tutorialNext(true);
@@ -1866,10 +1866,10 @@ function handleTutorialWorldMapDeparture(mapId,difficultyId,eventKey=null){
 
 const TUTORIAL_WORLD_MAP_FACILITY_VISITS=Object.freeze({
   stella_world_map_visit:Object.freeze({
-    mapId:'magic_academy',label:'魔導学園へ入る',description:'ステラが待つ魔導学園へ入ります。'
+    mapId:'magic_academy',label:'魔導学園へ入る',description:'ステラが待つ王立魔導学園アルカナへ入ります。'
   }),
   lumina_world_map_visit:Object.freeze({
-    mapId:'magic_academy',label:'錬成工房へ入る',description:'魔導学園に併設された錬成工房へ向かいます。'
+    mapId:'magic_academy',label:'錬成工房へ入る',description:'王立魔導学園アルカナの錬成工房へ向かいます。'
   })
 });
 const TUTORIAL_WORLD_MAP_FACILITY_SELECTION_STEPS=Object.freeze(new Set([
@@ -1883,7 +1883,7 @@ function handleTutorialWorldMapFacilityVisit(mapId){
   const visit=TUTORIAL_WORLD_MAP_FACILITY_VISITS[tutorialCurrentStepId()]||null;
   if(!visit)return false;
   if(visit.mapId!==mapId){
-    if(typeof showUiNotice==='function')showUiNotice('案内されている王都の施設を選ぼう。','warning');
+    if(typeof showUiNotice==='function')showUiNotice('案内されている王都プリミアの施設を選ぼう。','warning');
     return true;
   }
   tutorialNext(true);
@@ -2187,9 +2187,9 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'gnosis_starter_contracts',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'契約体を貸すぞ！',text:'さっそくボクの力を使って！ 大丈夫、君になら出来る！',progressLabel:'CONTRACT'},
   {id:'starter_contracts_received',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'2体の契約体',text:'よし、呼び出せた！ 炎のフレイガルと、水のアクアロンだ！ この力で彼女を助けよう！',progressLabel:'CONTRACT'},
   {id:'elna_guest_join',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'本人エルナが共闘',text:'誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！',dialogue:[{"face": "surprise", "text": "誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "君とボク、それにあの子の3人で行くぞ！ 呼び出した契約体の力で、彼女を助けよう！"}],progressLabel:'GUEST'},
-  {id:'rescue_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'世界地図を開こう',text:'下の「バトル」を押すと世界地図が開くぞ。まずはエルナがいる草原へ向かおう！',progressLabel:'WORLD MAP'},
-  {id:'rescue_world_map_grassland',screenId:'battleChoices',target:'[data-wm-place="grassland"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'草原を選ぼう',text:'世界地図では行き先を選べる。中央の「草原」を押して、出発の準備をしよう！',progressLabel:'WORLD MAP'},
-  {id:'rescue_world_map_depart',screenId:'battleChoices',target:'[data-wm-depart]',externalAdvance:true,transition:'start_elna_rescue',nextStepId:'battle_enemy',persistAs:'elna_guest_join',disableBack:true,title:'草原へ出発',text:`最初は${TUTORIAL_FIRST_HUNT_DIFFICULTY_LABEL}で進もう。「出発」を押したら、エルナの救援戦が始まるぞ！`,progressLabel:'WORLD MAP'},
+  {id:'rescue_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'世界地図を開こう',text:'下の「バトル」でプロトピアの地図を開こう。エルナがいるフィオラ草原へ向かうぞ！',progressLabel:'WORLD MAP'},
+  {id:'rescue_world_map_grassland',screenId:'battleChoices',target:'[data-wm-place="grassland"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'フィオラ草原を選ぼう',text:'世界地図では行き先を選べる。中央の「フィオラ草原」を押して、出発の準備をしよう！',progressLabel:'WORLD MAP'},
+  {id:'rescue_world_map_depart',screenId:'battleChoices',target:'[data-wm-depart]',externalAdvance:true,transition:'start_elna_rescue',nextStepId:'battle_enemy',persistAs:'elna_guest_join',disableBack:true,title:'フィオラ草原へ出発',text:`最初は${TUTORIAL_FIRST_HUNT_DIFFICULTY_LABEL}で進もう。「出発」を押したら、エルナの救援戦が始まるぞ！`,progressLabel:'WORLD MAP'},
   {id:'elna_rescue_start',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',transition:'start_elna_rescue',nextStepId:'battle_enemy',title:'救援戦を始めよう！',text:'君とボク、それにあの子の3人で行くぞ！ 呼び出した契約体の力で、彼女を助けよう！',progressLabel:'RESCUE',nextLabel:'助けに入る'},
   {id:'battle_enemy',screenId:'battle',target:'#singleEnemyBox',persistAs:'elna_rescue_start',title:'敵・味方・HP',text:'奥が敵、手前が味方だ。名前の横が残りHPで、緑のバーが減って0になると倒れるぞ。状態の印を押すと詳しく確認できる。技と通常の交代で1ターン進み、リンクと道具はターンを消費しない！',progressLabel:'BATTLE'},
   {id:'battle_actor_open',screenId:'battle',target:'#battleSwitchButton',externalAdvance:true,persistAs:'elna_rescue_start',title:'行動者を選ぼう',text:'ここを押すと、戦う仲間を選べるぞ！',progressLabel:'BATTLE'},
@@ -2228,9 +2228,9 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'request_reward_claim',screenId:'tutorialRequestReport',target:'#tutorialRequestClaimButton',keepVisible:'#tutorialRequestRewardList',externalAdvance:true,persistAs:'request_reward_claim',disableBack:true,title:'報酬を受け取ろう',text:'内容を確かめたら、このボタンで受け取ろう！',progressLabel:'REWARD'},
   {id:'request_reward_received',screenId:'tutorialRequestReport',target:'#tutorialRequestRewardStatus',persistAs:'stella_intro',nextStepId:'stella_intro',chapterBreak:true,disableBack:true,speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'報酬受領完了',text:'よし、受け取れた！ やったな！',progressLabel:'REWARD',nextLabel:'第3話を終える'},
   {id:'stella_intro',screenId:'home',persistAs:'stella_intro',nextStepId:'stella_road_response',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'王都へ',text:'準備はできたな！ そしたら、とりあえず人の多い\n｢王都｣に行こう！',dialogue:[{"text": "準備はできたな！ そしたら、とりあえず人の多い\n｢王都｣に行こう！"}, {"text": "{{playerName}}にはやってほしいことがあるんだけど…ボクを元の姿に戻してほしいんだ。…いいかな？"}],choices:[{id:"accept",label:"うん、いいよ"},{id:"reluctant",label:"しょうがないな"}],progressLabel:'PROLOGUE'},
-  {id:'stella_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'stella_intro',disableBack:true,title:'世界地図を開こう',text:'下の「バトル」を押して世界地図を開こう。ステラは王都の魔導学園にいるぞ！',progressLabel:'WORLD MAP'},
-  {id:'stella_world_map_city',screenId:'battleChoices',target:'[data-wm-city]',advanceOnTarget:true,persistAs:'stella_intro',disableBack:true,title:'王都を選ぼう',text:'地図の王都を押して、施設を選ぼう。',progressLabel:'WORLD MAP'},
-  {id:'stella_world_map_academy',screenId:'battleChoices',target:'[data-wm-place="magic_academy"]',advanceOnTarget:true,persistAs:'stella_intro',disableBack:true,title:'魔導学園を選ぼう',text:'王都のパネルにある魔導学園を押そう。施設へ行く時も、この世界地図から選べるぞ！',progressLabel:'WORLD MAP'},
+  {id:'stella_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'stella_intro',disableBack:true,title:'世界地図を開こう',text:'下の「バトル」を押して世界地図を開こう。ステラは王都プリミアの学園にいるぞ！',progressLabel:'WORLD MAP'},
+  {id:'stella_world_map_city',screenId:'battleChoices',target:'[data-wm-city]',advanceOnTarget:true,persistAs:'stella_intro',disableBack:true,title:'王都プリミアを選ぼう',text:'地図の「王都プリミア」を押して、施設を選ぼう。',progressLabel:'WORLD MAP'},
+  {id:'stella_world_map_academy',screenId:'battleChoices',target:'[data-wm-place="magic_academy"]',advanceOnTarget:true,persistAs:'stella_intro',disableBack:true,title:'魔導学園を選ぼう',text:'「王立魔導学園アルカナ」を押そう。王都の施設も世界地図から選べるぞ！',progressLabel:'WORLD MAP'},
   {id:'stella_world_map_visit',screenId:'battleChoices',target:'[data-wm-facility-visit]',externalAdvance:true,persistAs:'stella_intro',disableBack:true,title:'魔導学園へ入ろう',text:'今回は探索ではなく、ステラに会うのが目的だ。「魔導学園へ入る」を押そう！',progressLabel:'WORLD MAP'},
   {id:'stella_road_response', previousStepId:'stella_intro', "screenId": "home", "persistAs": "stella_road_response", "nextStepId": "stella_encounter", "speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "scene": "grassland", "title": "王都での出会い", "dialogue": [{"text": "いいの！？ありがとう！よかったー！"}, {"text": "あ、ていうか、あれだぞ！この姿はボクの本当の姿じゃないからな！本当のボクはもっと威厳があって、カッコいいんだからな！"}, {"text": "って、そんなこと言ってる間に｢王都｣に着いたな。ここら辺だとこの街が一番人が多いはずだぞ。", "scene": "capital"}, {"text": "ここで協力してくれる仲間を探すんだ！…って、ん？誰か走ってくるぞ？"}, {"speaker": "？？？", "portrait": "images/tutorial/characters/stella_apprentice.png", "text": "どいて、どいてー！"}, {"text": "キャッ！"}, {"speaker": "？？？", "portrait": "images/tutorial/characters/stella_apprentice.png", "text": "いったーい！どいてって言ったでしょ！なんでぶつかってくるのよ！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "いやいや、ぶつかってきたのはそっちだろ！？"}, {"speaker": "？？？", "portrait": "images/tutorial/characters/stella_apprentice.png", "text": "関係ないわ！私が魔法でコテンパンにしてあげる！退かなかったこと、後悔しなさい！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "た、大変だぞ{{playerName}}！あっちは魔法使いだ！こっちも対抗するんだ！"}], "progressLabel": "PROLOGUE"},
   {id:'stella_encounter',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'capital',title:'戦う前に技カードを準備しよう',text:'バトルの前に技カードの使い方を説明するぞ！負けられないバトルだからな！ちゃんと準備しないと！',progressLabel:'STELLA'},
@@ -2251,8 +2251,8 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'stella_mock_retry',screenId:'battle',target:'#next',advanceOnTarget:true,nextStepId:'stella_mock_battle',persistAs:'stella_mock_battle',disableBack:true,title:'魔法使いに再挑戦',text:'進行は失われていないぞ！ 仲間の編成や技を確認して、もう一度あの魔法使いに挑もう！',progressLabel:'RETRY'},
   {id:'lumina_intro',screenId:'home',persistAs:'lumina_intro',nextStepId:'lumina_world_map_open',disableBack:true,speaker:'ステラ',portrait:'images/tutorial/characters/stella_apprentice.png',scene:'capital',title:'逃げた魔法使いを追おう',dialogue:[{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"capital","text":"いったーい！少しは手加減しなさいよ！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"capital","text":"ふふん！見たか！これがボク達の力だ！"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"capital","text":"ぐぬぬ…！この借りはいつか返すんだから！覚えてなさいよぉー！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"capital","text":"あ！待て！\n{{playerName}}！逃げたあの魔法使いを追いかけよう！"}],progressLabel:'PROLOGUE',nextLabel:'世界地図へ'},
   {id:'lumina_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'lumina_intro',disableBack:true,title:'もう一度、世界地図へ',text:'逃げた魔法使いを追おう。下の「バトル」を押して、世界地図を開こう！',progressLabel:'WORLD MAP'},
-  {id:'lumina_world_map_city',screenId:'battleChoices',target:'[data-wm-city]',advanceOnTarget:true,persistAs:'lumina_intro',disableBack:true,title:'王都を選ぼう',text:'地図の王都を押して、施設を選ぼう。',progressLabel:'WORLD MAP'},
-  {id:'lumina_world_map_academy',screenId:'battleChoices',target:'[data-wm-place="magic_academy"]',advanceOnTarget:true,persistAs:'lumina_intro',disableBack:true,title:'魔導学園を選ぼう',text:'魔法使いが向かった学園を選ぼう。王都の「魔導学園」を押すんだ！',progressLabel:'WORLD MAP'},
+  {id:'lumina_world_map_city',screenId:'battleChoices',target:'[data-wm-city]',advanceOnTarget:true,persistAs:'lumina_intro',disableBack:true,title:'王都プリミアを選ぼう',text:'地図の「王都プリミア」を押して、施設を選ぼう。',progressLabel:'WORLD MAP'},
+  {id:'lumina_world_map_academy',screenId:'battleChoices',target:'[data-wm-place="magic_academy"]',advanceOnTarget:true,persistAs:'lumina_intro',disableBack:true,title:'魔導学園を選ぼう',text:'魔法使いを追って、「王立魔導学園アルカナ」を押すんだ！',progressLabel:'WORLD MAP'},
   {id:'lumina_academy_arrival',screenId:'battleChoices',persistAs:'lumina_academy_arrival',disableBack:true,scene:'academy',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'魔導学園へ',text:"うわっ！広い建物だなぁー！それであの魔法使いはどこに…っていた！待てー！",progressLabel:'PROLOGUE'},
   {id:'lumina_world_map_visit',screenId:'battleChoices',target:'[data-wm-facility-visit]',externalAdvance:true,persistAs:'lumina_intro',disableBack:true,title:'錬成工房へ入ろう',text:'魔法使いは学園の地下へ行ったぞ。「錬成工房へ入る」を押して追いかけよう！',progressLabel:'WORLD MAP'},
   {id:'lumina_encounter',screenId:'home',disableBack:true,speaker:'ルミナ',portrait:'images/tutorial/characters/lumina_apprentice.png',scene:'workshop',title:'見習い錬金術師ルミナ',dialogue:[{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"うぇーん！ルミナー！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"うわっ！ステラ、どうしたの？"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"変な奴らにいじめられたのぉー！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"変な奴らとはなんだ！ぶつかってきたのはそっちだろ！"},{"speaker":"ステラ・ルミナ","portrait":null,"scene":"workshop","text":"うわぁっ！"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"なによ！わざわざ私をつけてきたっていうの！？さてはストーカーね、あなたたち！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"そんなわけあるか！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"あ、あなた達がステラをいじめたんですか…？"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"ちっがーう！ そっちからバトルしてきたから返り討ちにしただけ！負けた途端に逃げたから文句でも言ってやろうと思ったんだ！"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"別に、負けてないわ"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"どっからどう見ても負けただろ！…って、もしかしてここで｢錬成｣とかしてる？"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"えっ！すごい！どうして分かったの！？"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"ふふん！｢錬成｣についてはそれなりに詳しいからな！でもあんまり上手くいってなさそう？"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"うっ…。じ、実は色々試してるんだけど、まだ1回も成功したことなくて…。"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"あっ、ルミナまでいじめるのね！このストーカー共！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"だからストーカーじゃない！｢錬成｣が上手くいってないのは多分、素材が揃ってないからだね。"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"素材…？それなら、ここにたくさんあるけど…。"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"いや、1個足りてないのがあるよ！素になるモンスターを入れないと！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"えぇっ！？でもモンスターを捕獲なんて、私じゃ出来ないし…。それに可哀想だよ？"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"ふふん！なら、良い方法があるよ！{{playerName}}が契約したモンスターを使うんだ！あれならボクの力でモンスターを再現しただけだから、問題なし！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"すごい…。それなら出来るかも…！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"さっそくやってみよう！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"それじゃあ、やってみよう！ 今度こそ、うまくいくといいな…。"}],progressLabel:'LUMINA'},
@@ -2269,7 +2269,7 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'expedition_party_save',screenId:'partySet',target:'#partySetupSaveButton',externalAdvance:true,persistAs:'expedition_party_save',disableBack:true,title:'3体の編成を保存',text:'ガルドラ・アクアロン・エルナの3体に入れ替えたら、「決定」を押そう！',progressLabel:'PARTY'},
   {id:'expedition_home_open',screenId:'home',target:'.home-battle-button',advanceOnTarget:true,persistAs:'expedition_home_open',disableBack:true,title:'バトルを開こう',text:'フレイガルを控えにして、ガルドラ・アクアロン・エルナの編成を保存できたな！ 「バトル」を押そう！',progressLabel:'EXPEDITION'},
   {id:'expedition_battle_open',screenId:'battleChoices',target:'#battleExpeditionButton',advanceOnTarget:true,persistAs:'expedition_home_open',disableBack:true,title:'遠征を開こう',text:'ここから遠征を開こう！',progressLabel:'EXPEDITION'},
-  {id:'expedition_destination',screenId:'expedition',target:'[data-tutorial-expedition-map="grassland"]',externalAdvance:true,persistAs:'expedition_home_open',disableBack:true,title:'短い遠征先を選ぼう',text:'草原を押して、最初の遠征先に選ぶぞ！',progressLabel:'EXPEDITION'},
+  {id:'expedition_destination',screenId:'expedition',target:'[data-tutorial-expedition-map="grassland"]',externalAdvance:true,persistAs:'expedition_home_open',disableBack:true,title:'短い遠征先を選ぼう',text:'「フィオラ草原」を押して、最初の遠征先に選ぶぞ！',progressLabel:'EXPEDITION'},
   {id:'expedition_distance',screenId:'expedition',target:'[data-tutorial-expedition-distance="short"]',externalAdvance:true,persistAs:'expedition_home_open',disableBack:true,title:'短距離を選ぼう',text:'短距離は、バトルに1回勝つと帰還する遠征だぞ！',progressLabel:'EXPEDITION'},
   {id:'expedition_member',screenId:'expedition',target:'[data-tutorial-expedition-member]',externalAdvance:true,persistAs:'expedition_home_open',disableBack:true,title:'フレイガルを選ぼう',text:'控えのフレイガルを選ぼう！ 今回の遠征はフレイガルに任せるぞ！',progressLabel:'EXPEDITION'},
   {id:'expedition_suitability',screenId:'expedition',target:'#expeditionSuitability',persistAs:'expedition_home_open',disableBack:true,speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'遠征適性',text:'属性、レベル、得意な能力から適性が決まる。Sに近いほど大成功しやすいぞ！',progressLabel:'SUITABILITY'},

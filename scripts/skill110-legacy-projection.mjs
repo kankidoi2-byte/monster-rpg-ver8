@@ -16,6 +16,9 @@ export function legacyUnitProjection(unit,old){
    return move;
   });
  }
+ // Match only the two renamed habitat phrases when comparing to pre-Protopia records.
+ if(rest.id==='orcana')rest.desc=rest.desc.replace(/^アズリアの入り江に現れる/,'蒼海の入り江に現れる');
+ if(rest.id==='tsubaki')rest.desc=rest.desc.replace(/^華炎の里カグラやヴォルガス火山に現れる/,'華炎の里や火山に現れる');
  // Ice Golem's sanctioned attribute change is covered by test-ice-attribute.
  // Keep older whole-roster assertions strict for every other field/move.
  if(rest.id==='icegolem'&&rest.types?.length===1&&rest.types[0]==='ice'){

@@ -78,8 +78,8 @@ assert.equal(vm.runInContext("handleTutorialWorldMapDeparture('grassland','d2',n
   'the first hunt must reject another difficulty');
 assert.equal(advances,0);
 assert.deepEqual(notices,[
-  {message:'最初は草原の難易度Ⅰを選んで、エルナを助けに行こう。',kind:'warning'},
-  {message:'最初は草原の難易度Ⅰを選んで、エルナを助けに行こう。',kind:'warning'}
+  {message:'最初はフィオラ草原の難易度Ⅰを選んで、エルナを助けに行こう。',kind:'warning'},
+  {message:'最初はフィオラ草原の難易度Ⅰを選んで、エルナを助けに行こう。',kind:'warning'}
 ]);
 assert.equal(vm.runInContext("handleTutorialWorldMapDeparture('grassland','d1',null)",handlerContext),true);
 assert.equal(advances,1,'the valid fixed route advances exactly once into the rescue transition');
