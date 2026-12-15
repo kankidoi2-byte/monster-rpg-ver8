@@ -23,8 +23,9 @@ assert(index.indexOf('js/update-releases.js')<index.indexOf('js/save.js'));
 assert.equal(run("UpdateReleases.compare('9.0','9.0.0')"),0);
 assert(run("UpdateReleases.compare('8.0.10','8.0.9')>0"));
 assert.equal(run("UpdateReleases.parts('8.0.01')"),null);
-const future=run("UpdateReleases.advance({delivered:'100.0.1',pending:['100.0.1']})");
-assert.equal(future.delivered,'100.0.1');assert.equal(future.pending[0],'100.0.1');
+const future=run("UpdateReleases.advance({delivered:'99991231.1',pending:['99991231.1']})");
+assert.equal(future.delivered,'99991231.1');assert.equal(future.pending[0],'99991231.1');
+assert(run("UpdateReleases.compare('20261215.10','20261215.9')>0 && UpdateReleases.compare('20261216.1','20261215.10')>0"));
 console.log('PASS update release history: version order, date, one-line notice, official items, optional rewards, cache version and downgrade.');
 
 // Exercise the actual save and receipt paths at several artificial versions,
@@ -47,6 +48,16 @@ function boot(versions,store=storage){
   }
   return {evalIn,writeFail:value=>blockWrite=value,json:s=>JSON.parse(evalIn('JSON.stringify('+s+')'))};
 }
+// Cross the actual numbering boundary, claim both generations, then reload.
+const transition=[currentBaseline,'8.0.51','8.0.52','20261215.1'];
+const oldStore=new Map([['mb_v95c',JSON.stringify({...seed,updateRewards:{delivered:'8.0.52',pending:['8.0.52']}})]]);
+const upgraded=boot(transition,oldStore);
+assert(upgraded.evalIn('saveStartupState()'));
+assert.deepEqual(upgraded.json('save.updateRewards'),{delivered:'20261215.1',pending:['8.0.52','20261215.1']});
+assert(upgraded.evalIn("commitGiftClaim(['update:8.0.52','update:20261215.1'],saveTransactionIdentity(),save).ok"));
+const reloaded=boot(transition,oldStore);
+assert(reloaded.evalIn('saveStartupState()'));
+assert.deepEqual(reloaded.json('[save.updateRewards.pending,save.coins,save.gBless.reserve]'),[[],237,23]);
 let h=boot([currentBaseline]);
 assert(h.evalIn('saveStartupState()'));
 assert.deepEqual(h.json('[save.updateRewards.delivered,save.updateRewards.pending,save.coins]'),[currentBaseline,[],37]);

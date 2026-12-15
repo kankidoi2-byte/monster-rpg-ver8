@@ -34,7 +34,7 @@ const IMPORT_REASON_LABELS = Object.freeze({
   invalid_url: 'URL形式を確認してください',
   sensitive_field_present: '秘密情報または保存情報らしい項目を検出しました',
   sensitive_value_present: '秘密情報らしい値を検出しました',
-  unsupported_report_version: '対応していない診断レポート版です',
+  unsupported_report_version: 'この診断レポートの形式には対応していません',
   invalid_generated_at: '生成日時を確認してください',
   required_field_missing: '必須項目が不足しています',
   invalid_section: '診断セクションの形式を確認してください',
@@ -220,7 +220,6 @@ function diagnosticImportHtml(value) {
       <p>${escapeHtml(value.report.summary.text)}</p>
       <dl>
         <div><dt>生成日時</dt><dd>${escapeHtml(displayValue(value.report.generated_at))}</dd></div>
-        <div><dt>アプリ版</dt><dd>${escapeHtml(displayValue(value.report.app.version))}</dd></div>
         <div><dt>関連コミット</dt><dd><code>${escapeHtml(shortSha(value.report.related_commit))}</code></dd></div>
         <div><dt>画面</dt><dd>${escapeHtml(displayValue(value.report.context.screen))}</dd></div>
         <div><dt>端末区分</dt><dd>${escapeHtml(displayValue(value.report.context.device_class))}</dd></div>

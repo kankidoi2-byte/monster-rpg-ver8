@@ -6,6 +6,7 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261215-diagnostic-summary',date:'2026-12-15',category:'update',title:'診断結果を短くまとめました',body:'診断画面と、コピーや共有に使う要約を4行にまとめました。ゲームの状態やエラー件数をひと目で確認できます。'},
   {id:'20261215-fools-code',date:'2026-12-15',category:'update',title:'ゲームの名前が「フールズコード」に変わりました',body:'タイトル画面とアプリアイコンの目印は、向かい合う白竜と黒竜です。これまでのセーブデータで、引き続き冒険を楽しめます。'},
   {id:'20261214-protopia-places',date:'2026-12-14',category:'update',title:'序章の世界「プロトピア」に地名が付きました',body:'草原は「フィオラ草原」、王都は「王都プリミア」に。世界地図や図鑑、遠征先で新しい名前を確認できます。行き先や冒険の進み具合は変わりません。'},
   {id:'20261212-skill-synthesis-auto',date:'2026-12-12',category:'update',title:'技合成に「おまかせ」を追加しました',body:'装備中のカードを使わずに、空いている素材枠を埋めます。手持ちのカード選びから合成まで、1画面で操作できます。'},

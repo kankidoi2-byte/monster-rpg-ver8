@@ -80,6 +80,7 @@ assert.equal(diagnosticDraft.reason_code, 'diagnostic_errors_detected');
 assert.equal(diagnosticDraft.draft.title, '[診断] ゲーム内エラーを確認');
 assert.equal(diagnosticDraft.draft.body.includes('エラー件数: 1'), true);
 assert.equal(diagnosticDraft.draft.body.includes('diagnosticsScreen'), true);
+assert.doesNotMatch(diagnosticDraft.draft.body, /アプリ版|8\.0\b/);
 
 for (const status of ['healthy', 'in_progress', 'awaiting_confirmation', 'publish_pending']) {
   const value = generateIssueDraft(view(status), null, { now });

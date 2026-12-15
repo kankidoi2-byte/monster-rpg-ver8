@@ -321,8 +321,12 @@ expect(diagnosticReport.errors?.version === 1 && diagnosticReport.errors.count <
 expect(['ok', 'warning', 'error'].includes(diagnosticReport.health?.status), 'diagnostic report health status is invalid');
 expect(diagnosticReport.health?.issueCount >= diagnosticReport.tutorial.issues.length + diagnosticReport.alchemy.issues.length + diagnosticReport.expedition.issues.length, 'diagnostic report issue total is incomplete');
 const humanDiagnosticSummary = context.GameDiagnostics.formatDiagnosticSummary(diagnosticReport);
-expect(humanDiagnosticSummary.split('\n').length === 5, 'human diagnostic summary must stay concise');
-expect(humanDiagnosticSummary.includes('診断レポート v1') && humanDiagnosticSummary.includes('JavaScriptエラー'), 'human diagnostic summary is missing required headings');
+expect(humanDiagnosticSummary.split('\n').length === 4, 'human diagnostic summary must stay concise');
+expect(humanDiagnosticSummary.startsWith('フールズコード 診断レポート（') && humanDiagnosticSummary.includes('JavaScriptエラー'), 'human diagnostic summary is missing required headings');
+const withBuild = {...diagnosticReport, environment: {...diagnosticReport.environment, app: {version:'20261215.1', buildCommit:'1234567abcdef'}}};
+expect(diagnosticReport.environment.app.version === '8.0.6', 'JSON report must keep the internal release');
+expect(context.GameDiagnostics.formatDiagnosticSummary(withBuild) === humanDiagnosticSummary, 'display, clipboard and share summaries must not contain release or commit identifiers');
+expect(!/アプリ:|\bv(?:er)?\s*\d|8\.0\.6/i.test(humanDiagnosticSummary), 'do not show app or report versions');
 for (const forbidden of ['private-map-id', 'private-member-uid', 'private reward text', 'private-recipe-id', 'private-catalyst-uid']) {
   expect(!JSON.stringify(diagnosticReport).includes(forbidden), `aggregate diagnostic report leaked forbidden value: ${forbidden}`);
   expect(!humanDiagnosticSummary.includes(forbidden), `human diagnostic summary leaked forbidden value: ${forbidden}`);
@@ -351,7 +355,7 @@ const hostileHumanSummary = context.GameDiagnostics.formatDiagnosticSummary({
   },
   health: { status: 'ok', issueCount: 0, errorCount: 0, unavailableSections: [] }
 });
-expect(!hostileHumanSummary.includes('private version text') && !hostileHumanSummary.includes('private commit text'), 'human summary must whitelist version fields');
+expect(!hostileHumanSummary.includes('private version text') && !hostileHumanSummary.includes('private commit text'), 'human summary must omit version fields');
 
 vm.runInContext(source, context);
 expect((listeners.get('error') || []).length === 1, 'loading diagnostics twice must not duplicate the error listener');

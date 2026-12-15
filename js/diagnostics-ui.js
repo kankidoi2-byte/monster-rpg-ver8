@@ -57,7 +57,8 @@
         const item=element('article','diagnostics-error-entry');
         const heading=element('strong','',String(error?.name||'Error'));
         const message=element('p','',String(error?.message||'Unknown error'));
-        const source=String(error?.source||'');
+        // Keep the full source URL in the JSON report only.
+        const source=String(error?.source||'').split('/').pop();
         const location=source?`${source}${error?.line!==null&&error?.line!==undefined?`:${error.line}`:''}`:'発生場所なし';
         item.append(heading,message,element('small','',`${location}・${Math.max(1,count(error?.count))}回`));
         list.append(item);
