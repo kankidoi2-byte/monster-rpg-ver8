@@ -203,7 +203,7 @@ function normalizedReport(source, shape) {
       issue_count: shape.health.issueCount,
       error_count: shape.health.errorCount,
       unavailable_sections: unavailableSections,
-      text: `診断レポート v1（${statusLabel}）／検出${shape.health.issueCount}件／エラー${shape.health.errorCount}件`
+      text: `フールズコード 診断レポート（${statusLabel}）／検出${shape.health.issueCount}件／エラー${shape.health.errorCount}件`
     },
     sections: {
       environment: { available: true },

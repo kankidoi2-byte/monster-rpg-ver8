@@ -83,12 +83,14 @@ const importHtml = renderDashboardHtml(view, {
     app: { version: '8.0', build_commit: sha },
     related_commit: sha,
     context: { screen: 'diagnosticsScreen', device_class: 'mobile' },
-    summary: { health_status: 'ok', issue_count: 0, error_count: 0, unavailable_sections: [], text: '診断レポート v1（正常）／検出0件／エラー0件' },
+    summary: { health_status: 'ok', issue_count: 0, error_count: 0, unavailable_sections: [], text: 'フールズコード 診断レポート（正常）／検出0件／エラー0件' },
     sections: { errors: { available: true, count: 0 } }
   }
 });
 assert.equal(importHtml.includes('診断レポートを取り込みました'), true);
 assert.equal(importHtml.includes('diagnosticsScreen'), true);
+assert.match(importHtml, /フールズコード 診断レポート（正常）/);
+assert.doesNotMatch(importHtml, /アプリ版|診断レポート v\d|>8\.0</);
 assert.equal(importHtml.includes('action="/diagnostics/clear"'), true);
 
 const rejectedHtml = renderDashboardHtml(view, {

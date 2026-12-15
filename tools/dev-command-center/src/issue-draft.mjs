@@ -15,7 +15,6 @@ const CI_STATUSES = new Set(['queued', 'in_progress', 'requested', 'waiting', 'p
 const CI_CONCLUSIONS = new Set(['success', 'failure', 'cancelled', 'timed_out', 'action_required', 'neutral', 'skipped', 'stale', 'startup_failure']);
 const ACTION_CODES = new Set(['inspect_failed_check', 'restore_source_access', 'refresh_status_sources', 'wait_for_ci_completion', 'wait_for_pages_publication', 'review_open_pull_request', 'no_action', 'restore_status_input']);
 const TOKEN_PATTERN = /^[A-Za-z][A-Za-z0-9_.:-]{0,79}$/;
-const VERSION_PATTERN = /^[0-9]+(?:\.[0-9]+){0,3}$/;
 
 function deepFreeze(value, seen = new WeakSet()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return value;
@@ -80,7 +79,6 @@ function acceptedDiagnostic(value) {
     : [];
   return {
     generated_at: safeTimestamp(report.generated_at),
-    version: VERSION_PATTERN.test(report.app?.version) ? report.app.version : 'unknown',
     commit: safeSha(report.related_commit),
     screen: TOKEN_PATTERN.test(report.context?.screen) ? report.context.screen : 'unknown',
     device_class: DEVICE_CLASSES.has(report.context?.device_class) ? report.context.device_class : 'unknown',
@@ -127,7 +125,6 @@ export function generateIssueDraft(view, diagnosticImport = null, options = {}) 
       `未取得セクション: ${diagnostic.unavailable_sections.length}`,
       `画面: ${diagnostic.screen}`,
       `端末区分: ${diagnostic.device_class}`,
-      `アプリ版: ${diagnostic.version}`,
       `関連コミット: ${diagnostic.commit || '未取得'}`,
       `診断生成日時: ${diagnostic.generated_at || '未取得'}`
     ];

@@ -45,6 +45,7 @@ assert.equal(accepted.validation.report_version, 1);
 assert.equal(accepted.imported_at, now.toISOString());
 assert.equal(accepted.report.generated_at, original.generatedAt);
 assert.equal(accepted.report.app.version, '8.0');
+assert.equal(accepted.report.summary.text, 'フールズコード 診断レポート（エラーあり）／検出0件／エラー1件');
 assert.equal(accepted.report.related_commit, 'a'.repeat(40));
 assert.equal(accepted.report.context.screen, 'diagnosticsScreen');
 assert.equal(accepted.report.context.device_class, 'mobile');
