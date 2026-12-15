@@ -41,7 +41,7 @@ try {
   assert.equal((await fetch(`${origin}/%00`)).status, 400);
   const response = await fetch(`${origin}/package.json`);
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).name, 'monster-rpg-ver8');
+  assert.equal((await response.json()).name, 'fools-code');
 } finally {
   if (server.exitCode === null) { server.kill(); await once(server, 'exit'); }
 }

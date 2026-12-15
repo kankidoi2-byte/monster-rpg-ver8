@@ -816,17 +816,11 @@
   function formatDiagnosticSummary(value=getDiagnosticReport()) {
     const report = safeRecord(value);
     const environment = safeRecord(safeValue(() => report?.environment, null));
-    const app = safeRecord(safeValue(() => environment?.app, null));
     const page = safeRecord(safeValue(() => environment?.page, null));
     const health = safeRecord(safeValue(() => report?.health, null));
-    const version = safeCount(safeValue(() => report?.version, 1)) || 1;
     const rawStatus = safeToken(safeValue(() => health?.status, ''));
     const status = ['ok', 'warning', 'error'].includes(rawStatus) ? rawStatus : 'warning';
     const statusLabel = { ok: '正常', warning: '要確認', error: 'エラーあり' }[status];
-    const rawAppVersion = safeText(safeValue(() => app?.version, ''));
-    const appVersion = /^[0-9]+(?:\.[0-9]+){0,3}$/.test(rawAppVersion) ? rawAppVersion : '不明';
-    const rawBuildCommit = safeText(safeValue(() => app?.buildCommit, ''));
-    const buildCommit = /^[0-9a-f]{7,40}$/i.test(rawBuildCommit) ? rawBuildCommit.toLowerCase() : '';
     const screen = safeElementId(safeValue(() => page?.screen, '')) || '不明';
     const issueCount = safeCount(safeValue(() => health?.issueCount, 0));
     const errorCount = safeCount(safeValue(() => health?.errorCount, 0));
@@ -839,8 +833,7 @@
       if (allowedSections.has(section) && !unavailable.includes(section)) unavailable.push(section);
     }
     return [
-      `診断レポート v${version}（${statusLabel}）`,
-      `アプリ: ${appVersion}${buildCommit ? ` / ${buildCommit.slice(0, 12)}` : ''}`,
+      `フールズコード 診断レポート（${statusLabel}）`,
       `画面: ${screen}`,
       `検出事項: ${issueCount}件 / JavaScriptエラー: ${errorCount}件`,
       `未取得: ${unavailable.length ? unavailable.join(', ') : 'なし'}`

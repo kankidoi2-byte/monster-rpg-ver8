@@ -1,5 +1,6 @@
 /* The first row is the permanent migration baseline (no gift for this row).
  * Append releases oldest-first. Never edit or drop a published row.
+ * From 2026-12-15 use YYYYMMDD.N (JST, N starts at 1 each day).
  * Set index.html's update-releases.js?v= to the new latest version.
  * Optional extraRewards use the same records as gifts-data.js.
  */
@@ -55,7 +56,8 @@ const UPDATE_RELEASES = [
   {version:'8.0.49',date:'2026-12-12',change:'バトルの技名、HPの減り方、勝利の演出を見直しました。'},
   {version:'8.0.50',date:'2026-12-12',change:'技合成に「おまかせ」を追加し、素材選びから合成までを1画面にまとめました。'},
   {version:'8.0.51',date:'2026-12-14',change:'序章の世界「プロトピア」と王都プリミア、14か所の地名を地図や図鑑に表示しました。'},
-  {version:'8.0.52',date:'2026-12-15',change:'ゲーム名を「フールズコード」に変更し、タイトル画面とアプリアイコンに白竜と黒竜のロゴを採用しました。'}
+  {version:'8.0.52',date:'2026-12-15',change:'ゲーム名を「フールズコード」に変更し、タイトル画面とアプリアイコンに白竜と黒竜のロゴを採用しました。'},
+  {version:'20261215.1',date:'2026-12-15',change:'診断画面と、コピー・共有する要約を短くまとめました。'}
 ];
 
 const UpdateReleases = (() => {
