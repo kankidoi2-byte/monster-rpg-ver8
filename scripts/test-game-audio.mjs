@@ -38,7 +38,7 @@ function makeHarness(options = {}) {
   }
   const buffers = new Map();
   for (const [key, entry] of Object.entries(manifest.bgm)) {
-    buffers.set(entry.file, { key, duration: key === 'title' ? 5 : key === 'home' ? 180 : key === 'battle_grassland' ? 50 : 150 });
+    buffers.set(entry.file, { key, duration: key === 'title' ? 5 : key === 'home' ? 180 : key === 'battle_grassland' ? 50 : entry.loopEndSec + 1 });
   }
   for (const [key, entry] of Object.entries(manifest.se)) {
     const channels = [new Float32Array(1000), new Float32Array(1000)];
@@ -119,9 +119,9 @@ function makeHarness(options = {}) {
   assert.equal(await unlocking, true);
   assert.equal(h.fetches.filter(path => path === 'sound-manifest.json').length, 1);
   await flush();
-  assert.equal(h.fetches.filter(path => path.startsWith('audio/se/')).length, 24);
+  assert.equal(h.fetches.filter(path => path.startsWith('audio/se/')).length, 35);
   assert.deepEqual(h.fetches.filter(path => path.startsWith('audio/bgm/')), [manifest.bgm.title.file]);
-  assert.deepEqual(clone(h.api.debugState().seBuffers).sort(), Object.keys(manifest.se).sort());
+  assert.deepEqual(clone(h.api.debugState().seBuffers).sort(), Object.keys(manifest.se).filter(key=>key!=='critical').sort());
   assert.equal(h.music()[0].loop, false);
   assert.equal(h.music()[0].offset, 0);
   h.ctx.advance(5);
@@ -141,9 +141,14 @@ function makeHarness(options = {}) {
 {
   const h = makeHarness();
   h.hold(manifest.se.encounter.file);
+  h.hold(manifest.se.bite.file);
   assert.equal(await h.api.unlock(),true,'Pack 2 effect cannot block existing first-input readiness');
   assert.ok(!h.api.debugState().seBuffers.includes('encounter'));
   assert.deepEqual(h.fetches.filter(path=>path.startsWith('audio/bgm/')),[manifest.bgm.title.file]);
+  assert.ok(!h.api.debugState().seBuffers.includes('bite'));
+  assert.equal(await h.api.playSe('critical'),false);
+  assert.ok(!h.fetches.includes(manifest.se.critical.file));
+  h.release(manifest.se.bite.file);
   h.release(manifest.se.encounter.file);
   await flush();
   for (const [scene,key] of Object.entries(manifest.screenBgm).filter(([scene])=>scene.startsWith('battle:')&&scene!=='battle:grassland')) {
@@ -392,7 +397,7 @@ function makeHarness(options = {}) {
   assert.equal(await h.api.playImpactGroup(['hit']),false);
   h.ctx.advance(.1);
   assert.equal(await h.api.playImpactGroup(['slashLight','fire']),true);
-  near(h.se('fire')[0].startAt-h.se('slashLight')[0].startAt,.1,'preserve the original paired slash and flame');
+  near(h.se('fire')[0].startAt-h.se('slashLight')[0].startAt,.11,'slash and flame spacing');
   h.ctx.advance(.08);
   await h.api.playImpactGroup(['hit']);
   assert.ok(h.se('fire')[0].stopAt<h.se('fire')[0].startAt,'next hit cancels a queued layer');
@@ -403,6 +408,25 @@ function makeHarness(options = {}) {
   h.api.setMuted('se',false);
   h.api.setVolume('se',0);
   assert.equal(await h.api.playSe('heal'),false);
+}
+
+{
+  const h=makeHarness();
+  await h.api.unlock();
+  await h.api.beginBattle('battle:forest');
+  h.ctx.advance(1);
+  await h.api.playSe('charge',0,'pVis');
+  h.ctx.advance(.15);
+  await h.api.playImpactGroup(['special','fire','hitHeavy'],false,'pVis');
+  near(h.se('special')[0].startAt-h.se('charge')[0].startAt,.45,'short charge waits for the sound only');
+  near(h.se('hitHeavy')[0].startAt-h.se('special')[0].startAt,.22,'three-layer timing');
+  h.ctx.advance(1);
+  await h.api.playImpactGroup(['slashFlame','fire','hitHeavy']);
+  await h.api.playSe('enemyDefeat');
+  near(h.se('enemyDefeat')[0].startAt-h.se('hitHeavy').at(-1).startAt,.11,'final impact precedes defeat');
+  await h.api.endBattle(true);
+  near(h.se('victory')[0].startAt-h.se('enemyDefeat')[0].startAt,.27,'defeat cue precedes fanfare');
+  assert.ok(!(h.se('enemyDefeat')[0].stopAt < h.se('enemyDefeat')[0].startAt));
 }
 
 assert.ok(!/createOscillator|new\s+Audio\s*\(/.test(source), 'audio engine uses neither synthetic oscillators nor HTML audio');

@@ -1,7 +1,7 @@
 {
-  "version": "battle-result-se-1",
-  "date": "2026-11-27",
-  "note": "source は Googleドライブにある元ファイル（名前とファイルID）。file はゲーム内に置くときの名前",
+  "version": "sound-pack-03",
+  "date": "2026-12-20",
+  "note": "第1弾・第2弾の sound-manifest.json に足す内容。source は同じフォルダ（サウンド第3弾 採用案）にある採用ファイル（名前とファイルID）。BGMは Ogg Opus なので AAC-LC（48kHz・ステレオ・192kbps）の .m4a に変換して file の名前で置く。効果音はMP3のまま。se.hit は今の hit（通常命中・audio/se/hit_v1.wav）を置き換える。",
   "defaults": { "bgmVolume": 0.5, "seVolume": 0.8 },
   "bgm": {
     "title": {
@@ -30,7 +30,62 @@
     "battle_volcano": {"label": "火山の戦闘", "source": {"name": "脈動の火山.m4a", "driveId": "1Q9N2_BJalVXy13p2M9fb-XyO_bImvMHo"}, "file": "audio/bgm/bgm_battle_volcano.m4a", "loop": true, "loopStartSec": 9.44, "loopEndSec": 59.965},
     "battle_lake": {"label": "湖の戦闘", "source": {"name": "清らかなる澄んだ湖.m4a", "driveId": "1pY-V4jpT8xHDISOaqijEBI74sCNj2mHG"}, "file": "audio/bgm/bgm_battle_lake.m4a", "loop": true, "loopStartSec": 31.55, "loopEndSec": 119.98},
     "battle_strong": {"label": "強敵！（格上）", "source": {"name": "強敵！.m4a", "driveId": "1veYbkgbERzqy4CwRZhgKEaA1nzG9ji5t"}, "file": "audio/bgm/bgm_battle_strong.m4a", "loop": true, "loopStartSec": 27.725, "loopEndSec": 65.415},
-    "battle_nushi": {"label": "ヌシ", "source": {"name": "大自然の頂に君臨する者.m4a", "driveId": "180zdHcZfQeQ1jufcHw7FPbDERLjZzt0B"}, "file": "audio/bgm/bgm_battle_nushi.m4a", "loop": true, "loopStartSec": 25.51, "loopEndSec": 106.365}
+    "battle_nushi": {"label": "ヌシ", "source": {"name": "大自然の頂に君臨する者.m4a", "driveId": "180zdHcZfQeQ1jufcHw7FPbDERLjZzt0B"}, "file": "audio/bgm/bgm_battle_nushi.m4a", "loop": true, "loopStartSec": 25.51, "loopEndSec": 106.365},
+    "battle_forest": {
+      "label": "森林の戦闘",
+      "source": {
+        "name": "bgm_battle_forest.ogg",
+        "driveId": "102hDEalDc73qV4HQuxKQP9pdlI7XadxP"
+      },
+      "file": "audio/bgm/bgm_battle_forest.m4a",
+      "loop": true,
+      "loopStartSec": 74.629,
+      "loopEndSec": 177.609
+    },
+    "battle_snow": {
+      "label": "雪山の戦闘",
+      "source": {
+        "name": "bgm_battle_snow.ogg",
+        "driveId": "1LH_DQUC1fi-UmZHYQE6Zb8J9_oltYaaq"
+      },
+      "file": "audio/bgm/bgm_battle_snow.m4a",
+      "loop": true,
+      "loopStartSec": 19.586,
+      "loopEndSec": 141.175
+    },
+    "battle_cove": {
+      "label": "蒼海の入り江の戦闘",
+      "source": {
+        "name": "bgm_battle_cove.ogg",
+        "driveId": "1fM6lfqmGbJ8IN5BKyKirBzhs7cygXq7l"
+      },
+      "file": "audio/bgm/bgm_battle_cove.m4a",
+      "loop": true,
+      "loopStartSec": 60.418,
+      "loopEndSec": 130.938
+    },
+    "battle_migration": {
+      "label": "回遊海域の戦闘",
+      "source": {
+        "name": "bgm_battle_migration.ogg",
+        "driveId": "1-Wf8Qq5K0qF6T803pzP50tz1oVG24UUb"
+      },
+      "file": "audio/bgm/bgm_battle_migration.m4a",
+      "loop": true,
+      "loopStartSec": 103.911,
+      "loopEndSec": 162.949
+    },
+    "battle_abyss": {
+      "label": "深き海の果ての戦闘",
+      "source": {
+        "name": "bgm_battle_abyss.ogg",
+        "driveId": "1xJ5CsAXarhS0VCo07J_jT8jU7PvYMvN-"
+      },
+      "file": "audio/bgm/bgm_battle_abyss.m4a",
+      "loop": true,
+      "loopStartSec": 64.761,
+      "loopEndSec": 187.863
+    }
   },
   "screenBgm": {
     "title": "title",
@@ -40,7 +95,12 @@
     "battle:volcano": "battle_volcano",
     "battle:lake": "battle_lake",
     "battle:strong": "battle_strong",
-    "battle:nushi": "battle_nushi"
+    "battle:nushi": "battle_nushi",
+    "battle:forest": "battle_forest",
+    "battle:snow_mountain": "battle_snow",
+    "battle:seikai_irie": "battle_cove",
+    "battle:kaiyu_kaiiki": "battle_migration",
+    "battle:deep_sea_end": "battle_abyss"
   },
   "se": {
     "tap":        { "label": "タップ",             "file": "audio/se/se_ui_tap.mp3",             "source": { "name": "Soft,_clean_UI_tap_s_#2-1793954426846.mp3",   "driveId": "18csMTpeKwCtTtSW0xgHS_vtah8295Umz" } },
@@ -62,10 +122,22 @@
     "text": {"label": "会話の文字送り", "file": "audio/se/se_ui_text.mp3", "source": {"name": "Tiny_soft_blip_for_d_#4-1794398463556.mp3", "driveId": "1r35LiwK8rfMMtkCaqYanqQCvZkMSo4fQ"}},
     "encounter": {"label": "モンスターと遭遇", "file": "audio/se/se_battle_encounter.mp3", "source": {"name": "Monster_encounter_st_#1-1794471341129.mp3", "driveId": "1AZZLsQOn0k9FiANnbC4MQeVocmtxwMEy"}},
     "encounterStrong": {"label": "格上・ヌシと遭遇", "file": "audio/se/se_battle_encounter_strong.mp3", "source": {"name": "Ominous_boss_encount_#2-1794471397817.mp3", "driveId": "1OHpL4mnV13jFDF7Rmgj5qu4EJHJTbFWS"}},
-    "hit": {"label":"通常命中","file":"audio/se/hit_v1.wav"},
+    "hit": {"label": "通常命中・被弾（第3弾で差し替え）", "file": "audio/se/se_battle_hit.mp3", "source": {"name": "se_battle_hit.mp3", "driveId": "12RV821Rxu_9VP1M3-2cztFdJeALSdTRj"}, "replaces": "audio/se/hit_v1.wav"},
     "weakHit": {"label":"弱点命中","file":"audio/se/weak_v1.wav"},
     "heal": {"label":"HP回復","file":"audio/se/heal_v1.wav"},
     "swing": {"label": "攻撃（振り）", "file": "audio/se/se_battle_swing.mp3", "source": {"name": "Fast_attack_swing_wh_#1-1794471497319.mp3", "driveId": "18UWPQ5cDaT42kwbfWbo6JsmU6QgSjCrc"}},
-    "turn": {"label": "ターン開始", "file": "audio/se/se_battle_turn.mp3", "source": {"name": "Short_turn_start_chi_#4-1794471453685.mp3", "driveId": "1EEJZ9diNqrvkCpctNoQ-KSk2y5LBEHQb"}}
+    "turn": {"label": "ターン開始", "file": "audio/se/se_battle_turn.mp3", "source": {"name": "Short_turn_start_chi_#4-1794471453685.mp3", "driveId": "1EEJZ9diNqrvkCpctNoQ-KSk2y5LBEHQb"}},
+    "slashDouble": {"label": "2連撃", "file": "audio/se/se_battle_slash_double.mp3", "source": {"name": "se_battle_slash_double.mp3", "driveId": "1B9Jqu-NTvlt0L4lvfXcfrGd6_Y7v2na_"}},
+    "slashWater": {"label": "流水の斬撃", "file": "audio/se/se_battle_slash_water.mp3", "source": {"name": "se_battle_slash_water.mp3", "driveId": "1UX6b_rC6Ora6bfX8EFqBXf2O9bqrb2Dd"}},
+    "slashFlame": {"label": "華炎の斬撃", "file": "audio/se/se_battle_slash_flame.mp3", "source": {"name": "se_battle_slash_flame.mp3", "driveId": "1dmkxu3YZEZbcJXFkgCHPchs6MUA0-Osg"}},
+    "bite": {"label": "牙・噛みつき", "file": "audio/se/se_battle_bite.mp3", "source": {"name": "se_battle_bite.mp3", "driveId": "1mzk2K1LADtvwDa0eidclufcduG9msMFG"}},
+    "hitHeavy": {"label": "強打", "file": "audio/se/se_battle_hit_heavy.mp3", "source": {"name": "se_battle_hit_heavy.mp3", "driveId": "1EATEk27fyAGCATF_Rd2vqnhkxN8no7q6"}},
+    "critical": {"label": "会心の一撃", "file": "audio/se/se_battle_critical.mp3", "source": {"name": "se_battle_critical.mp3", "driveId": "1W4aXwY_QDG9sQEly0XW1IUVvLhH59azg"}},
+    "miss": {"label": "回避・ミス", "file": "audio/se/se_battle_miss.mp3", "source": {"name": "se_battle_miss.mp3", "driveId": "13ZG0MRQSEKGLx2DbrHJoG7YyYKplFujk"}},
+    "guard": {"label": "防御・ガード", "file": "audio/se/se_battle_guard.mp3", "source": {"name": "se_battle_guard.mp3", "driveId": "16X6xZKG-_ZcbpEzYXDUnXu9n6F3ZthH7"}},
+    "charge": {"label": "溜め", "file": "audio/se/se_battle_charge.mp3", "source": {"name": "se_battle_charge.mp3", "driveId": "1crFV7oeeCoGV72iPi8zY24_UjT6fKpcr"}},
+    "special": {"label": "必殺技", "file": "audio/se/se_battle_special.mp3", "source": {"name": "se_battle_special.mp3", "driveId": "1epgg1fG0A0Ah9P9mJVCr0P7UoGzWVQ9c"}},
+    "faint": {"label": "戦闘不能", "file": "audio/se/se_battle_faint.mp3", "source": {"name": "se_battle_faint.mp3", "driveId": "1BIZS5oNEoAO4wSwbGH4wNzE60EEAz4XM"}},
+    "enemyDefeat": {"label": "敵を倒した", "file": "audio/se/se_battle_enemy_defeat.mp3", "source": {"name": "se_battle_enemy_defeat.mp3", "driveId": "1YvJCVdEKgbCmUPCEqqmBIHER1s9X0XTa"}}
   }
 }

@@ -517,6 +517,7 @@ function resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry=null,targetEn
   if(config.buff){actor.attack=Math.min(1.6,actor.attack+config.buff);messages.push(`${actor.name}の攻撃力が上がった！`);}
   if(config.restoreAttack&&actor.attack<1)actor.attack=1;
   if(config.guard){actor.guard=typeof config.guard==='number'?Math.max(skillGuardReduction(actor.guard),config.guard):true;messages.push(`${actor.name}は次の攻撃に備えた！`);}
+  if(config.charge&&typeof gameAudioPlay==='function')gameAudioPlay('charge',move[1]>0 ? 0.11 : 0,actor.visualId);
   if(config.charge){actor.charge=typeof config.charge==='number'?Math.max(skillChargeMultiplier(actor.charge),config.charge):true;messages.push(`${actor.name}の次の攻撃は威力${Math.round((skillChargeMultiplier(actor.charge)-1)*100)}%アップ！`);}
   if(target.hp>0){
     if(config.dispel){
@@ -633,6 +634,7 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
     actor.charge=false; // One attack attempt consumes focus, including a miss.
     const actorKey=actorEntry?.id||singleEnemyKokoroLinkKey();
     if(!actorIsPlayer&&enemyKokoroLinkMisses(actorKey)){
+      if(typeof gameAudioPlay==='function')gameAudioPlay('miss');
       message+='<br>目くらましで攻撃は外れた！';
       if(config.recoil){const recoilMove=[...move];recoilMove[9]={recoil:config.recoil};message+=`<br>${resolveTacticalSkillEffects(recoilMove,actorIsPlayer,actorEntry,targetEntry)}`;}
     }else{
@@ -664,7 +666,10 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
         const hitDamage=Math.floor(wholeBarrier.hpDamage/hits)+(hit<wholeBarrier.hpDamage%hits?1:0);
         const barrier={...wholeBarrier,hpDamage:hitDamage,absorbed:hit===0?wholeBarrier.absorbed:0,reduced:hit===0?wholeBarrier.reduced:0};
         const before=target.hp;target.hp-=barrier.hpDamage;actualDamage+=before-target.hp;
-        if(!barrier.evaded&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(move,before-Math.max(0,target.hp),r);
+        // One sound group for the whole move, even when its HP loss is split.
+        if(hit===0&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(move,before-Math.max(0,target.hp),r,{
+          sourceId,hits,charged:charge>1,guarded:target.guard&&!config.ignoreDefense,evaded:barrier.evaded
+        });
         if(typeof battleHpResult==='function')battleHpResult(target.visualId,before,target.hp,{label:hits>1?`${hit+1}撃目`:'被弾',damage:barrier.hpDamage,barrier:barrier.absorbed,reduced:barrier.reduced,effectiveness:r,types:moveTypes(move),power,impact:true});
         message+=`<br>${target.name}に<b>${barrier.hpDamage}</b>ダメージ！`;
         const defenseMessage=kokoroLinkDefenseMessage(barrier);if(defenseMessage)message+=`<br>${defenseMessage}`;
@@ -751,7 +756,9 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
   }
   const animated=power>0&&typeof playBattleSkillMotion==='function'?await playBattleSkillMotion(sourceId,targetId,mv,{untilImpact:true}):false;
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return {animated:false};
-  if(!isPlayer&&power>0&&enemyKokoroLinkMisses(singleEnemyKokoroLinkKey())){logEl.innerHTML=`${attacker.name}の「${name}」！<br>目くらましで攻撃は外れた！`;if(typeof captureBattleLog==='function')captureBattleLog();update();return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(animated):{animated};}
+  if(!isPlayer&&power>0&&enemyKokoroLinkMisses(singleEnemyKokoroLinkKey())){
+    if(typeof gameAudioPlay==='function')gameAudioPlay('miss');
+    logEl.innerHTML=`${attacker.name}の「${name}」！<br>目くらましで攻撃は外れた！`;if(typeof captureBattleLog==='function')captureBattleLog();update();return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(animated):{animated};}
   // ダメージ計算
   const r = typeEff(type, defender.types);
   const hasFlareCharge = effect !== 'flare_charge' && power > 0 && (isPlayer ? pFlareCharge : eFlareCharge);
@@ -783,7 +790,7 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
     if (shield) pAquaShield = false;
   }
   const actualDamage = Math.min(dmg, Math.max(0, defenderHpBefore));
-  if(!linkBarrier.evaded&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(mv,actualDamage,r);
+  if(typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(mv,actualDamage,r,{sourceId,guarded:g,charged:hasFlareCharge,evaded:linkBarrier.evaded});
   if(typeof battleHpResult==='function')battleHpResult(targetId,defenderHpBefore,isPlayer?eHp:pHp,{label:linkBarrier.evaded?'回避':`被弾${g?'・防御':''}${shield?'・水の盾':''}`,damage:dmg,barrier:linkBarrier.absorbed,reduced:linkBarrier.reduced,effectiveness:r,types:moveTypes(mv),power,impact:true});
 
   let msg = `${attacker.name}の「${name}」！ <b>${dmg}</b>ダメージ！`;
@@ -799,6 +806,7 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
   }
   if (effect === 'flare_charge') {
     if (isPlayer) pFlareCharge = true; else eFlareCharge = true;
+    if(typeof gameAudioPlay==='function')gameAudioPlay('charge',.11,sourceId);
     msg += `<br>${attacker.name}は力をためた！ 次の攻撃力が20%上がる！`;
   }
   if (r > 1) msg += `<br>効果はバツグン！（属性倍率×${Number(r.toFixed(2))}）`;
@@ -880,7 +888,7 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
     const secondDmg = secondBarrier.hpDamage;
     const secondHpBefore=isPlayer?eHp:pHp;
     if (isPlayer) eHp = Math.max(0, eHp - secondDmg); else pHp = Math.max(0, pHp - secondDmg);
-    if(!secondBarrier.evaded&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(mv,secondHpBefore-(isPlayer?eHp:pHp),r);
+    if(!secondBarrier.evaded&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(mv,secondHpBefore-(isPlayer?eHp:pHp),r,{sourceId,guarded:g});
     if(typeof battleHpResult==='function')battleHpResult(targetId,secondHpBefore,isPlayer?eHp:pHp,{label:'追加攻撃',damage:secondDmg,barrier:secondBarrier.absorbed,reduced:secondBarrier.reduced,effectiveness:r,types:moveTypes(mv),power,impact:true});
     msg += `<br>電撃が連鎖した！ ライトニングチェインの追加攻撃！ <b>${secondDmg}</b>ダメージ！`;
     const secondDefenseMsg=kokoroLinkDefenseMessage(secondBarrier);if(secondDefenseMsg)msg+=`<br>${secondDefenseMsg}`;

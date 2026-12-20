@@ -1,10 +1,12 @@
-/* Sound Packs 01–02: one Web Audio clock owns music, fades, loops and effect timing. */
+/* Sound Packs 01–03: one Web Audio clock owns music, fades, loops and effect timing. */
 (function (root) {
   'use strict';
 
   const STORAGE_KEY = 'monster_game_audio_v1';
   const SCENE_TRACKS = { title: 'title', home: 'home', mapSelect: 'home', 'battle:grassland': 'battle_grassland',
     'battle:volcano': 'battle_volcano', 'battle:lake': 'battle_lake',
+    'battle:forest': 'battle_forest', 'battle:snow_mountain': 'battle_snow', 'battle:seikai_irie': 'battle_cove',
+    'battle:kaiyu_kaiiki': 'battle_migration', 'battle:deep_sea_end': 'battle_abyss',
     'battle:strong': 'battle_strong', 'battle:nushi': 'battle_nushi' };
   const PACK_1_EFFECTS = ['tap','confirm','cancel','menuOpen','menuClose','slashHeavy','slashLight','fire','kokoroLink','victory'];
   const UI_EFFECTS = new Set(['tap','confirm','cancel','menuOpen','menuClose','tab','page','error','notify','save','start','text']);
@@ -201,9 +203,16 @@
     return job.promise;
   }
   function isBattle(value) { return value === 'otherBattle' || value.indexOf('battle:') === 0; }
-  function cancelPendingCombat() {
+  const chargeTimes = new Map();
+  const LAYER_GAP = 0.11;
+  let nextCueAt = 0, defeatAt = 0;
+  function cancelPendingCombat(finishing = false) {
+    nextCueAt = defeatAt = 0;
+    chargeTimes.clear();
     if (!context) return;
     for (const effect of effects) {
+      // Let the final hit and knockout finish under the fade. Navigation still cancels them.
+      if (finishing && (effect.group || effect.key === 'faint' || effect.key === 'enemyDefeat')) continue;
       if (!UI_EFFECTS.has(effect.key) && effect.startAt > context.currentTime) stop(effect.source, context.currentTime);
     }
   }
@@ -231,10 +240,10 @@
   function beginBattle(value) {
     return typeof value === 'string' && isBattle(value) ? setScene(value, { restart: true }) : Promise.resolve(false);
   }
-  // One impact group can contain the existing slash + flame pair. Subsequent
+  // A group holds one action, its element and any impact override. Subsequent
   // hits replace the entire group, including pending decodes / delayed layers.
   let impactGroup = 0, lastImpactAt = -Infinity, lastImpactWeak = false;
-  function playImpactGroup(keys, weak = false) {
+  function playImpactGroup(keys, weak = false, sourceId) {
     if (!context || !unlocked || hidden() || settings.seMuted || settings.seVolume === 0) return Promise.resolve(false);
     const now = context.currentTime;
     if (now - lastImpactAt < 0.075 && (!weak || lastImpactWeak)) return Promise.resolve(false);
@@ -242,9 +251,14 @@
     lastImpactWeak = weak;
     const group = ++impactGroup;
     for (const effect of effects) if (effect.group) stop(effect.source, now);
-    return Promise.all(keys.map((key, index) => playEffect(key, index * 0.1, generation, group))).then(results => results.some(Boolean));
+    // Focus normally lasts until a later turn. Only very fast replays need a delay.
+    const chargeAt = chargeTimes.get(sourceId);
+    const wait = keys[0] === 'special' && chargeAt !== undefined ? Math.max(0, chargeAt + 0.45 - now) : 0;
+    nextCueAt = now + wait + keys.length * LAYER_GAP;
+    return Promise.all(keys.map((key, index) => playEffect(key, wait + index * LAYER_GAP, generation, group))).then(results => results.some(Boolean));
   }
   function playEffect(key, delaySec, token, group = 0) {
+    if (key === 'critical') return Promise.resolve(false); // Reserved asset, no critical-hit rule.
     if (!unlocked || !context || settings.seMuted || settings.seVolume === 0 || typeof key !== 'string' || hidden()) return Promise.resolve(false);
     const delay = Number(delaySec);
     const at = context.currentTime + (Number.isFinite(delay) ? Math.max(0, delay) : 0);
@@ -277,13 +291,18 @@
     }
     // Combat can spend a frame rendering HP panels. Start an already decoded
     // impact on this stack, before UI work delays the microtask queue.
-    if (group && seBuffers.has(key)) {
+    if ((group || key === 'enemyDefeat' || key === 'faint') && seBuffers.has(key)) {
       try { return Promise.resolve(startSound(seBuffers.get(key))); }
       catch (error) { return Promise.resolve(failed(error)); }
     }
     return loadSe(key).then(startSound).catch(failed);
   }
-  function playSe(key, delaySec = 0) {
+  function playSe(key, delaySec = 0, sourceId) {
+    if (context && (key === 'faint' || key === 'enemyDefeat' || key === 'charge')) {
+      delaySec = Math.max(delaySec, nextCueAt - context.currentTime);
+      if (key === 'charge' && sourceId) chargeTimes.set(sourceId, context.currentTime + delaySec);
+      if (key === 'enemyDefeat') defeatAt = context.currentTime + delaySec;
+    }
     return playEffect(key, delaySec, UI_EFFECTS.has(key) ? null : generation);
   }
   function endBattle(victory) {
@@ -291,10 +310,11 @@
     battleEnded = true;
     generation++;
     lastImpactAt = -Infinity;
-    cancelPendingCombat();
+    const afterDefeat = defeatAt ? defeatAt + LAYER_GAP : 0;
+    cancelPendingCombat(true);
     desiredTrack = null;
     pruneMusic();
-    const end = context ? retireMusic(0.6) : 0;
+    const end = context ? Math.max(retireMusic(0.6), afterDefeat) : 0;
     return victory ? playEffect('victory', context ? end - context.currentTime : 0, generation) : Promise.resolve(true);
   }
   function syncVisibility() {
@@ -332,7 +352,7 @@
         // The added effects never block first-tap audio readiness. They can also load on demand.
         if (!extraEffectsPreloaded) {
           extraEffectsPreloaded = true;
-          for (const key of Object.keys(manifest.se)) if (!PACK_1_EFFECTS.includes(key)) loadSe(key).catch(() => {});
+          for (const key of Object.keys(manifest.se)) if (key !== 'critical' && !PACK_1_EFFECTS.includes(key)) loadSe(key).catch(() => {});
         }
       }
       return ready;

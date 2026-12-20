@@ -120,6 +120,7 @@ function battleHpResult(vis,before,after,{label='HP',damage=null,barrier=0,reduc
   const effectsRate=typeof activeBattleSkillEffect!=='undefined'&&activeBattleSkillEffect?.rate||(typeof autoSpeed==='function'?autoSpeed():1);
   renderBattleHpAtImpact(u,after);
   if(loss<0&&typeof gameAudioPlay==='function')gameAudioPlay('heal');
+  if(before>0&&after<=0&&typeof gameAudioPlay==='function')gameAudioPlay(vis==='pVis'?'faint':'enemyDefeat');
   battleHistoryEntry(`${typeof battleStageName==='function'?battleStageName(u.vis):u.name}：${text}（HP ${Math.max(0,before)} → ${Math.max(0,after)}）`,'hp');
   const queue=battleFeedback.results.get(u.key)||[];queue.push(text);if(queue.length>3)queue.shift();battleFeedback.results.set(u.key,queue);
   renderBattleHpResults(u,queue);

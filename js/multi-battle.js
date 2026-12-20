@@ -345,7 +345,9 @@ async function performMultiAttackBase(actor,target,move) {
   }
   const animated=power>0&&typeof playBattleSkillMotion==='function'?await playBattleSkillMotion(sourceId,impactTargetId,move,{untilImpact:true}):false;
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return {animated:false};
-  if(!actorIsPlayer&&power>0&&enemyKokoroLinkMisses(actor.id)){appendMultiLog(`${a.name}の「${name}」！<br>目くらましで攻撃は外れた！`);return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(animated):{animated};}
+  if(!actorIsPlayer&&power>0&&enemyKokoroLinkMisses(actor.id)){
+    if(typeof gameAudioPlay==='function')gameAudioPlay('miss');
+    appendMultiLog(`${a.name}の「${name}」！<br>目くらましで攻撃は外れた！`);return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(animated):{animated};}
   const atk=(actorIsPlayer?pAtk*playerAttackInstanceMultiplier():actor.attack*enemyKokoroLinkAttackMultiplier(actor.id))*(actor.flareCharge||actorIsPlayer&&pFlareCharge?1.2:1);
   const resolvedPower=tacticalSkillPower(move,actorIsPlayer,actorIsPlayer?null:actor,target);
   const powerBoost=actorIsPlayer&&typeof kokoroLinkMovePowerMultiplierFor==='function'?kokoroLinkMovePowerMultiplierFor(activeInstance,resolvedPower):{multiplier:1,boosted:false};
@@ -363,7 +365,9 @@ async function performMultiAttackBase(actor,target,move) {
   const defenderHpBefore=defenderIsPlayer?pHp:targetEntry.hp;
   if(defenderIsPlayer){pHp=Math.max(0,pHp-damage);pGuard=false;pAquaShield=false;if(partyBattle[activePartyIdx])partyBattle[activePartyIdx].hp=pHp;}
   else{targetEntry.hp=Math.max(0,targetEntry.hp-damage);targetEntry.guard=false;targetEntry.aquaShield=false;}
-  if(!linkBarrier.evaded&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(move,defenderHpBefore-(defenderIsPlayer?pHp:targetEntry.hp),r);
+  if(typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(move,defenderHpBefore-(defenderIsPlayer?pHp:targetEntry.hp),r,{
+    sourceId,guarded:guard,charged:actor.flareCharge||(actorIsPlayer&&pFlareCharge),evaded:linkBarrier.evaded
+  });
   if(typeof battleHpResult==='function')battleHpResult(impactTargetId,defenderHpBefore,defenderIsPlayer?pHp:targetEntry.hp,{label:linkBarrier.evaded?'回避':`被弾${guard?'・防御':''}${shield?'・水の盾':''}`,damage,barrier:linkBarrier.absorbed,reduced:linkBarrier.reduced,effectiveness:r,types:moveTypes(move),power,impact:true});
   else if(typeof playBattleImpact==='function')playBattleImpact(impactTargetId,damage,r,moveTypes(move),power);
   msg=`${a.name}の「${name}」！ ${d.name}に<b>${damage}</b>ダメージ！`;
@@ -384,7 +388,7 @@ async function performMultiAttackBase(actor,target,move) {
     const secondBarrier=legacyAttackDefense(rawSecond,defenderIsPlayer,guard,shield,penetration.rate,attackDefense);
     const second=secondBarrier.hpDamage;const secondHpBefore=defenderIsPlayer?pHp:targetEntry.hp;
     if(defenderIsPlayer){pHp=Math.max(0,pHp-second);if(partyBattle[activePartyIdx])partyBattle[activePartyIdx].hp=pHp;}else targetEntry.hp=Math.max(0,targetEntry.hp-second);
-    if(!secondBarrier.evaded&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(move,secondHpBefore-(defenderIsPlayer?pHp:targetEntry.hp),r);
+    if(!secondBarrier.evaded&&typeof gameAudioMoveImpact==='function')gameAudioMoveImpact(move,secondHpBefore-(defenderIsPlayer?pHp:targetEntry.hp),r,{sourceId,guarded:guard});
     if(typeof battleHpResult==='function')battleHpResult(impactTargetId,secondHpBefore,defenderIsPlayer?pHp:targetEntry.hp,{label:'追加攻撃',damage:second,barrier:secondBarrier.absorbed,reduced:secondBarrier.reduced,effectiveness:r,types:moveTypes(move),power,impact:true});
     msg+=`<br>電撃が連鎖した！ 追加で<b>${second}</b>ダメージ！`;
     const secondDefense=kokoroLinkDefenseMessage(secondBarrier);if(secondDefense)msg+=`<br>${secondDefense}`;
@@ -403,6 +407,7 @@ async function performMultiAttackBase(actor,target,move) {
     const recoil=effect==='recoil'?normalRecoilDamage(actorIsPlayer?playerMaxHp():actor.maxHp):alchemyRecoilDamage(Math.min(damage,Math.max(0,defenderHpBefore))),guarded=actorIsPlayer&&typeof consumeKokoroLinkRecoilGuard==='function'&&consumeKokoroLinkRecoilGuard(activeInstance);
     if(guarded)msg+='<br>炎身不動が反動ダメージを無効化！';else{const before=actorIsPlayer?pHp:actor.hp;if(actorIsPlayer)pHp=Math.max(0,pHp-recoil);else actor.hp=Math.max(0,actor.hp-recoil);if(typeof battleHpResult==='function')battleHpResult(sourceId,before,actorIsPlayer?pHp:actor.hp,{label:'反動',damage:recoil});msg+=`<br>${a.name}は反動で${recoil}ダメージ！`;}
   }
+  if(effect==='flare_charge'&&typeof gameAudioPlay==='function')gameAudioPlay('charge',.11,sourceId);
   if(effect==='flare_charge'){if(actorIsPlayer)pFlareCharge=true;else actor.flareCharge=true;}else if(power>0){if(actorIsPlayer)pFlareCharge=false;else actor.flareCharge=false;}
   if(effect==='tactical'){
     const tacticalMessage=resolveTacticalSkillEffects(move,actorIsPlayer,actorIsPlayer?null:actor,target,Math.min(damage,Math.max(0,defenderHpBefore)));

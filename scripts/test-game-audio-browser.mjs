@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const manifest = JSON.parse(fs.readFileSync(new URL('../sound-manifest.json', import.meta.url), 'utf8'));
-const expectedFiles = [...Object.values(manifest.bgm), ...Object.values(manifest.se)].map(entry => '/' + entry.file);
+const expectedFiles = [...Object.values(manifest.bgm), ...Object.values(manifest.se).filter(entry=>entry!==manifest.se.critical)].map(entry => '/' + entry.file);
 const port = process.env.GAME_AUDIO_TEST_PORT || '4317';
 const origin = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ['scripts/dev-server.mjs', '--host', '127.0.0.1', '--port', port], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -69,11 +69,11 @@ try {
   assert.equal(await screen.getByText(/画面をタップ|音を有効にする/).count(), 0);
   await screen.click({ position: { x: 10, y: 10 } });
   assert.equal(await screen.evaluate(el => el.classList.contains('title-leaving')), false);
-  await page.waitForFunction(() => GameAudio.debugState().currentTrack === 'title' && GameAudio.debugState().seBuffers.length === 24, null, { timeout: 60000 });
+  await page.waitForFunction(() => GameAudio.debugState().currentTrack === 'title' && GameAudio.debugState().seBuffers.length === 35, null, { timeout: 60000 });
   assert.equal(await page.locator('#titleScreen').count(), 1);
   assert.equal(await page.evaluate(() => GameAudio.debugState().contextState), 'running');
   assert.equal(await page.evaluate(() => GameAudio.debugState().lastError), null, 'all initial real assets decoded successfully');
-  assert.equal(requests.filter(path => path.startsWith('/audio/se/')).length, 24);
+  assert.equal(requests.filter(path => path.startsWith('/audio/se/')).length, 35);
   assert.deepEqual(requests.filter(path => path.startsWith('/audio/bgm/')), ['/' + manifest.bgm.title.file]);
   const title = await page.evaluate(() => soundTestStarts[0]);
   assert.equal(title.loop, false);
@@ -123,7 +123,7 @@ try {
   }
   await page.evaluate(()=>GameAudio.beginBattle('battle:grassland'));
   await page.waitForFunction(() => GameAudio.debugState().currentTrack === 'battle_grassland', null, { timeout: 60000 });
-  assert.deepEqual([...new Set(requests.filter(path => path.startsWith('/audio/')))].sort(), expectedFiles.sort(), 'all 31 assets were fetched and decoded across the relevant scenes');
+  assert.deepEqual([...new Set(requests.filter(path => path.startsWith('/audio/')))].sort(), expectedFiles.sort(), 'all 47 active assets were fetched and decoded across the relevant scenes');
   assert.deepEqual(failedAudio, []);
   assert.equal(await page.evaluate(() => GameAudio.playSe('fire')), true);
   assert.equal(await page.evaluate(() => GameAudio.endBattle(true)), true);
@@ -196,7 +196,7 @@ try {
   assert.deepEqual(await page.evaluate(() => GameAudio.getSettings()), expectedSettings, 'independent volumes and mutes survive reload');
   assert.deepEqual(errors, [], 'no uncaught browser errors');
   await context.close();
-  console.log('Game audio browser checks passed: fresh gesture unlock, 31 real asset decodes, title/home and five battle scenes, map continuity, battle end, settings and save isolation.');
+  console.log('Game audio browser checks passed: fresh gesture unlock, 47 real asset decodes, title/home and ten battle scenes, map continuity, battle end, settings and save isolation.');
 } finally {
   await browser?.close();
   server.kill();
