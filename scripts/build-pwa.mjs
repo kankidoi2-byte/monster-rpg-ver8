@@ -21,7 +21,10 @@ function add(p){
   const f=path.join(out,p),s=fs.statSync(f);
   if(s.isDirectory()){for(const name of fs.readdirSync(f).sort())add(p+'/'+name);return;}
   if(!/\.(?:html|js|css|json|webmanifest|webp|png|jpg|jpeg|gif|svg|ico|avif|woff2?|ttf|mp3|m4a|ogg|wav|webm|mp4)$/i.test(p)||p.startsWith('images/drift/'))return;
-  rows.push({p,n:s.size,h:hash(fs.readFileSync(f)),lazy:p.startsWith('audio/bgm/')||/\.(webm|mp4)$/i.test(p)});
+  // Installing the worker precedes user input. Keep sound files and their
+  // manifest available for on-demand caching and explicit offline downloads.
+  const lazy=p==='sound-manifest.json'||p.startsWith('audio/')||/\.(webm|mp4)$/i.test(p);
+  rows.push({p,n:s.size,h:hash(fs.readFileSync(f)),lazy});
 }
 for(const p of ['index.html','url-transfer.html','sound-manifest.json','manifest.webmanifest','js','css','images','english','life-quest','audio'])add(p);
 const version=hash(JSON.stringify(rows)+hash(fs.readFileSync(path.join(out,'sw.js')))).slice(0,24);

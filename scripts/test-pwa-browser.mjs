@@ -15,12 +15,20 @@ assert(fs.readFileSync(path.join(root,'url-transfer.html'),'utf8').includes(`<ti
 for(const {src} of manifest.icons)assert(inventory.rows.some(r=>r.p===src&&!r.lazy),src+' in initial cache');
 const movie=inventory.rows.find(x=>x.p.endsWith('.webm')&&x.p.includes('galdra')).p;
 const renamed=movie.replace('galdra_', 'renamed_galdra_');
+// Count requests at the origin: page events alone miss worker installation.
+const soundRequests=[];
+const sounds=JSON.parse(fs.readFileSync(path.join(root,'sound-manifest.json'),'utf8'));
+const isSound=name=>name==='sound-manifest.json'||name.startsWith('audio/');
+for(const file of ['sound-manifest.json',...Object.values(sounds.bgm).map(s=>s.file),...Object.values(sounds.se).map(s=>s.file)]){
+  assert(inventory.rows.some(r=>r.p===file&&r.lazy),file+' must stay available for on-demand and offline downloads');
+}
 let online=true,revision=0;
 const mime={js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',html:'text/html',css:'text/css',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',webm:'video/webm',mp4:'video/mp4',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',png:'image/png'};
 const server=http.createServer((q,r)=>{
   const p=decodeURIComponent(new URL(q.url,'http://local').pathname);
   if(!online||!p.startsWith(scope)){r.writeHead(503).end();return;}
   const name=p.slice(scope.length).replace(/\/$/,'/index.html')||'index.html',file=path.resolve(root,name);
+  if(isSound(name))soundRequests.push(name);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){r.writeHead(404).end();return;}
   r.setHeader('Content-Type',mime[file.split('.').at(-1)]||'application/octet-stream');r.setHeader('Cache-Control','no-store');
   // Each simulated release really changes its HTML bytes. A correct restart
@@ -60,12 +68,26 @@ let browser;try{
  const enter=async()=>{await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});};
  const checkControl=()=>page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:120000});
  await page.goto(origin+scope);await checkControl();
+ assert.equal(await page.evaluate(()=>GameAudio.debugState().unlocked),false);
+ assert.deepEqual(soundRequests,[],'no manifest or audio from the page or worker before the first gesture');
+ await page.locator('#titleScreen').tap({position:{x:12,y:12}});
+ const activeSE=Object.entries(sounds.se).filter(([key])=>key!=='critical').map(([,s])=>s.file);
+ await page.waitForFunction(count=>{
+   const state=GameAudio.debugState();
+   return state.currentTrack==='title'&&state.seBuffers.length===count;
+ },activeSE.length,{timeout:60000});
+ assert.deepEqual(soundRequests.slice().sort(),['sound-manifest.json',sounds.bgm.title.file,...activeSE].sort(),
+   'first tap fetches only the manifest, title and active effects, once each');
+ console.log('PASS no audio traffic before first input, then title and '+activeSE.length+' active effects');
  await off(true);await page.reload();
+ await page.locator('#titleScreen').tap({position:{x:12,y:12}});
+ await page.waitForFunction(()=>GameAudio.debugState().currentTrack==='title'&&GameAudio.debugState().seBuffers.includes('hit'),null,{timeout:60000});
+ console.log('PASS cached title, manifest and hit effect decode offline');
  assert.equal(await page.title(),gameName);
  const logo=page.locator('.title-logo');
  assert.equal(await logo.getAttribute('alt'),gameName);
  await logo.evaluate(img=>img.decode());
- await enter();
+ await page.locator('#titleScreen').tap();await page.locator('#titleScreen').waitFor({state:'detached'});
  await page.evaluate(()=>{
    clearTutorialUi();save=initSave();save.progress.tutorial=tutorialSaveDefaults({legacy:true});for(const ep of prologuePart2Episodes())save.prologuePart2.episodes[ep.id]={completed:true};save.prologuePart2.completed=true;
    for(const k of Object.keys(save.progress.tutorial.guides))save.progress.tutorial.guides[k]=true;
