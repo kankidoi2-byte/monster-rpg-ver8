@@ -2,7 +2,7 @@
 let gameAudioBattleStarted=false;
 let gameAudioBattleBlocked=null;
 function gameAudioResetBattle(){gameAudioBattleStarted=false;gameAudioBattleBlocked=null;}
-function gameAudioPlay(key,delay){if(typeof GameAudio!=='undefined')GameAudio.playSe(key,delay);}
+function gameAudioPlay(key,delay,sourceId){if(typeof GameAudio!=='undefined')GameAudio.playSe(key,delay,sourceId);}
 function gameAudioBattleInput(processing,finished){
   if(!gameAudioBattleStarted)return;
   if(gameAudioBattleBlocked!==false&&!processing&&!finished)gameAudioPlay('turn');
@@ -18,34 +18,47 @@ function gameAudioScreenChanged(id){
     const tier=ordinary&&activeHuntRequest.overtier;
     const special=tier==='nushi'?'battle:nushi':tier==='stronger'?'battle:strong':null;
     const map=typeof selectedMap==='undefined'?null:selectedMap?.id;
-    const track=ordinary?(special||(['grassland','volcano','lake'].includes(map)?'battle:'+map:'otherBattle')):'otherBattle';
+    const hasTrack=['grassland','volcano','lake','forest','snow_mountain','seikai_irie','kaiyu_kaiiki','deep_sea_end'].includes(map);
+    const track=ordinary?(special||(hasTrack?'battle:'+map:'otherBattle')):'otherBattle';
     GameAudio.beginBattle(track);
     if(ordinary)gameAudioPlay(special?'encounterStrong':'encounter');
   }else if(id==='home'||id==='battleChoices')GameAudio.setScene(id==='home'?'home':'mapSelect');
   if(id==='audioSettings')renderGameAudioSettings();
 }
-function gameAudioMoveKeys(move){
+function gameAudioMoveKeys(move,{hits,charged=false}={}){
   if(!(Number(move?.[1])>0))return [];
   const motion=typeof skillBattleMotionForMove==='function'?skillBattleMotionForMove(move):null;
   const form=motion?.form,name=String(move?.[0]||'');
-  const keys=[];
-  // Only adopted sword/claw families have action sounds. No generic hit fallback.
-  if(form==='tail'||(form==='claw'&&name!=='フレイムクロー'))keys.push('swing');
-  else if(['sword','blade','dagger','claw'].includes(form)){
-    keys.push(form!=='claw'&&/大剣|重斬|重い斬|渾身斬り|呪鉄斬/.test(name)?'slashHeavy':'slashLight');
-  }
   const types=motion?.types||(typeof moveTypes==='function'?moveTypes(move):[]);
+  const keys=[];
+  if(charged)keys.push('special');
+  else if(form==='fang')keys.push('bite');
+  else if(form==='tail'||(form==='claw'&&name!=='フレイムクロー'))keys.push('swing');
+  else if(form==='claw')keys.push('slashLight');
+  else if(['sword','blade','dagger'].includes(form)){
+    if((hits??move[9]?.hits)>1)keys.push('slashDouble');
+    else if(types.includes('water'))keys.push('slashWater');
+    else if(types.includes('fire'))keys.push('slashFlame');
+    else keys.push(/大剣|重斬|重い斬|渾身斬り|呪鉄斬/.test(name)?'slashHeavy':'slashLight');
+  }
   if(types.includes('fire'))keys.push('fire');
   return keys;
 }
-function gameAudioMoveImpact(move,actualLoss,effectiveness){
-  if(typeof GameAudio==='undefined'||!(actualLoss>0))return;
+function gameAudioMoveImpact(move,actualLoss,effectiveness,options={}){
+  if(typeof GameAudio==='undefined')return;
+  const {evaded,guarded,charged,sourceId}=options;
+  if(evaded){GameAudio.playSe('miss');return;}
+  if(!(actualLoss>0))return;
   if(effectiveness>1){
-    GameAudio.playImpactGroup(['weakHit'],true);
+    GameAudio.playImpactGroup(charged?['special','weakHit']:['weakHit'],true,sourceId);
     return;
   }
-  const keys=gameAudioMoveKeys(move);
-  GameAudio.playImpactGroup(keys.length?keys:['hit']);
+  const keys=gameAudioMoveKeys(move,options);
+  // Keep ordinary hit as the fallback. Match the strong impact in battle-view.js.
+  if(guarded)keys.push('guard');
+  else if(Number(move?.[1])>=50)keys.push('hitHeavy');
+  else if(!keys.length)keys.push('hit');
+  GameAudio.playImpactGroup(keys,false,sourceId);
 }
 function renderGameAudioSettings(){
   if(typeof GameAudio==='undefined')return;
