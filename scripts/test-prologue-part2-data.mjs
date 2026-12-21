@@ -48,6 +48,21 @@ for(const b of Object.values(d.battles)){
  }
 }
 const ep=id=>d.episodes.find(e=>e.id===id);
+// Episode 15 shares its old chapel art with the episode list and village exit.
+// Keep those views independent of the chapel, including the automatic evidence step.
+const village=ep('pb_15');
+const dayArt='images/maps/bg_ruined_chapel.webp';
+assert.equal(village.background,dayArt,'episode list thumbnail');
+const chapel=village.steps.filter(s=>s.scene==='chapel');
+assert.equal(chapel.length,15);
+assert.equal(chapel.at(-1).id,'pb_15_post_07');
+assert(chapel.some(s=>s.battleId==='p2_15_a'));
+assert(chapel[0].background);
+for(const step of chapel)assert.equal(step.background,chapel[0].background,step.id);
+const exit=village.steps.filter(s=>s.scene==='village-exit');
+assert.equal(exit[0].id,'pb_15_post_08');
+assert.equal(exit.length,7);
+for(const step of exit)assert.equal(step.background||village.background,dayArt,step.id);
 assert.equal(ep('pb_22').battleIds.length,0);
 assert(!d.battles.p2_22_a);
 assert(!ids.has('pb_ep_dragon_18'));assert(!ids.has('pb_ep_post_05a'));
