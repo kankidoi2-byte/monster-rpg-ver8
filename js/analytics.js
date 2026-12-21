@@ -15,7 +15,7 @@
     if(input){input.checked=enabled();input.disabled=!profile();}
   }
   function applyPreference(){
-    generation++;activeRequest?.abort();queue=[];retryAt=0;retryDelay=30000;lastSendStartedAt=-Infinity;
+    clearMoves();generation++;activeRequest?.abort();queue=[];retryAt=0;retryDelay=30000;lastSendStartedAt=-Infinity;
     if(started&&enabled())begin();
     renderSetting();
   }
@@ -46,7 +46,11 @@
     return queueWork;
   }
   function summary(){return {rank:typeof contractorRankFromExp==='function'?contractorRankFromExp(save.contractor?.exp||0):null,wins:Number(save.history?.wins||0),monsters:save.instances?.length||0,step:save.progress?.tutorial?.stepId||null,completed:save.progress?.tutorial?.completed===true};}
-  function event(type,data={}){if(!enabled())return;void updateQueue([{id:crypto.randomUUID(),session:sessionId,type,at:new Date().toISOString(),data}]);}
+  function event(type,data={}){
+    if(!enabled())return;
+    // Attach the running build when the event occurs, not when the outbox drains.
+    if(typeof UpdateReleases!=='undefined')data.build=UpdateReleases.current;
+    void updateQueue([{id:crypto.randomUUID(),session:sessionId,type,at:new Date().toISOString(),data}]);}
   async function flush(force=false){
     // Lifecycle exits bypass both pacing and retry backoff, but never overlap a send.
     if(global.navigator?.onLine===false||!enabled()||sending||(!force&&(Date.now()<retryAt||Date.now()-lastSendStartedAt<10000)))return;
@@ -55,11 +59,18 @@
     try{
       await updateQueue();
       if(!enabled()||generation!==epoch||preference()!==period||!queue.length)return;
-      const batch=queue.slice(0,25),p=profile(),controller=new AbortController();
+      let batch=queue.slice(0,25);
+      const p=profile(),controller=new AbortController(), snapshot=summary();
+      const encode=()=>JSON.stringify({profileId:p.id,events:batch,snapshot,device});
+      let payload=encode();
+      // Leave room for UTF-8 even when the offline queue contains long party records.
+      while(batch.length>1 && (typeof TextEncoder==='function'?new TextEncoder().encode(payload).length:payload.length*3)>23500){
+        batch=batch.slice(0,Math.ceil(batch.length/2));payload=encode();
+      }
       activeRequest=controller;
       const expired=new Promise((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(Error('Analytics timeout'));},10000);});
       lastSendStartedAt=Date.now();
-      const response=await Promise.race([fetch(ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json','Authorization':`Bearer ${p.token}`},body:JSON.stringify({profileId:p.id,events:batch,snapshot:summary(),device}),keepalive:true,signal:controller.signal}),expired]);
+      const response=await Promise.race([fetch(ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json','Authorization':`Bearer ${p.token}`},body:payload,keepalive:true,signal:controller.signal}),expired]);
       if(!enabled()||generation!==epoch||preference()!==period)return;
       if(!response.ok)throw Error(String(response.status));
       await updateQueue([],batch.map(x=>x.id));retryAt=0;retryDelay=30000;
@@ -72,14 +83,58 @@
     lastTick=now;
     if(enabled()&&wasVisible&&delta>0)event('active_time',{seconds:Math.round(delta/1000)});
   }
-  function tick(force=false){settleTime();if(enabled()){const s=summary(),key=JSON.stringify([s.step,s.completed]);if(key!==lastProgress){lastProgress=key;event('progress',{step:s.step,completed:s.completed});}}void flush(force);}
+  function prologueState(){
+    if(save.prologuePart2?.completed===true)return 'cleared';
+    const id=typeof prologuePart2CurrentEpisode==='function'?prologuePart2CurrentEpisode()?.id:null;
+    return id||'first';
+  }
+  function tick(force=false){settleTime();if(enabled()){const s=summary(),prologue=prologueState(),key=JSON.stringify([s.step,s.completed,prologue]);if(key!==lastProgress){lastProgress=key;event('progress',{step:s.step,completed:s.completed,prologue});}}void flush(force);}
   function begin(){sessionId=crypto.randomUUID();lastTick=Date.now();lastInput=Date.now();wasVisible=document.visibilityState==='visible';lastProgress='';queue=readQueue(queueKey());event('session_start');void flush();}
+  // One entry per executed player skill per battle, including misses. Movement,
+  // disabled turns and enemy actions never enter either attack function as a player.
+  const used=new Set();
+  function clearMoves(){used.clear();}
+  function trackMoves(){
+    for(const name of ['beginChosenBattle','doAttack','performMultiAttack']){
+      const original=global[name];
+      if(typeof original!=='function')continue;
+      global[name]=function(...args){
+        try{
+          if(name==='beginChosenBattle')clearMoves();
+          else if(enabled()&&(name==='doAttack'?args[3]===true:args[0]?.kind==='player')){
+            const id=args[2]?.[8];
+            if(typeof id==='string'&&/^[a-z0-9_-]{1,64}$/i.test(id)&&used.size<12)used.add(id);
+          }
+        }catch(_){} // Reporting must not interrupt battle execution.
+        return original.apply(this,args);
+      };
+    }
+  }
+  function recordBattle(kind,turns){
+    try{
+      if(!enabled())return;
+      const group=typeof multiBattle!=='undefined'&&(multiBattle?.active||multiBattle?.finished)&&Array.isArray(multiBattle.enemies);
+      event('battle_result',{result:kind,usedSkills:[...used],map:typeof selectedMap==='object'?selectedMap?.id:selectedMap,difficulty:typeof activeHuntRequest!=='undefined'?activeHuntRequest?.difficultyId:null,turns:turns??(typeof battleTurnCount==='number'?battleTurnCount:0),mode:group?(multiBattle.invasion?'invasion':'three_way'):'single',
+        party:(save.party||[]).slice(0,3).map(uid=>{const ins=save.instances.find(x=>x.uid===uid);return {id:ins?.id,level:ins?.level,skills:(save.equippedSkills?.[uid]||[]).slice(0,3)};}),
+        enemies:group?multiBattle.enemies.map(x=>x.mon.id):[typeof enemy!=='undefined'?enemy?.id:null]});
+      void flush();
+    }catch(_){}finally{clearMoves();}
+  }
   global.MonsterAnalytics={
+    recordBattle,
+    storyProgress(){try{if(enabled())tick();}catch(_){}},
+
     setEnabled,
     pending(){return enabled()?readQueue(queueKey()).length:0;},
     feedbackDevice(){return {...device};},
     start(){if(started||!profile())return;started=true;collectDevice();renderSetting();
-      const original=global.showBattleOutcome;global.showBattleOutcome=function(options){const result=original.apply(this,arguments);if(!enabled())return result;event('battle_result',{result:options?.kind||'victory',map:typeof selectedMap==='object'?selectedMap?.id:selectedMap,difficulty:typeof activeHuntRequest!=='undefined'?activeHuntRequest?.difficultyId:null,turns:typeof battleTurnCount==='number'?battleTurnCount:0,mode:typeof multiBattle!=='undefined'&&multiBattle?.active?(multiBattle.invasion?'invasion':'three_way'):'single',party:(save.party||[]).slice(0,3).map(uid=>{const ins=save.instances.find(x=>x.uid===uid);return {id:ins?.id,level:ins?.level,skills:(save.equippedSkills?.[uid]||[]).slice(0,3)};}),enemies:typeof multiBattle!=='undefined'&&multiBattle?.active?multiBattle.enemies.map(x=>x.mon.id):[typeof enemy!=='undefined'?enemy?.id:null]});void flush();return result;};
+      trackMoves();
+      const original=global.showBattleOutcome;
+      global.showBattleOutcome=function(options){
+        const result=original.apply(this,arguments);
+        recordBattle(options?.kind||'victory');
+        return result;
+      };
       const showOriginal=global.show;global.show=function(id){const result=showOriginal.apply(this,arguments);if(id==='audioSettings')renderSetting();event('screen',{screen:String(id).slice(0,50)});return result;};
       if(enabled())begin();timer=setInterval(tick,30000);
       ['pointerdown','keydown'].forEach(type=>global.addEventListener(type,()=>{if(Date.now()-lastInput>=60000)settleTime();lastInput=Date.now();},{passive:true}));
