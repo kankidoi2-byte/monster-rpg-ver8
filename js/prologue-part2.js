@@ -243,6 +243,7 @@ function prologuePart2Complete(){
       save.authority=normalizeAuthoritySave(save.authority,save);
     }
   },()=>{
+    globalThis.MonsterAnalytics?.storyProgress?.();
     for(const uid of targets){const ins=save.instances.find(i=>i.uid===uid);if(ins&&typeof checkEvolution==='function')checkEvolution(ins);}
     if(e.id!=='pb_ep'){
       prologuePart2Leave();

@@ -62,6 +62,7 @@ function prologuePart2BattleOutcome(kind){
     session.finished=true;session.settling=false;battleRewardGranted=kind==='victory';
     if(multiBattle)multiBattle.finished=true;
     const turns=completeBattleTurn();
+    globalThis.MonsterAnalytics?.recordBattle?.(kind,turns);
     if(kind==='victory'&&request.contractAllowed&&turns>0&&activeInstance&&player){
       prologuePart2ContractRecap={
         identity:request.identity,episodeId:request.episodeId,battleId:request.battleId,

@@ -177,3 +177,34 @@ for(const lifecycle of ['hidden','pagehide']){
   await t.advance(1000);await t.battle();assert.equal(t.calls.length,2,'minimum measured from start, not completion');
 }
 console.log('Input pacing, 10-second start interval, lifecycle exceptions and resume regressions PASS');
+
+// Executed moves are separate from loadouts. No save or name, no events while disabled.
+{
+  const t=tab(),g=t.c;
+  g.UpdateReleases={current:'20261221.2'};
+  g.doAttack=()=>1;g.performMultiAttack=()=>2;g.beginChosenBattle=()=>3;
+  g.prologuePart2CurrentEpisode=()=>({id:'pb_22'});
+  const move=id=>Object.assign([],{8:id});
+  await t.start();
+  g.doAttack(null,null,move('abandoned'),true);
+  assert.equal(g.beginChosenBattle(),3);
+  g.doAttack(null,null,move('enemy'),false);
+  g.doAttack(null,null,move('s110_014'),true);
+  g.doAttack(null,null,move('s110_014'),true);
+  assert.equal(g.performMultiAttack({kind:'player'},null,move('s110_019')),2);
+  await t.battle();await t.tick();
+  assert.deepEqual(t.queue.find(e=>e.type==='battle_result').data.usedSkills,['s110_014','s110_019']);
+  assert.equal(t.queue.find(e=>e.type==='progress').data.prologue,'pb_22');
+  g.save.prologuePart2={completed:true};
+  g.MonsterAnalytics.storyProgress();await drain();
+  assert.equal(t.queue.filter(e=>e.type==='progress').at(-1).data.prologue,'cleared');
+  assert(t.queue.every(e=>e.data.build==='20261221.2'));
+  await t.battle();
+  assert.deepEqual(t.queue.filter(e=>e.type==='battle_result').at(-1).data.usedSkills,[]);
+  g.localStorage.removeItem=k=>t.shared.delete(k);g.MonsterAnalytics.setEnabled(false);
+  g.doAttack(null,null,move('off'),true);g.MonsterAnalytics.recordBattle('victory',5);
+  await drain();assert.equal(t.queue.length,0);
+  g.MonsterAnalytics.setEnabled(true);await drain();await t.battle();
+  assert.deepEqual(t.queue.find(e=>e.type==='battle_result').data.usedSkills,[]);
+}
+console.log('Build, second half, epilogue, executed skills, reset and opt-out PASS');
