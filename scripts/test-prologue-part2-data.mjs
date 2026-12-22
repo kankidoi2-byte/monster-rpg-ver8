@@ -48,17 +48,23 @@ for(const b of Object.values(d.battles)){
  }
 }
 const ep=id=>d.episodes.find(e=>e.id===id);
-// Episode 15 shares its old chapel art with the episode list and village exit.
-// Keep those views independent of the chapel, including the automatic evidence step.
+// Only the chapel sequence uses the night art. The episode list and village
+// exit still use the original image, including the automatic evidence step.
 const village=ep('pb_15');
 const dayArt='images/maps/bg_ruined_chapel.webp';
+const nightArt='images/maps/bg_ruined_chapel_night.webp';
 assert.equal(village.background,dayArt,'episode list thumbnail');
 const chapel=village.steps.filter(s=>s.scene==='chapel');
 assert.equal(chapel.length,15);
+assert.equal(chapel[0].id,'pb_15_pre_01');
 assert.equal(chapel.at(-1).id,'pb_15_post_07');
 assert(chapel.some(s=>s.battleId==='p2_15_a'));
-assert(chapel[0].background);
-for(const step of chapel)assert.equal(step.background,chapel[0].background,step.id);
+for(const step of chapel)assert.equal(step.background,nightArt,step.id);
+for(const episode of d.episodes){
+ if(episode===village)continue;
+ assert.notEqual(episode.background,nightArt,episode.id);
+ for(const step of episode.steps)assert.notEqual(step.background,nightArt,step.id);
+}
 const exit=village.steps.filter(s=>s.scene==='village-exit');
 assert.equal(exit[0].id,'pb_15_post_08');
 assert.equal(exit.length,7);
