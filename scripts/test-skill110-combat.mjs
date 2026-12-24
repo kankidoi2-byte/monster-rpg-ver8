@@ -118,3 +118,35 @@ await run('combat110Run({},100)');assert.equal(run('eHp'),500-damage(164.5));
 run('combat110Setup();pAtk=9;eAtk=.1');await run('combat110Run({},100)');
 assert.equal(run('pAtk'),1.6);assert.equal(run('eAtk'),.65);assert.equal(run('eHp'),500-damage(164.5));
 console.log('PASS attack potion and malformed buff inputs obey 0.65..1.60 actor multiplier cap');
+
+// Story opponents can still use moves outside the 110-card catalog.
+run(`
+  var legacyEvents=[];
+  playBattleSkillMotion=async(source,target)=>{legacyEvents.push([source,target]);return true;};
+  globalThis.finishBattleSkillMotion=async animated=>{legacyEvents.push('finish');return {animated};};
+  globalThis.captureBattleLog=()=>legacyEvents.push('log');
+  update=()=>legacyEvents.push('single');
+  updateMultiBattleView=()=>legacyEvents.push('multi');
+  var legacyEnemy,legacyMove;
+`);
+for(const multi of [false,true]){
+ for(const effect of ['guard','heal','buff','debuff','aqua_shield','sleep']){
+  r.context.effectUnderTest=effect;
+  run(`combat110Setup();legacyEvents=[];pHp=990;
+    legacyEnemy=combat110Entry('a');legacyMove=['実習',0,'normal',effectUnderTest,1];
+    multiBattle.enemies=[legacyEnemy];`);
+  const result=await run(multi
+    ?"multiBattle.active=true;performMultiAttack({kind:'player'},legacyEnemy,legacyMove)"
+    :"doAttack(player,enemy,legacyMove,true)");
+  const target=['debuff','sleep'].includes(effect)?(multi?'aVis':'eVis'):'pVis';
+  const refresh=multi?(['guard','heal','sleep'].includes(effect)?['multi']:[]):['single'];
+  assert.deepEqual(plain(run('legacyEvents')),[['pVis',target],'log',...refresh,'finish'],effect);
+  assert.equal(result.animated,true);
+  if(effect==='heal')assert.equal(run('pHp'),1000);
+  if(effect==='sleep')assert.equal(run(multi?'legacyEnemy.sleepTurns':'eSleepTurns'),2);
+ }
+}
+run("combat110Setup();legacyEvents=[];legacyEnemy=combat110Entry('a');legacyEnemy.sleepTurns=1;legacyEnemy.paralysisTurns=1;multiBattle={active:true,enemies:[legacyEnemy]};");
+await run("performMultiAttack(legacyEnemy,{kind:'player'},['防御',0,'normal','guard'])");
+assert.deepEqual(plain(run('[legacyEnemy.sleepTurns,legacyEnemy.paralysisTurns,legacyEnemy.guard,legacyEvents]')),[0,1,false,['log']]);
+console.log('PASS legacy support targets, redraw order, recovery limit and interrupted enemy turn');

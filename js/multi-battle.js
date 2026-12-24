@@ -280,68 +280,117 @@ async function performMultiAttack(actor,target,move) {
   const actorIsPlayer=actor.kind==='player';
   return runTraitAttack(effectiveMove=>performMultiAttackBase(actor,target,effectiveMove),move,actorIsPlayer,actorIsPlayer?null:actor,target);
 }
+// Enemies consume turn restrictions before announcing a target or playing a move.
+function multiEnemyActionBlocked(actor,mon){
+  const frozen=consumeBattleFreeze(tacticalCombatant(false,actor));
+  if(frozen){
+    appendMultiLog(frozen);
+    return true;
+  }
+  if(actor.sleepTurns>0){
+    actor.sleepTurns--;
+    appendMultiLog(`${mon.name}は眠っていて動けない！`);
+    return true;
+  }
+  if(actor.paralysisTurns>0){
+    actor.paralysisTurns--;
+    if(combatRandom()<.30){
+      appendMultiLog(`${mon.name}は体がしびれて動けない！`);
+      return true;
+    }
+  }
+  if(!(actor.confusionTurns>0))return false;
+  actor.confusionTurns--;
+  const roll=combatRandom();
+  if(!(roll>=.50))return false;
+  if(roll<.75){
+    appendMultiLog(`${mon.name}はこんらんして動けない！`);
+    return true;
+  }
+  const multiplier=actor.attackMultiplier??huntDifficulty(activeHuntRequest?.difficultyId).attackMultiplier;
+  const dmg=confusionSelfDamage(mon,actor.level,actor.attack*multiplier*enemyKokoroLinkAttackMultiplier(actor.id));
+  const before=actor.hp;
+  actor.hp=Math.max(0,actor.hp-dmg);
+  if(dmg>0&&typeof battleHpResult==='function')battleHpResult(`${actor.id}Vis`,before,actor.hp,{label:BATTLE_STATUS_CHIP_NAMES.confusion});
+  appendMultiLog(`${mon.name}はこんらんして自分に${dmg}ダメージ！`);
+  if(actor.hp<=0){
+    actor.alive=false;
+    actor.defeatedByPlayer=false;
+  }
+  return true;
+}
+function announceMultiTarget(actor,target,move){
+  if(typeof battleFeedback==='undefined')return;
+  const [name,power,,effect]=move;
+  const label=entry=>entry.kind==='player'?`味方・${player.name}`:`敵${multiBattle.enemies.indexOf(entry)===0?'A':'B'}・${entry.mon.name}`;
+  const tactical=tacticalSkillProfile(move);
+  const selfEffect=['guard','heal','aqua_shield'].includes(effect)||(effect==='buff'&&power<=0)||
+    (effect==='tactical'&&power<=0&&!tactical?.debuff&&!tactical?.dispel);
+  battleFeedback.action=`${label(actor)} → ${label(selfEffect?actor:target)}：「${name}」`;
+  battleHistoryEntry(battleFeedback.action,'target');
+  renderBattleInputState();
+}
+// Keep the existing redraw schedule. Buffs, debuffs and shields only update the log.
+function resolveMultiSupport(actor,target,move,sourceId,a,d){
+  const [name,power,,effect,effectChance]=move;
+  const actorIsPlayer=actor.kind==='player', defenderIsPlayer=target.kind==='player';
+  if(effect==='tactical'&&power<=0){
+    appendMultiLog(`${a.name}の「${name}」！<br>${resolveTacticalSkillEffects(move,actorIsPlayer,actorIsPlayer?null:actor,target)}`);
+  }else if(effect==='guard'){
+    if(actorIsPlayer)pGuard=true;else actor.guard=true;
+    appendMultiLog(`${a.name}は身を守った！`);
+  }else if(effect==='heal'){
+    const baseHealing=normalBattleHealing(actorIsPlayer ? playerMaxHp() : actor.maxHp);
+    const amount=typeof traitHealing==='function'?traitHealing(baseHealing,actorIsPlayer):baseHealing;
+    const before=actorIsPlayer?pHp:actor.hp;
+    if(actorIsPlayer)pHp=Math.min(playerMaxHp(),pHp+amount);
+    else actor.hp=Math.min(actor.maxHp,actor.hp+amount);
+    const healed=(actorIsPlayer?pHp:actor.hp)-before;
+    if(typeof battleHpResult==='function')battleHpResult(sourceId,before,actorIsPlayer?pHp:actor.hp,{label:'回復'});
+    appendMultiLog(`${a.name}はHPを${healed}回復した！`);
+  }else if(effect==='buff'&&power<=0){
+    if(actorIsPlayer)pAtk=Math.min(1.6,pAtk+.25);else actor.attack=Math.min(1.6,actor.attack+.25);
+    appendMultiLog(`${a.name}の攻撃力が上がった！`);
+    return true;
+  }else if(effect==='debuff'&&power<=0){
+    if(defenderIsPlayer)pAtk=Math.max(.65,pAtk-.2);else target.attack=Math.max(.65,target.attack-.2);
+    appendMultiLog(`${d.name}の攻撃力が下がった！`);
+    return true;
+  }else if(effect==='aqua_shield'){
+    if(actorIsPlayer)pAquaShield=true;else actor.aquaShield=true;
+    appendMultiLog(`${a.name}は水の盾を展開した！`);
+    return true;
+  }else if(effect==='sleep'&&power<=0){
+    const chance=actorIsPlayer?playerKokoroLinkChance(effectChance??.7):{chance:effectChance??.7,boosted:false};
+    const boostMsg=chance.boosted?'<br>星運上昇で成功率アップ！':'';
+    if(combatRandom()<chance.chance&&tacticalCombatant(defenderIsPlayer,defenderIsPlayer?null:target).freeze<=0){
+      let applied=true;
+      if(!defenderIsPlayer)target.sleepTurns=2;
+      else if(typeof traitReceiveStatus==='function')applied=traitReceiveStatus('sleep',()=>{pSleepTurns=2;},actor);
+      else pSleepTurns=2;
+      if(applied)appendMultiLog(`${a.name}の「${name}」！${boostMsg}<br>${d.name}はねむり状態になった！`);
+    }else appendMultiLog(`${a.name}の「${name}」！${boostMsg} しかし効かなかった！`);
+  }else return false;
+  updateMultiBattleView();
+  return true;
+}
 async function performMultiAttackBase(actor,target,move) {
   const storyToken=typeof mapStoryBattleToken==='function'?mapStoryBattleToken():null;
   const actorIsPlayer=actor.kind==='player'; const defenderIsPlayer=target.kind==='player';
   const a=actorIsPlayer?player:actor.mon; const d=defenderIsPlayer?player:target.mon;
   const [name,power,type,effect,effectChance]=move; let msg='';
   if(typeof beginBattleAction==='function'&&!actorIsPlayer)beginBattleAction(a,move,false);
-  if(!actorIsPlayer){const frozen=consumeBattleFreeze(tacticalCombatant(false,actor));if(frozen){appendMultiLog(frozen);return;}}
-  if (!actorIsPlayer && actor.sleepTurns>0) { actor.sleepTurns--; msg=`${a.name}は眠っていて動けない！`; appendMultiLog(msg); return; }
-  if (!actorIsPlayer && actor.paralysisTurns>0) { actor.paralysisTurns--; if(combatRandom()<.30){appendMultiLog(`${a.name}は体がしびれて動けない！`);return;} }
-  if (!actorIsPlayer && actor.confusionTurns>0) {
-    actor.confusionTurns--;
-    const roll=combatRandom();
-    if(roll>=.50&&roll<.75){appendMultiLog(`${a.name}はこんらんして動けない！`);return;}
-    if(roll>=.75){
-      const dmg=confusionSelfDamage(a,actor.level,actor.attack*(actor.attackMultiplier??huntDifficulty(activeHuntRequest?.difficultyId).attackMultiplier)*enemyKokoroLinkAttackMultiplier(actor.id));
-      const before=actor.hp;
-      actor.hp=Math.max(0,actor.hp-dmg);
-      if(dmg>0&&typeof battleHpResult==='function')battleHpResult(`${actor.id}Vis`,before,actor.hp,{label:BATTLE_STATUS_CHIP_NAMES.confusion});
-      appendMultiLog(`${a.name}はこんらんして自分に${dmg}ダメージ！`);
-      if(actor.hp<=0){actor.alive=false;actor.defeatedByPlayer=false;}
-      return;
-    }
-  }
-  if(typeof battleFeedback!=='undefined'){
-    const label=entry=>entry.kind==='player'?`味方・${player.name}`:`敵${multiBattle.enemies.indexOf(entry)===0?'A':'B'}・${entry.mon.name}`;
-    const tactical=tacticalSkillProfile(move);
-    const selfEffect=['guard','heal','aqua_shield'].includes(effect)||(effect==='buff'&&power<=0)||
-      (effect==='tactical'&&power<=0&&!tactical?.debuff&&!tactical?.dispel);
-    battleFeedback.action=`${label(actor)} → ${label(selfEffect?actor:target)}：「${name}」`;
-    battleHistoryEntry(battleFeedback.action,'target');renderBattleInputState();
-  }
+  if(!actorIsPlayer&&multiEnemyActionBlocked(actor,a))return;
+  announceMultiTarget(actor,target,move);
   const adoptedMove=skill110BattleMove(move);
   if(adoptedMove)return performSkill110Attack(adoptedMove,actorIsPlayer,actorIsPlayer?null:actor,target);
   const sourceId=actorIsPlayer?'pVis':`${actor.id}Vis`,impactTargetId=defenderIsPlayer?'pVis':`${target.id}Vis`;
-  const tactical=tacticalSkillProfile(move);
-  const supportTargetId=['sleep','debuff'].includes(effect)||(effect==='tactical'&&(tactical?.debuff||tactical?.dispel))?impactTargetId:sourceId;
+  const supportTargetId=legacySupportTarget(move,sourceId,impactTargetId);
   const supportAnimated=power<=0&&typeof playBattleSkillMotion==='function'?await playBattleSkillMotion(sourceId,supportTargetId,move,{untilImpact:true}):false;
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return {animated:false};
-  if(effect==='tactical'&&power<=0){
-    appendMultiLog(`${a.name}の「${name}」！<br>${resolveTacticalSkillEffects(move,actorIsPlayer,actorIsPlayer?null:actor,target)}`);
-    updateMultiBattleView();
-    return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  if(effect==='guard'){ if(actorIsPlayer)pGuard=true;else actor.guard=true; appendMultiLog(`${a.name}は身を守った！`);updateMultiBattleView();return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated}; }
-  if(effect==='heal'){
-    const baseHealing=normalBattleHealing(actorIsPlayer ? playerMaxHp() : actor.maxHp);
-    const amount=typeof traitHealing==='function'?traitHealing(baseHealing,actorIsPlayer):baseHealing;
-    const before=actorIsPlayer?pHp:actor.hp;
-    if(actorIsPlayer)pHp=Math.min(playerMaxHp(),pHp+amount);else actor.hp=Math.min(actor.maxHp,actor.hp+amount);
-    const healed=(actorIsPlayer?pHp:actor.hp)-before;
-    if(typeof battleHpResult==='function')battleHpResult(sourceId,before,actorIsPlayer?pHp:actor.hp,{label:'回復'});
-    appendMultiLog(`${a.name}はHPを${healed}回復した！`);updateMultiBattleView();return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  if(effect==='buff'&&power<=0){if(actorIsPlayer)pAtk=Math.min(1.6,pAtk+.25);else actor.attack=Math.min(1.6,actor.attack+.25);appendMultiLog(`${a.name}の攻撃力が上がった！`);return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};}
   const targetEntry=defenderIsPlayer?null:target;
-  if(effect==='debuff'&&power<=0){if(defenderIsPlayer)pAtk=Math.max(.65,pAtk-.2);else targetEntry.attack=Math.max(.65,targetEntry.attack-.2);appendMultiLog(`${d.name}の攻撃力が下がった！`);return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};}
-  if(effect==='aqua_shield'){if(actorIsPlayer)pAquaShield=true;else actor.aquaShield=true;appendMultiLog(`${a.name}は水の盾を展開した！`);return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};}
-  if(effect==='sleep'&&power<=0){
-    const chance=actorIsPlayer?playerKokoroLinkChance(effectChance??.7):{chance:effectChance??.7,boosted:false};
-    const boostMsg=chance.boosted?'<br>星運上昇で成功率アップ！':'';
-    if(combatRandom()<chance.chance&&tacticalCombatant(defenderIsPlayer,defenderIsPlayer?null:target).freeze<=0){let applied=true;if(defenderIsPlayer){if(typeof traitReceiveStatus==='function')applied=traitReceiveStatus('sleep',()=>{pSleepTurns=2;},actor);else pSleepTurns=2;}else targetEntry.sleepTurns=2;if(applied)appendMultiLog(`${a.name}の「${name}」！${boostMsg}<br>${d.name}はねむり状態になった！`);}else appendMultiLog(`${a.name}の「${name}」！${boostMsg} しかし効かなかった！`);
-    updateMultiBattleView();return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
+  if(resolveMultiSupport(actor,target,move,sourceId,a,d)){
+    return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
   }
   const animated=power>0&&typeof playBattleSkillMotion==='function'?await playBattleSkillMotion(sourceId,impactTargetId,move,{untilImpact:true}):false;
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return {animated:false};

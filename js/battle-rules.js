@@ -696,6 +696,72 @@ async function performSkill110AttackBase(move,actorIsPlayer,actorEntry=null,targ
 async function doAttack(attacker, defender, mv, isPlayer) {
   return typeof runTraitAttack==='function'?runTraitAttack(m=>doAttackBase(attacker,defender,m,isPlayer),mv,isPlayer):doAttackBase(attacker,defender,mv,isPlayer);
 }
+// Legacy battle moves share the animation target in single and three-way battles.
+function legacySupportTarget(move,sourceId,targetId){
+  const effect=move[3], tactical=tacticalSkillProfile(move);
+  const targetsOpponent=effect==='sleep'||effect==='debuff'||(effect==='tactical'&&(tactical?.debuff||tactical?.dispel));
+  return targetsOpponent?targetId:sourceId;
+}
+function restoreSingleBattleHp(isPlayer,sourceId,healing,label){
+  const before=isPlayer?pHp:eHp;
+  if(isPlayer)pHp=Math.min(playerMaxHp(),pHp+healing);
+  else eHp=Math.min(enemyMaxHp(),eHp+healing);
+  const after=isPlayer?pHp:eHp;
+  if(typeof battleHpResult==='function')battleHpResult(sourceId,before,after,{label});
+  return after-before;
+}
+function singleMoveChance(isPlayer,value,fallback){
+  const base=Number.isFinite(value)?value:fallback;
+  return isPlayer?playerKokoroLinkChance(base):{chance:base,boosted:false};
+}
+// A null result continues to damage. Legacy sleep resolves here even with positive power.
+function resolveSingleSupport(attacker,defender,mv,isPlayer,sourceId){
+  const [name,power,,effect,effectChance]=mv;
+  if(effect==='tactical'&&power<=0){
+    return `${attacker.name}の「${name}」！<br>${resolveTacticalSkillEffects(mv,isPlayer)}`;
+  }
+  if(effect==='guard'){
+    if(isPlayer)pGuard=true;else eGuard=true;
+    return `${attacker.name}は身を守った！`;
+  }
+  if(effect==='heal'){
+    const baseHealing=normalBattleHealing(isPlayer ? playerMaxHp() : enemyMaxHp());
+    const healing=typeof traitHealing==='function'?traitHealing(baseHealing,isPlayer):baseHealing;
+    const healed=restoreSingleBattleHp(isPlayer,sourceId,healing,'回復');
+    return `${attacker.name}はHPを${healed}回復した！`;
+  }
+  if(effect==='buff'&&power<=0){
+    if(isPlayer)pAtk=Math.min(1.6,pAtk+.25);else eAtk=Math.min(1.6,eAtk+.25);
+    return `${attacker.name}の攻撃力が上がった！`;
+  }
+  if(effect==='debuff'&&power<=0){
+    if(isPlayer)eAtk=Math.max(.65,eAtk-.2);else pAtk=Math.max(.65,pAtk-.2);
+    return `${defender.name}の攻撃力が下がった！`;
+  }
+  if(effect==='aqua_shield'){
+    if(isPlayer)pAquaShield=true;else eAquaShield=true;
+    return `${attacker.name}は水の盾を展開した！ 次に受ける攻撃ダメージを半減する！`;
+  }
+  if(effect==='sleep'){
+    let msg=`${attacker.name}の「${name}」！`;
+    const chance=singleMoveChance(isPlayer,effectChance,.70);
+    if(chance.boosted)msg+='<br>星運上昇で成功率アップ！';
+    return msg+(combatRandom()<chance.chance?applySleepToTarget(!isPlayer):`<br>しかし、${defender.name}には効かなかった！`);
+  }
+  return null;
+}
+function singleHitStatusMessage(effect,effectChance,isPlayer){
+  let fallback, apply;
+  switch(effect){
+    case 'poison': fallback=.5;apply=applyPoisonToTarget;break;
+    case 'paralysis': fallback=.3;apply=applyParalysisToTarget;break;
+    case 'confusion': fallback=.6;apply=applyConfusionToTarget;break;
+    default:return '';
+  }
+  const chance=singleMoveChance(isPlayer,effectChance,fallback);
+  const boost=chance.boosted?'<br>星運上昇で成功率アップ！':'';
+  return boost+(combatRandom()<chance.chance?apply(!isPlayer):'');
+}
 async function doAttackBase(attacker, defender, mv, isPlayer) {
   const storyToken=typeof mapStoryBattleToken==='function'?mapStoryBattleToken():null;
   const adoptedMove=skill110BattleMove(mv);
@@ -703,54 +769,13 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
   const [name, power, type, effect, effectChance] = mv;
   const logEl = document.getElementById('log');
   const sourceId=isPlayer?'pVis':'eVis',targetId=isPlayer?'eVis':'pVis';
-  const tactical=tacticalSkillProfile(mv);
-  const supportTargetId=['sleep','debuff'].includes(effect)||(effect==='tactical'&&(tactical?.debuff||tactical?.dispel))?targetId:sourceId;
+  const supportTargetId=legacySupportTarget(mv,sourceId,targetId);
   const supportAnimated=power<=0&&typeof playBattleSkillMotion==='function'?await playBattleSkillMotion(sourceId,supportTargetId,mv,{untilImpact:true}):false;
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return {animated:false};
-  if(effect==='tactical'&&power<=0){
-    logEl.innerHTML=`${attacker.name}の「${name}」！<br>${resolveTacticalSkillEffects(mv,isPlayer)}`;
-    if(typeof captureBattleLog==='function')captureBattleLog();update();
-    return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  // 補助技
-  if (effect === 'guard') {
-    isPlayer ? pGuard=true : eGuard=true;
-    logEl.innerHTML = `${attacker.name}は身を守った！`;if(typeof captureBattleLog==='function')captureBattleLog(); update(); return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  if (effect === 'heal') {
-    const baseHealing=normalBattleHealing(isPlayer ? playerMaxHp() : enemyMaxHp());
-    const healing=typeof traitHealing==='function'?traitHealing(baseHealing,isPlayer):baseHealing;
-    const before = isPlayer ? pHp : eHp;
-    if (isPlayer) pHp = Math.min(playerMaxHp(), pHp+healing);
-    else eHp = Math.min(enemyMaxHp(), eHp+healing);
-    const healed = (isPlayer ? pHp : eHp) - before;
-    if(typeof battleHpResult==='function')battleHpResult(sourceId,before,isPlayer?pHp:eHp,{label:effect==='drain'?'吸収':'回復'});
-    logEl.innerHTML = `${attacker.name}はHPを${healed}回復した！`;if(typeof captureBattleLog==='function')captureBattleLog(); update(); return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  if (effect === 'buff' && power <= 0) {
-    isPlayer ? pAtk=Math.min(1.6,pAtk+.25) : eAtk=Math.min(1.6,eAtk+.25);
-    logEl.innerHTML = `${attacker.name}の攻撃力が上がった！`;if(typeof captureBattleLog==='function')captureBattleLog(); update(); return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  if (effect === 'debuff' && power <= 0) {
-    isPlayer ? eAtk=Math.max(.65,eAtk-.2) : pAtk=Math.max(.65,pAtk-.2);
-    logEl.innerHTML = `${defender.name}の攻撃力が下がった！`;if(typeof captureBattleLog==='function')captureBattleLog(); update(); return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  if (effect === 'aqua_shield') {
-    if (isPlayer) pAquaShield = true; else eAquaShield = true;
-    logEl.innerHTML = `${attacker.name}は水の盾を展開した！ 次に受ける攻撃ダメージを半減する！`;if(typeof captureBattleLog==='function')captureBattleLog();
-    update();
-    return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
-  }
-  if (effect === 'sleep') {
-    let msg = `${attacker.name}の「${name}」！`;
-    const chance=isPlayer?playerKokoroLinkChance(Number.isFinite(effectChance)?effectChance:0.70):{chance:Number.isFinite(effectChance)?effectChance:0.70,boosted:false};
-    if(chance.boosted)msg+='<br>星運上昇で成功率アップ！';
-    if (combatRandom() < chance.chance) {
-      msg += applySleepToTarget(!isPlayer);
-    } else {
-      msg += `<br>しかし、${defender.name}には効かなかった！`;
-    }
-    logEl.innerHTML = msg;if(typeof captureBattleLog==='function')captureBattleLog();
+  const supportMessage=resolveSingleSupport(attacker,defender,mv,isPlayer,sourceId);
+  if(supportMessage!==null){
+    logEl.innerHTML=supportMessage;
+    if(typeof captureBattleLog==='function')captureBattleLog();
     update();
     return typeof finishBattleSkillMotion==='function'?await finishBattleSkillMotion(supportAnimated):{animated:supportAnimated};
   }
@@ -813,11 +838,7 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
   if (r < 1) msg += `<br>効果はいまひとつ……（属性倍率×${Number(r.toFixed(2))}）`;
   if (effect === 'drain') {
     const healing = adjustedBattleHealing(typeof traitHealing==='function'?traitHealing(Math.floor(dmg/2),isPlayer):Math.floor(dmg/2));
-    const before = isPlayer ? pHp : eHp;
-    if (isPlayer) pHp = Math.min(playerMaxHp(), pHp+healing);
-    else eHp = Math.min(enemyMaxHp(), eHp+healing);
-    const healed = (isPlayer ? pHp : eHp) - before;
-    if(typeof battleHpResult==='function')battleHpResult(sourceId,before,isPlayer?pHp:eHp,{label:effect==='drain'?'吸収':'回復'});
+    const healed=restoreSingleBattleHp(isPlayer,sourceId,healing,'吸収');
     msg += `<br>HPを${healed}吸収した！`;
   }
   if(isPlayer){const linkHeal=applyPlayerKokoroLinkLifeSteal(actualDamage);if(linkHeal)msg+=`<br>${linkHeal}`;}
@@ -851,32 +872,9 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
     const guarded=isPlayer&&typeof consumeKokoroLinkRecoilGuard==='function'&&consumeKokoroLinkRecoilGuard(activeInstance);
     if(guarded)msg+='<br>炎身不動が反動ダメージを無効化！';else{const before=isPlayer?pHp:eHp;if (isPlayer) pHp = Math.max(0, pHp - recoilDamage); else eHp = Math.max(0, eHp - recoilDamage);if(typeof battleHpResult==='function')battleHpResult(sourceId,before,isPlayer?pHp:eHp,{label:'反動',damage:recoilDamage});msg += `<br>${attacker.name}は反動で${recoilDamage}ダメージ！`;}
   }
-  if (effect === 'poison' && (isPlayer ? eHp > 0 : pHp > 0)) {
-    const chance=isPlayer?playerKokoroLinkChance(Number.isFinite(effectChance)?effectChance:0.5):{chance:Number.isFinite(effectChance)?effectChance:0.5,boosted:false};
-    if(chance.boosted)msg+='<br>星運上昇で成功率アップ！';
-    if(combatRandom()<chance.chance)
-    msg += applyPoisonToTarget(!isPlayer);
-  }
-  if (effect === 'paralysis' && (isPlayer ? eHp > 0 : pHp > 0)) {
-    const chance=isPlayer?playerKokoroLinkChance(Number.isFinite(effectChance)?effectChance:0.30):{chance:Number.isFinite(effectChance)?effectChance:0.30,boosted:false};
-    if(chance.boosted)msg+='<br>星運上昇で成功率アップ！';
-    if(combatRandom()<chance.chance)
-    msg += applyParalysisToTarget(!isPlayer);
-  }
-  if (effect === 'sleep' && (isPlayer ? eHp > 0 : pHp > 0)) {
-    const chance=isPlayer?playerKokoroLinkChance(Number.isFinite(effectChance)?effectChance:0.70):{chance:Number.isFinite(effectChance)?effectChance:0.70,boosted:false};
-    if(chance.boosted)msg+='<br>星運上昇で成功率アップ！';
-    if(combatRandom()<chance.chance)
-    msg += applySleepToTarget(!isPlayer);
-  }
-  if (effect === 'confusion' && (isPlayer ? eHp > 0 : pHp > 0)) {
-    const chance=isPlayer?playerKokoroLinkChance(Number.isFinite(effectChance)?effectChance:0.60):{chance:Number.isFinite(effectChance)?effectChance:0.60,boosted:false};
-    if(chance.boosted)msg+='<br>星運上昇で成功率アップ！';
-    if(combatRandom()<chance.chance)
-    msg += applyConfusionToTarget(!isPlayer);
-  }
+  if(isPlayer?eHp>0:pHp>0)msg+=singleHitStatusMessage(effect,effectChance,isPlayer);
   if (effect === 'repeat_attack' && (isPlayer ? eHp > 0 : pHp > 0)) {
-    const chance=isPlayer?playerKokoroLinkChance(Number.isFinite(effectChance)?effectChance:0.30):{chance:Number.isFinite(effectChance)?effectChance:0.30,boosted:false};
+    const chance=singleMoveChance(isPlayer,effectChance,.30);
     if(chance.boosted)msg+='<br>星運上昇で成功率アップ！';
     if(combatRandom()<chance.chance){
     if(typeof finishBattleSkillMotion==='function')await finishBattleSkillMotion(animated);
