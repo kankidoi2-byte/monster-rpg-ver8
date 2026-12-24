@@ -276,47 +276,45 @@ function renderSkillEdit({preservePosition=false}={}){
     return `<div class="card ${skillCardClass(skillTypes(sk))}">${typeof tcgSkillCardMarkup==='function'?tcgSkillCardMarkup(sk,{unit:mon}):skillCardHeader(sk)+skillCardStats(sk)}${skillCardEffect(skillToMove(id))}<button${tutorialTarget} ${practice?.replay?'disabled':''} onclick="unequipSkill(${idx})" style="background:linear-gradient(135deg,#7f1d1d,#991b1b)">外す</button></div>`;
   }).join('') || '<div class="card">技が未装備です。</div>';
   const skillPool = typeof SKILL110_CATALOG !== 'undefined' ? SKILL110_CATALOG : (mon.entityKind === 'character' ? CHARACTER_MOVE_CARDS : MONSTER_MOVE_CARDS);
-  const filteredCards = skillPool.filter(sk => {
-    if(practice)return sk.id==='s110_061';
-    const allowed = isSkillAllowedForMonster(sk.id, mon);
-    const slotOk = equipped.length < 3;
-    const costOk = used + sk.cost <= limit;
-    const avail = availableSkillCount(sk.id);
-    const can = allowed && slotOk && costOk && avail > 0;
-    if (keyword && !sk.name.toLowerCase().includes(keyword)) return false;
-    if (typeFilter !== 'all' && !skillTypes(sk).includes(typeFilter)) return false;
-    if (costFilter !== 'all') {
-      if (['low','high','super','ultimate'].includes(costFilter)) {
-        const tier = sk.cost <= 5 ? 'low' : sk.cost <= 10 ? 'high' : sk.cost <= 20 ? 'super' : 'ultimate';
-        if (tier !== costFilter) return false;
-      } else if (costFilter === '5plus') {
-        if (sk.cost < 5) return false;
-      } else if (sk.cost !== Number(costFilter)) {
-        return false;
-      }
-    }
-    if (equipableOnly && !can) return false;
-    return true;
-  });
-  list.innerHTML = filteredCards.map(sk => {
-    const allowed = isSkillAllowedForMonster(sk.id, mon);
-    const slotOk = equipped.length < 3;
-    const costOk = used + sk.cost <= limit;
-    const avail = availableSkillCount(sk.id);
-    const can = allowed && slotOk && costOk && avail > 0;
-    const wornBySelected=equipped.includes(sk.id);
-    const reasons=[];
-    if(!allowed)reasons.push('この仲間の区分・属性・タグ条件に合いません');
-    if(!slotOk)reasons.push('技枠満杯：装備中の技を1つ外してください');
-    if(!costOk)reasons.push(`コストがあと${used+sk.cost-limit}必要`);
-    if(avail<=0)reasons.push((save.skillCards[sk.id]||0)>0?'所持カードは全て使用中：同じ技を外すか追加で入手':'未所持：技カードの入手が必要');
-    const tutorialTarget=typeof shouldMarkTutorialStellaSkillCard==='function'&&shouldMarkTutorialStellaSkillCard(sk.id,ins.uid);
-    const status=wornBySelected?`<p class="skill-equip-reason" data-skill-equipped-status>${escapeGameHtml(mon.name)}に装備中</p>`:'';
-    const restriction=reasons.length?`<p class="skill-equip-reason">${reasons.join('<br>')}</p>`:'';
-    const action=practice?.replay?'':can||!wornBySelected?`<button${tutorialTarget?' data-tutorial-stella-skill-equip':''} onclick="equipSkill('${sk.id}')" ${can?'':'disabled'}>${can?'装備する':'装備できません'}</button>`:'';
-    return `<div data-skill-card-id="${sk.id}" class="card ${skillCardClass(skillTypes(sk))} ${can?'':'is-disabled'}"${tutorialTarget?' data-tutorial-stella-skill-card':''}>${typeof tcgSkillCardMarkup==='function'?tcgSkillCardMarkup(sk,{unit:mon}):skillCardHeader(sk)+skillCardStats(sk)}<p class="small">所持:${save.skillCards[sk.id]||0} / 使用中:${countEquippedSkill(sk.id)}</p>${skillCardEffect(skillToMove(sk.id))}${status}${restriction}${action}</div>`;
-  }).join('') || '<div class="card" role="status">条件に合う技カードがありません。検索・絞り込みを変更してください。</div>';
+  // This snapshot is valid for one render only. Actions still check the live inventory.
+  const view = {mon, uid:ins.uid, equipped, used, limit, practice, equipableOnly, counts:equippedSkillCardCounts()};
+  list.innerHTML = skillPool
+    .filter(sk => practice ? sk.id==='s110_061' : matchesSkillEditFilters(sk, keyword, typeFilter, costFilter))
+    .map(sk => skillEditCardMarkup(sk, view))
+    .join('') || '<div class="card" role="status">条件に合う技カードがありません。検索・絞り込みを変更してください。</div>';
   restoreSkillEditPosition(position);
+}
+function matchesSkillEditFilters(sk, keyword, typeFilter, costFilter){
+  if (keyword && !sk.name.toLowerCase().includes(keyword)) return false;
+  if (typeFilter !== 'all' && !skillTypes(sk).includes(typeFilter)) return false;
+  if (costFilter === 'all') return true;
+  if (costFilter === '5plus') return sk.cost >= 5;
+  if (['low','high','super','ultimate'].includes(costFilter)){
+    const tier = sk.cost <= 5 ? 'low' : sk.cost <= 10 ? 'high' : sk.cost <= 20 ? 'super' : 'ultimate';
+    return tier === costFilter;
+  }
+  return sk.cost === Number(costFilter);
+}
+function skillEditCardMarkup(sk, {mon, uid, equipped, used, limit, practice, equipableOnly, counts}){
+  const inUse = counts[sk.id] || 0;
+  const owned = save.skillCards[sk.id] || 0;
+  const avail = owned - inUse;
+  const allowed = isSkillAllowedForMonster(sk.id, mon);
+  const slotOk = equipped.length < 3;
+  const costOk = used + sk.cost <= limit;
+  const can = allowed && slotOk && costOk && avail > 0;
+  if (!practice && equipableOnly && !can) return '';
+  const wornBySelected=equipped.includes(sk.id);
+  const reasons=[];
+  if(!allowed)reasons.push('この仲間の区分・属性・タグ条件に合いません');
+  if(!slotOk)reasons.push('技枠満杯：装備中の技を1つ外してください');
+  if(!costOk)reasons.push(`コストがあと${used+sk.cost-limit}必要`);
+  if(avail<=0)reasons.push(owned>0?'所持カードは全て使用中：同じ技を外すか追加で入手':'未所持：技カードの入手が必要');
+  const tutorialTarget=typeof shouldMarkTutorialStellaSkillCard==='function'&&shouldMarkTutorialStellaSkillCard(sk.id,uid);
+  const status=wornBySelected?`<p class="skill-equip-reason" data-skill-equipped-status>${escapeGameHtml(mon.name)}に装備中</p>`:'';
+  const restriction=reasons.length?`<p class="skill-equip-reason">${reasons.join('<br>')}</p>`:'';
+  const action=practice?.replay?'':can||!wornBySelected?`<button${tutorialTarget?' data-tutorial-stella-skill-equip':''} onclick="equipSkill('${sk.id}')" ${can?'':'disabled'}>${can?'装備する':'装備できません'}</button>`:'';
+  return `<div data-skill-card-id="${sk.id}" class="card ${skillCardClass(skillTypes(sk))} ${can?'':'is-disabled'}"${tutorialTarget?' data-tutorial-stella-skill-card':''}>${typeof tcgSkillCardMarkup==='function'?tcgSkillCardMarkup(sk,{unit:mon}):skillCardHeader(sk)+skillCardStats(sk)}<p class="small">所持:${owned} / 使用中:${inUse}</p>${skillCardEffect(skillToMove(sk.id))}${status}${restriction}${action}</div>`;
 }
 function resetSkillFilters(){
   const keyword = document.getElementById('skillSearchInput');
@@ -328,6 +326,19 @@ function resetSkillFilters(){
   if (costFilter) costFilter.value = 'all';
   if (equipableOnly) equipableOnly.checked = false;
   renderSkillEdit();
+}
+function saveSkillEdit(ins, arr, previous){
+  save.equippedSkills[ins.uid] = arr;
+  if(saveGame()===false){
+    save.equippedSkills[ins.uid]=previous;
+    if(typeof showUiNotice==='function')showUiNotice('技カードを保存できませんでした。もう一度お試しください。','warning');
+    renderSkillEdit({preservePosition:true});
+    // A failed write still rebuilt the buttons. Reattach guidance without advancing it.
+    if(typeof tutorialCurrentStepId==='function'&&['stella_skill_unequip','stella_skill_equip'].includes(tutorialCurrentStepId())&&typeof renderTutorialStep==='function')renderTutorialStep();
+    return false;
+  }
+  renderSkillEdit({preservePosition:true}); renderParty();
+  return true;
 }
 function equipSkill(skillId){
   const ins = getInstance(editingSkillUid); if (!ins) return;
@@ -342,16 +353,7 @@ function equipSkill(skillId){
   if (availableSkillCount(skillId) <= 0) { showUiNotice('この技カードの未使用分がありません。','warning'); return; }
   const previous=[...arr];
   arr.push(skillId);
-  save.equippedSkills[ins.uid] = arr;
-  if(saveGame()===false){
-    save.equippedSkills[ins.uid]=previous;
-    if(typeof showUiNotice==='function')showUiNotice('技カードを保存できませんでした。もう一度お試しください。','warning');
-    renderSkillEdit({preservePosition:true});
-    // A failed write still rebuilt the buttons. Reattach guidance without advancing it.
-    if(typeof tutorialCurrentStepId==='function'&&['stella_skill_unequip','stella_skill_equip'].includes(tutorialCurrentStepId())&&typeof renderTutorialStep==='function')renderTutorialStep();
-    return false;
-  }
-  renderSkillEdit({preservePosition:true}); renderParty();
+  if (!saveSkillEdit(ins, arr, previous)) return false;
   if(typeof handleTutorialStellaSkillEquipped==='function')handleTutorialStellaSkillEquipped(skillId,ins.uid);
   return true;
 }
@@ -361,16 +363,7 @@ function unequipSkill(idx){
   if(!Number.isInteger(idx)||idx<0||idx>=arr.length)return false;
   const previous=[...arr];
   arr.splice(idx,1);
-  save.equippedSkills[ins.uid] = arr;
-  if(saveGame()===false){
-    save.equippedSkills[ins.uid]=previous;
-    if(typeof showUiNotice==='function')showUiNotice('技カードを保存できませんでした。もう一度お試しください。','warning');
-    renderSkillEdit({preservePosition:true});
-    // A failed write still rebuilt the buttons. Reattach guidance without advancing it.
-    if(typeof tutorialCurrentStepId==='function'&&['stella_skill_unequip','stella_skill_equip'].includes(tutorialCurrentStepId())&&typeof renderTutorialStep==='function')renderTutorialStep();
-    return false;
-  }
-  renderSkillEdit({preservePosition:true}); renderParty();
+  if (!saveSkillEdit(ins, arr, previous)) return false;
   if(typeof handleTutorialStellaSkillUnequipped==='function')handleTutorialStellaSkillUnequipped(ins.uid);
   return true;
 }

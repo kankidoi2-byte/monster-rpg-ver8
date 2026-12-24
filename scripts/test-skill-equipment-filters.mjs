@@ -39,7 +39,7 @@ r.context.document.getElementById('skillCostFilter').value='all';
 const skillMarkup=()=>{
  r.run('renderSkillEdit()');
  return r.elements.get('skillCardList').innerHTML
-  .split(`data-skill-card-id="${skill}"`)[1].split('data-skill-card-id=')[0];
+  .split(`data-skill-card-id="${skill}"`)[1]?.split('data-skill-card-id=')[0];
 };
 assert.match(skillMarkup(),/>装備する<\/button>/);
 assert.equal(r.run(`equipSkill('${skill}')`),true);
@@ -63,3 +63,18 @@ assert.match(skillMarkup(),/>装備する<\/button>/);
 assert.equal(r.run(`equipSkill('${skill}')`),true);
 assert.match(skillMarkup(),/所持:2 \/ 使用中:2/);
 console.log('PASS equipment card: selected wearer, unavailable other companion, additional copy and actual usage');
+
+// Switching the owner of the last copy must affect the very next render.
+// Exercise the same filter while slot, COST and affinity conditions stay fixed.
+const only=r.context.document.getElementById('skillEquipableOnly');
+only.checked=true;
+r.run(`save.equippedSkills[elna.uid]=[];
+  save.equippedSkills[other.uid]=['s110_041','s110_041'];`);
+assert.equal(skillMarkup(),undefined,'both copies are worn by another companion');
+r.run('save.equippedSkills[other.uid].pop()');
+assert.match(skillMarkup(),/所持:2 \/ 使用中:1/);
+assert.equal(r.run("equipSkill('s110_041')"),true);
+assert.equal(skillMarkup(),undefined,'the last copy just became unavailable');
+assert.equal(r.run('unequipSkill(0)'),true);
+assert.match(skillMarkup(),/>装備する<\/button>/);
+console.log('PASS equipment filter refreshes after a change of wearer, equip and removal');
