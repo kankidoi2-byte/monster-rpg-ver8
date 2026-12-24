@@ -327,19 +327,6 @@ function resetSkillFilters(){
   if (equipableOnly) equipableOnly.checked = false;
   renderSkillEdit();
 }
-function saveSkillEdit(ins, arr, previous){
-  save.equippedSkills[ins.uid] = arr;
-  if(saveGame()===false){
-    save.equippedSkills[ins.uid]=previous;
-    if(typeof showUiNotice==='function')showUiNotice('技カードを保存できませんでした。もう一度お試しください。','warning');
-    renderSkillEdit({preservePosition:true});
-    // A failed write still rebuilt the buttons. Reattach guidance without advancing it.
-    if(typeof tutorialCurrentStepId==='function'&&['stella_skill_unequip','stella_skill_equip'].includes(tutorialCurrentStepId())&&typeof renderTutorialStep==='function')renderTutorialStep();
-    return false;
-  }
-  renderSkillEdit({preservePosition:true}); renderParty();
-  return true;
-}
 function equipSkill(skillId){
   const ins = getInstance(editingSkillUid); if (!ins) return;
   ensureInstanceSkills(ins);
@@ -365,5 +352,18 @@ function unequipSkill(idx){
   arr.splice(idx,1);
   if (!saveSkillEdit(ins, arr, previous)) return false;
   if(typeof handleTutorialStellaSkillUnequipped==='function')handleTutorialStellaSkillUnequipped(ins.uid);
+  return true;
+}
+function saveSkillEdit(ins, arr, previous){
+  save.equippedSkills[ins.uid] = arr;
+  if(saveGame()===false){
+    save.equippedSkills[ins.uid]=previous;
+    if(typeof showUiNotice==='function')showUiNotice('技カードを保存できませんでした。もう一度お試しください。','warning');
+    renderSkillEdit({preservePosition:true});
+    // A failed write still rebuilt the buttons. Reattach guidance without advancing it.
+    if(typeof tutorialCurrentStepId==='function'&&['stella_skill_unequip','stella_skill_equip'].includes(tutorialCurrentStepId())&&typeof renderTutorialStep==='function')renderTutorialStep();
+    return false;
+  }
+  renderSkillEdit({preservePosition:true}); renderParty();
   return true;
 }
