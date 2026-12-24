@@ -9,10 +9,13 @@ let skillSynthesisShortage=false;
 function skillSynthesisOddsMarkup(recipe){
   return recipe.outcomes.map(outcome=>`${skillSynthesisTierLabel(outcome.tier)} ${Math.round(outcome.chance*100)}%`).join(' ／ ');
 }
-function showSkillSynthesis(){
-  skillSynthesisKeepOne=true;
+function clearSynthesisSelection(){
   skillSynthesisSlots=[];
   skillSynthesisShortage=false;
+}
+function showSkillSynthesis(){
+  skillSynthesisKeepOne=true;
+  clearSynthesisSelection();
   show('skillSynthesis');
 }
 function synthesisPractice(){return typeof ProloguePart2Events!=='undefined'&&ProloguePart2Events.practice('synthesis');}
@@ -22,8 +25,7 @@ function currentSynthesisRecipe(){
 function selectSkillSynthesisTier(recipeId){
   if(synthesisPractice()||skillSynthesisUiBusy||!SKILL_SYNTHESIS_TIERS.some(recipe=>recipe.id===recipeId))return;
   skillSynthesisUiTier=recipeId;
-  skillSynthesisSlots=[];
-  skillSynthesisShortage=false;
+  clearSynthesisSelection();
   renderSkillSynthesis();
   document.querySelector?.(`[data-synthesis-id="${recipeId}"]`)?.focus?.({preventScroll:true});
 }
@@ -34,9 +36,10 @@ function synthesisSelection(slots=skillSynthesisSlots){
   return counts;
 }
 function synthesisInventory(recipe){
+  const equipped=equippedSkillCardCounts();
   return skillSynthesisPool(recipe.tier)
     .filter(card=>Number(save.skillCards?.[card.id])>0)
-    .map(card=>({card,owned:Number(save.skillCards[card.id]),equipped:countEquippedSkill(card.id)}))
+    .map(card=>({card,owned:Number(save.skillCards[card.id]),equipped:equipped[card.id]||0}))
     .sort((a,b)=>(b.owned-b.equipped)-(a.owned-a.equipped)||a.card.cost-b.card.cost);
 }
 function synthesisSpare(row,used){
@@ -102,7 +105,17 @@ function changeSkillSynthesisMaterial(id,delta,slot=skillSynthesisSlots.indexOf(
 function synthesisMaterialMarkup(card,selected,owned,equipped,total,recipe){
     return `<article class="panel synthesis-material" data-synthesis-material="${card.id}"><strong>${card.name}</strong><small>${skillTypes(card).map(type=>TN[type]||type).join(' / ')} · COST ${card.cost}</small><p>${equipped===null?'実習用 1枚':`所持 ${owned}枚 ／ 装備 ${equipped}枚`}</p><div class="synthesis-quantity"><button id="synthesis-remove-${card.id}" type="button" aria-label="${card.name}の素材を1枚減らす" onclick="changeSkillSynthesisMaterial('${card.id}',-1)" ${!selected||skillSynthesisUiBusy?'disabled':''}>−</button><span aria-label="選択枚数" data-selected-count="${card.id}">${selected}</span><button id="synthesis-add-${card.id}" type="button" aria-label="${card.name}の素材を1枚増やす" onclick="changeSkillSynthesisMaterial('${card.id}',1)" ${selected>=owned||total>=recipe.required||skillSynthesisUiBusy?'disabled':''}>＋</button></div></article>`;
 }
-function synthesisResultCard(result){return result?`<article id="skillSynthesisResult" class="panel skill-synthesis-card synthesis-result" role="status" aria-live="polite"><span class="synthesis-flash" aria-hidden="true"></span><p class="synthesis-result-tier">${skillSynthesisTierLabel(skillSynthesisTierOf(result))}の技が完成！</p><div class="synthesis-result-card">${skillCardHeader(result)}${skillCardStats(result)}<p>${result.customDesc||result.description||''}</p><details><summary>詳しい効果</summary><p>${result.detailedDesc||''}</p></details><strong>1枚獲得しました</strong></div></article>`:'';}
+function synthesisResultTitle(card){
+  return `${skillSynthesisTierLabel(skillSynthesisTierOf(card))}の技が完成！`;
+}
+function synthesisResultSummary(card){
+  return `${skillCardHeader(card)}${skillCardStats(card)}<p>${card.customDesc||card.description||''}</p>`;
+}
+function synthesisResultCard(result){
+  if(!result)return '';
+  const details=`<details><summary>詳しい効果</summary><p>${result.detailedDesc||''}</p></details>`;
+  return `<article id="skillSynthesisResult" class="panel skill-synthesis-card synthesis-result" role="status" aria-live="polite"><span class="synthesis-flash" aria-hidden="true"></span><p class="synthesis-result-tier">${synthesisResultTitle(result)}</p><div class="synthesis-result-card">${synthesisResultSummary(result)}${details}<strong>1枚獲得しました</strong></div></article>`;
+}
 function renderSynthesisPractice(list,session){
   const model=ProloguePart2Events.trainingModel(),recipe=SKILL_SYNTHESIS_TIERS[0];
   const back='<button type="button" data-story-return onclick="ProloguePart2Events.finishPractice()">物語に戻る</button>';
@@ -143,9 +156,8 @@ function renderSkillSynthesis(){
   if(session)return renderSynthesisPractice(list,session);
   if(skillSynthesisUiOwner!==save){
     skillSynthesisUiOwner=save;
-    skillSynthesisSlots=[];
     skillSynthesisKeepOne=true;
-    skillSynthesisShortage=false;
+    clearSynthesisSelection();
   }
   const recipe=currentSynthesisRecipe(),rows=synthesisInventory(recipe),used=synthesisSelection();
   const remaining=recipe.required-skillSynthesisSlots.length;
@@ -177,7 +189,7 @@ function renderSkillSynthesis(){
 function showSynthesisResult(card,recipe){
   const canRepeat=autoSynthesisSlots(recipe,synthesisInventory(recipe),[]).length===recipe.required;
   const answer=gameConfirm({
-    title:`${skillSynthesisTierLabel(skillSynthesisTierOf(card))}の技が完成！`,
+    title:synthesisResultTitle(card),
     cancelLabel:'閉じる',okLabel:'続けておまかせ'
   });
   const dialog=document.querySelector('#gameConfirmDialog');
@@ -185,7 +197,7 @@ function showSynthesisResult(card,recipe){
     dialog.classList.add('synthesis-result-dialog');
     dialog.querySelector('#gameConfirmTitle').insertAdjacentHTML('afterend',
       `<div id="skillSynthesisResult" class="synthesis-result-card">
-        ${skillCardHeader(card)}${skillCardStats(card)}<p>${card.customDesc||card.description||''}</p><strong>1枚獲得しました</strong>
+        ${synthesisResultSummary(card)}<strong>1枚獲得しました</strong>
       </div>`);
     dialog.setAttribute('aria-describedby','skillSynthesisResult');
     dialog.querySelector('[data-game-confirm-action="ok"]').disabled=!canRepeat;
@@ -223,8 +235,7 @@ async function confirmSkillSynthesis(){
       showUiNotice(completed.reason||'合成を保存できませんでした。','error');
       return;
     }
-    skillSynthesisSlots=[];
-    skillSynthesisShortage=false;
+    clearSynthesisSelection();
     renderSkillSynthesis();
     again=await showSynthesisResult(SKILL_BY_ID[completed.resultId],preview.recipe);
   }catch(error){

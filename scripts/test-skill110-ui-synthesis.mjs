@@ -79,3 +79,22 @@ assert.equal(picks(),'s110_107,s110_107');
 assert.equal((markup().match(/data-slot=/g)||[]).length,2);
 assert.match(markup(),/最強 100%/);
 console.log('PASS synthesis UI: ordered slots, reranking, keep one, equipment, shortage, cancel, results, failure/retry and profile reset.');
+
+// A tier change and a successful craft clear materials but preserve the checkbox.
+// A new visit or a different profile must restore the default instead.
+const selectionState=()=>JSON.parse(r.run('JSON.stringify([skillSynthesisSlots,skillSynthesisShortage,skillSynthesisKeepOne])'));
+r.run(`save=initSave();save.skillCards={s110_001:4};save.equippedSkills={};
+  renderSkillSynthesis();setSynthesisKeepOne(false);autoSelectSynthesis()`);
+assert.deepEqual(selectionState(),[[],true,false]);
+r.run("selectSkillSynthesisTier('synth_tier_low_v1')");
+assert.deepEqual(selectionState(),[[],false,false]);
+r.run('autoSelectSynthesis()');
+assert.deepEqual(selectionState(),[['s110_001','s110_001','s110_001'],false,false]);
+confirmed=true;
+await r.run('confirmSkillSynthesis()');
+assert.deepEqual(selectionState(),[[],false,false]);
+r.run('autoSelectSynthesis();showSkillSynthesis()');
+assert.deepEqual(selectionState(),[[],false,true]);
+r.run('setSynthesisKeepOne(false);autoSelectSynthesis();save=structuredClone(save);renderSkillSynthesis()');
+assert.deepEqual(selectionState(),[[],false,true]);
+console.log('PASS synthesis selection, shortage and checkbox lifetimes');
