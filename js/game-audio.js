@@ -10,6 +10,8 @@
     'battle:strong': 'battle_strong', 'battle:nushi': 'battle_nushi' };
   const PACK_1_EFFECTS = ['tap','confirm','cancel','menuOpen','menuClose','slashHeavy','slashLight','fire','kokoroLink','victory'];
   const UI_EFFECTS = new Set(['tap','confirm','cancel','menuOpen','menuClose','tab','page','error','notify','save','start','text']);
+  // Short pieces of music. They play once like an effect, but follow the BGM volume and mute.
+  const BGM_CUES = new Set(['victory']);
   let extraEffectsPreloaded = false;
   const settings = { bgmVolume: 0.5, seVolume: 0.8, bgmMuted: false, seMuted: false };
   let context = null, bgmGain = null, seGain = null, unlocked = false;
@@ -259,21 +261,23 @@
   }
   function playEffect(key, delaySec, token, group = 0) {
     if (key === 'critical') return Promise.resolve(false); // Reserved asset, no critical-hit rule.
-    if (!unlocked || !context || settings.seMuted || settings.seVolume === 0 || typeof key !== 'string' || hidden()) return Promise.resolve(false);
+    const kind = BGM_CUES.has(key) ? 'bgm' : 'se';
+    const silenced = () => settings[kind + 'Muted'] || settings[kind + 'Volume'] === 0;
+    if (!unlocked || !context || silenced() || typeof key !== 'string' || hidden()) return Promise.resolve(false);
     const delay = Number(delaySec);
     const at = context.currentTime + (Number.isFinite(delay) ? Math.max(0, delay) : 0);
     const lastRequest = requestedEffects.get(key);
     if (lastRequest !== undefined && Math.abs(at - lastRequest) < 0.025) return Promise.resolve(false);
     requestedEffects.set(key, at);
     function startSound(sound) {
-      if (settings.seMuted || settings.seVolume === 0 || hidden() || (token !== null && token !== generation) || sound.offset >= sound.buffer.duration) return false;
+      if (silenced() || hidden() || (token !== null && token !== generation) || sound.offset >= sound.buffer.duration) return false;
       if (group && (group !== impactGroup || context.currentTime - at > 0.075)) return false;
       const startAt = Math.max(context.currentTime, at);
       const lastStart = startedEffects.get(key);
       if (lastStart !== undefined && Math.abs(startAt - lastStart) < 0.025) return false;
       const source = context.createBufferSource();
       source.buffer = sound.buffer;
-      source.connect(seGain);
+      source.connect(kind === 'bgm' ? bgmGain : seGain);
       const effect = { key, source, startAt, group };
       effects.add(effect);
       source.onended = () => { effects.delete(effect); disconnect(source); };

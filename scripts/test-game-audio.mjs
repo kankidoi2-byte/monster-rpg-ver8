@@ -215,6 +215,66 @@ function makeHarness(options = {}) {
   assert.equal(h.se('victory').length, victoryCount + 1, 'other battles still use the victory fanfare');
 }
 
+for (const silence of ['mute', 'zero volume']) {
+  const h = makeHarness();
+  await h.api.unlock();
+  if (silence === 'mute') h.api.setMuted('bgm', true);
+  else h.api.setVolume('bgm', 0);
+  await h.api.beginBattle('battle:grassland');
+  h.ctx.advance(2);
+  await h.api.endBattle(true);
+  assert.equal(h.se('victory').length, 0, `BGM ${silence} suppresses the victory fanfare`);
+  assert.equal(await h.api.playSe('tap'), true);
+  assert.equal(h.se('tap')[0].connected.gain.value, 0.8, 'ordinary effects keep their own volume');
+}
+
+{
+  const h = makeHarness();
+  await h.api.unlock();
+  h.api.setMuted('se', true);
+  h.api.setVolume('bgm', 0.35);
+  await h.api.beginBattle('battle:grassland');
+  h.ctx.advance(2);
+  assert.equal(await h.api.playSe('tap'), false);
+  assert.equal(await h.api.endBattle(true), true, 'SE mute leaves the fanfare audible');
+  const [cue] = h.se('victory');
+  assert.equal(cue.loop, false);
+  assert.equal(cue.connected.gain.value, 0.35);
+  h.ctx.advance(0.8); // 0.6 s battle fade, then 0.2 s of the fanfare.
+  assert.ok(cue.startAt < h.ctx.currentTime && !cue.ended);
+  h.api.setVolume('bgm', 0.2);
+  assert.equal(cue.connected.gain.value, 0.2);
+  h.api.setMuted('bgm', true);
+  assert.deepEqual(cue.connected.gain.events.at(-1), { type: 'set', value: 0, at: h.ctx.currentTime });
+}
+
+{
+  // The gold drift record requests victory directly via gameAudioPlay, outside a battle.
+  const h = makeHarness();
+  await h.api.unlock();
+  await h.api.setScene('home');
+  h.api.setMuted('bgm', true);
+  assert.equal(await h.api.playSe('victory'), false);
+  assert.equal(await h.api.playSe('confirm'), true, 'ordinary drift records still use SE');
+  h.api.setMuted('bgm', false);
+  h.api.setMuted('se', true);
+  assert.equal(await h.api.playSe('victory'), true);
+  assert.equal(h.se('victory')[0].connected, h.gains[0], 'gold drift record uses BGM');
+}
+
+{
+  const h = makeHarness();
+  h.hold(manifest.se.victory.file);
+  const unlocking = h.api.unlock();
+  await flush();
+  const cue = h.api.playSe('victory');
+  h.api.setMuted('bgm', true);
+  h.release(manifest.se.victory.file);
+  await unlocking;
+  assert.equal(await cue, false, 'BGM mute during loading prevents a late fanfare');
+  assert.equal(h.se('victory').length, 0);
+}
+
 {
   const h = makeHarness();
   await h.api.setScene('home');
