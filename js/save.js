@@ -557,39 +557,61 @@ function quarantineExpeditionEntry(payload,entry,report=[]){
   payload.quarantine.invalidExpeditions.push(entry);
   report.push('破損した遠征記録を隔離し、仲間を戻しました');
 }
+// Both load and save repair this object in place. Capture legacy data before
+// renaming IDs and resolve UID references only after repairing the roster.
 function repairSave(payload,report=[]){
   captureSkill110Backup(payload);
   migrateRenamedMonsterIds(payload,report);
   payload.autoBattle=normalizeAutoBattle(payload.autoBattle);
   payload.gBless=normalizeGBless(payload.gBless);
   payload.strongIncenseRemainingDepartures=Math.min(10,nonNegativeInteger(payload.strongIncenseRemainingDepartures));
-  const defaults=initSave();payload.schemaVersion=SAVE_SCHEMA_VERSION;
+  const defaults=initSave();
+  payload.schemaVersion=SAVE_SCHEMA_VERSION;
   if(!isSaveObject(payload.saveMeta))payload.saveMeta={...defaults.saveMeta,migrations:[]};
   if(!Array.isArray(payload.saveMeta.migrations))payload.saveMeta.migrations=[];
+  payload.driftRecord=driftRecordState(payload.driftRecord);
+  repairSaveReceipts(payload);
+  const seenUids=repairSaveRoster(payload,defaults,report);
+  repairSaveInventory(payload,defaults);
+  payload.worldMap=normalizeWorldMapSaveState(payload.worldMap);
+  payload.mapStories=normalizeMapStories(payload.mapStories);
+  payload.history=isSaveObject(payload.history)?payload.history:defaults.history;
+  payload.history.wins=nonNegativeInteger(payload.history.wins);
+  payload.history.logs=Array.isArray(payload.history.logs)?payload.history.logs.filter(x=>typeof x==='string').slice(-30):[];
+  repairSaveSkills(payload,seenUids,report);
+  payload.itemDex=Array.isArray(payload.itemDex)?[...new Set(payload.itemDex.filter(x=>typeof x==='string'))]:[];
+  payload.goldenLandMapReady=payload.goldenLandMapReady===true&&payload.items.golden_land_map>0;
+  repairSaveMapAndExpeditions(payload,defaults,seenUids,report);
+  repairSaveContractor(payload);
+  repairSaveProgress(payload,defaults,report);
+  return payload;
+}
+
+function uniqueNonEmptySaveIds(value){
+  return Array.isArray(value)?[...new Set(value.filter(id=>typeof id==='string'&&id))]:[];
+}
+
+function repairSaveReceipts(payload){
   // Old receipts represent an already-claimed prefix. Defer expansion until a
   // receiving transaction can persist the inbox-based migration atomically.
-  payload.driftRecord=driftRecordState(payload.driftRecord);
   payload.giftReceiptVersion=payload.giftReceiptVersion===1?1:0;
   payload.lifeQuestClaimedIds=Array.isArray(payload.lifeQuestClaimedIds)?[...new Set(payload.lifeQuestClaimedIds.filter(id=>typeof id==='string'))]:[];
   if(payload.giftReceiptVersion!==1)payload.lifeQuestClaimedIds=payload.lifeQuestClaimedIds.slice(-500);
   if(typeof UpdateReleases!=='undefined')payload.updateRewards=UpdateReleases.normalize(payload.updateRewards);
-  payload.giftClaimedIds=Array.isArray(payload.giftClaimedIds)?[...new Set(payload.giftClaimedIds.filter(id=>typeof id==='string'&&id))]:[];
-  payload.giftHistory=Array.isArray(payload.giftHistory)?payload.giftHistory.filter(g=>isSaveObject(g)&&typeof g.key==='string'&&Array.isArray(g.rewards)&&Number.isFinite(Date.parse(g.receivedAt))&&Date.now()-Date.parse(g.receivedAt)<=90*86400000).sort((a,b)=>Date.parse(b.receivedAt)-Date.parse(a.receivedAt)).slice(0,200):[];
+  payload.giftClaimedIds=uniqueNonEmptySaveIds(payload.giftClaimedIds);
+  const history=Array.isArray(payload.giftHistory)?payload.giftHistory:[];
+  payload.giftHistory=history.filter(g=>isSaveObject(g)&&typeof g.key==='string'&&Array.isArray(g.rewards)
+    &&Number.isFinite(Date.parse(g.receivedAt))&&Date.now()-Date.parse(g.receivedAt)<=90*86400000)
+    .sort((a,b)=>Date.parse(b.receivedAt)-Date.parse(a.receivedAt)).slice(0,200);
+}
+
+function repairSaveRoster(payload,defaults,report){
   if(!isSaveObject(payload.quarantine))payload.quarantine=defaults.quarantine;
   ['unknownInstances','unknownCaughtIds','invalidExpeditions'].forEach(key=>{if(!Array.isArray(payload.quarantine[key]))payload.quarantine[key]=[];});
-  const knownMonsterIds=new Set((typeof M!=='undefined'&&Array.isArray(M)?M:[]).map(mon=>mon.id));const canValidateMonsters=knownMonsterIds.size>0;
+  const knownMonsterIds=new Set((typeof M!=='undefined'&&Array.isArray(M)?M:[]).map(mon=>mon.id));
+  const canValidateMonsters=knownMonsterIds.size>0;
   if(typeof payload.homeFavoriteId!=='string'||(canValidateMonsters&&!knownMonsterIds.has(payload.homeFavoriteId)))payload.homeFavoriteId=null;
-  const rawInstances=Array.isArray(payload.instances)?payload.instances:[];const seenUids=new Set();payload.instances=[];
-  rawInstances.forEach((entry,index)=>{
-    if(!isSaveObject(entry)||typeof entry.id!=='string'){report.push(`不正な個体データ${index+1}件目を隔離`);payload.quarantine.unknownInstances.push(entry);return;}
-    if(canValidateMonsters&&!knownMonsterIds.has(entry.id)){report.push(`未知のモンスターID ${entry.id} を隔離`);payload.quarantine.unknownInstances.push(entry);return;}
-    let instanceUid=typeof entry.uid==='string'&&entry.uid?entry.uid:'';
-    if(!instanceUid||seenUids.has(instanceUid)){instanceUid=`repair_${Date.now().toString(36)}_${index.toString(36)}`;report.push('欠損・重複した個体UIDを再発行');}
-    seenUids.add(instanceUid);entry.uid=instanceUid;entry.level=clampLevel(nonNegativeInteger(entry.level,1));entry.exp=isMaxLevel(entry.level)?0:nonNegativeInteger(entry.exp);entry.locked=entry.locked===true;
-    if(Array.isArray(entry.alchemy?.exclusiveSkillIds))entry.alchemy.exclusiveSkillIds=entry.alchemy.exclusiveSkillIds.map(repairSkillId).filter(x=>typeof x==='string');
-    if(typeof by==='function' && by(entry.id)?.entityKind==='monster')entry.evolutionOffset=monsterEvolutionOffset(entry);
-    payload.instances.push(entry);
-  });
+  const seenUids=repairSaveInstances(payload,knownMonsterIds,report);
   if(!payload.saveMeta.migrations.includes('character_first_lock_v1')){
     const seenCharacters=new Set();
     payload.instances.forEach(ins=>{
@@ -600,49 +622,145 @@ function repairSave(payload,report=[]){
     report.push('既存キャラクターの各形態の先頭個体を保護');
   }
   const rawCaught=Array.isArray(payload.caught)?payload.caught:[];
-  payload.caught=[...new Set(rawCaught.filter(id=>{const valid=typeof id==='string'&&(!canValidateMonsters||knownMonsterIds.has(id));if(!valid&&typeof id==='string')payload.quarantine.unknownCaughtIds.push(id);return valid;}).concat(payload.instances.map(entry=>entry.id)))];
-  payload.levels=isSaveObject(payload.levels)?payload.levels:{};payload.exp=isSaveObject(payload.exp)?payload.exp:{};
+  const validCaught=rawCaught.filter(id=>{
+    const valid=typeof id==='string'&&(!canValidateMonsters||knownMonsterIds.has(id));
+    if(!valid&&typeof id==='string')payload.quarantine.unknownCaughtIds.push(id);
+    return valid;
+  });
+  payload.caught=[...new Set(validCaught.concat(payload.instances.map(entry=>entry.id)))];
+  payload.levels=isSaveObject(payload.levels)?payload.levels:{};
+  payload.exp=isSaveObject(payload.exp)?payload.exp:{};
   Object.keys(payload.levels).forEach(id=>{payload.levels[id]=clampLevel(nonNegativeInteger(payload.levels[id],1));});
-  payload.instances.forEach(entry=>{payload.levels[entry.id]=clampLevel(Math.max(nonNegativeInteger(payload.levels[entry.id],1),entry.level));payload.exp[entry.id]=isMaxLevel(payload.levels[entry.id])?0:Math.max(nonNegativeInteger(payload.exp[entry.id]),entry.exp);});
+  payload.instances.forEach(entry=>{
+    payload.levels[entry.id]=clampLevel(Math.max(nonNegativeInteger(payload.levels[entry.id],1),entry.level));
+    payload.exp[entry.id]=isMaxLevel(payload.levels[entry.id])?0:Math.max(nonNegativeInteger(payload.exp[entry.id]),entry.exp);
+  });
   payload.party=[...new Set(Array.isArray(payload.party)?payload.party:[])].filter(value=>seenUids.has(value)).slice(0,3);
   payload.partyPresets=normalizePartyPresets(payload.partyPresets,seenUids);
-  payload.items=isSaveObject(payload.items)?payload.items:{};Object.entries(defaults.items).forEach(([key,value])=>{payload.items[key]=nonNegativeInteger(payload.items[key],value);});Object.keys(payload.items).forEach(key=>{payload.items[key]=nonNegativeInteger(payload.items[key]);});
+  return seenUids;
+}
+
+function repairSaveInstances(payload,knownMonsterIds,report){
+  const rawInstances=Array.isArray(payload.instances)?payload.instances:[];
+  const seenUids=new Set();
+  payload.instances=[];
+  rawInstances.forEach((entry,index)=>{
+    if(!isSaveObject(entry)||typeof entry.id!=='string'){
+      report.push(`不正な個体データ${index+1}件目を隔離`);
+      payload.quarantine.unknownInstances.push(entry);
+      return;
+    }
+    if(knownMonsterIds.size&&!knownMonsterIds.has(entry.id)){
+      report.push(`未知のモンスターID ${entry.id} を隔離`);
+      payload.quarantine.unknownInstances.push(entry);
+      return;
+    }
+    let instanceUid=typeof entry.uid==='string'&&entry.uid?entry.uid:'';
+    if(!instanceUid||seenUids.has(instanceUid)){
+      instanceUid=`repair_${Date.now().toString(36)}_${index.toString(36)}`;
+      report.push('欠損・重複した個体UIDを再発行');
+    }
+    seenUids.add(instanceUid);
+    entry.uid=instanceUid;
+    entry.level=clampLevel(nonNegativeInteger(entry.level,1));
+    entry.exp=isMaxLevel(entry.level)?0:nonNegativeInteger(entry.exp);
+    entry.locked=entry.locked===true;
+    if(Array.isArray(entry.alchemy?.exclusiveSkillIds))entry.alchemy.exclusiveSkillIds=entry.alchemy.exclusiveSkillIds.map(repairSkillId).filter(x=>typeof x==='string');
+    if(typeof by==='function' && by(entry.id)?.entityKind==='monster')entry.evolutionOffset=monsterEvolutionOffset(entry);
+    payload.instances.push(entry);
+  });
+  return seenUids;
+}
+
+function repairSaveInventory(payload,defaults){
+  payload.items=isSaveObject(payload.items)?payload.items:{};
+  Object.entries(defaults.items).forEach(([key,value])=>{payload.items[key]=nonNegativeInteger(payload.items[key],value);});
+  Object.keys(payload.items).forEach(key=>{payload.items[key]=nonNegativeInteger(payload.items[key]);});
+  // Infer prior alchemy from the full experience log before it is capped at 20.
   payload.homeMissions=normalizeHomeMissions(payload.homeMissions,payload);
-  payload.coins=nonNegativeInteger(payload.coins);payload.alchemyResonance=normalizeAlchemyResonance(payload.alchemyResonance);
-  payload.worldMap=normalizeWorldMapSaveState(payload.worldMap);
-  payload.mapStories=normalizeMapStories(payload.mapStories);
-  payload.history=isSaveObject(payload.history)?payload.history:defaults.history;payload.history.wins=nonNegativeInteger(payload.history.wins);payload.history.logs=Array.isArray(payload.history.logs)?payload.history.logs.filter(x=>typeof x==='string').slice(-30):[];
-  payload.skillCards=isSaveObject(payload.skillCards)?payload.skillCards:{};payload.equippedSkills=isSaveObject(payload.equippedSkills)?payload.equippedSkills:{};
+  payload.coins=nonNegativeInteger(payload.coins);
+  payload.alchemyResonance=normalizeAlchemyResonance(payload.alchemyResonance);
+}
+
+function repairSaveSkills(payload,seenUids,report){
+  payload.skillCards=isSaveObject(payload.skillCards)?payload.skillCards:{};
+  payload.equippedSkills=isSaveObject(payload.equippedSkills)?payload.equippedSkills:{};
   migrateSkill110Save(payload,report);
-  let migratedSkillIds=false;const normalizedSkillCards={};Object.entries(payload.skillCards).forEach(([id,count])=>{const normalizedId=repairSkillId(id);if(normalizedId!==id)migratedSkillIds=true;normalizedSkillCards[normalizedId]=Math.max(nonNegativeInteger(normalizedSkillCards[normalizedId]),nonNegativeInteger(count));});payload.skillCards=normalizedSkillCards;
-  Object.keys(payload.equippedSkills).forEach(key=>{if(!seenUids.has(key))delete payload.equippedSkills[key];else payload.equippedSkills[key]=Array.isArray(payload.equippedSkills[key])?payload.equippedSkills[key].filter(x=>typeof x==='string').map(id=>{const normalizedId=repairSkillId(id);if(normalizedId!==id)migratedSkillIds=true;return normalizedId;}):[];});
-  if(migratedSkillIds&&!payload.saveMeta.migrations.includes('fixed_skill_ids_v1')){payload.saveMeta.migrations.push('fixed_skill_ids_v1');report.push('旧技IDを固定skillIdへ移行');}
-  payload.itemDex=Array.isArray(payload.itemDex)?[...new Set(payload.itemDex.filter(x=>typeof x==='string'))]:[];payload.goldenLandMapReady=payload.goldenLandMapReady===true&&payload.items.golden_land_map>0;
-  const knownMapIds=new Set((typeof MAPS!=='undefined'&&Array.isArray(MAPS)?MAPS:[]).map(map=>map.id));const validDistances=new Set(['short','medium','long']);
+  let migratedSkillIds=false;
+  const normalizeId=id=>{
+    const normalizedId=repairSkillId(id);
+    if(normalizedId!==id)migratedSkillIds=true;
+    return normalizedId;
+  };
+  const normalizedSkillCards={};
+  Object.entries(payload.skillCards).forEach(([id,count])=>{
+    const normalizedId=normalizeId(id);
+    normalizedSkillCards[normalizedId]=Math.max(nonNegativeInteger(normalizedSkillCards[normalizedId]),nonNegativeInteger(count));
+  });
+  payload.skillCards=normalizedSkillCards;
+  Object.keys(payload.equippedSkills).forEach(key=>{
+    if(!seenUids.has(key)){delete payload.equippedSkills[key];return;}
+    const skills=payload.equippedSkills[key];
+    payload.equippedSkills[key]=Array.isArray(skills)?skills.filter(x=>typeof x==='string').map(normalizeId):[];
+  });
+  if(migratedSkillIds&&!payload.saveMeta.migrations.includes('fixed_skill_ids_v1')){
+    payload.saveMeta.migrations.push('fixed_skill_ids_v1');
+    report.push('旧技IDを固定skillIdへ移行');
+  }
+}
+
+function repairSaveMapAndExpeditions(payload,defaults,seenUids,report){
+  const knownMapIds=new Set((typeof MAPS!=='undefined'&&Array.isArray(MAPS)?MAPS:[]).map(map=>map.id));
+  const validDistances=new Set(['short','medium','long']);
   payload.mapDex=Array.isArray(payload.mapDex)?[...new Set(payload.mapDex.filter(id=>typeof id==='string'&&(!knownMapIds.size||knownMapIds.has(id))))]:[];
-  payload.expeditions=isSaveObject(payload.expeditions)?payload.expeditions:defaults.expeditions;payload.expeditions.completedCount=nonNegativeInteger(payload.expeditions.completedCount);
+  payload.expeditions=isSaveObject(payload.expeditions)?payload.expeditions:defaults.expeditions;
+  payload.expeditions.completedCount=nonNegativeInteger(payload.expeditions.completedCount);
   const rawExpeditions=Array.isArray(payload.expeditions.active)?payload.expeditions.active:[];
   payload.expeditions.active=rawExpeditions.flatMap(entry=>{
     const members=Array.isArray(entry?.memberUids)?[...new Set(entry.memberUids)].filter(value=>seenUids.has(value)):[];
-    const valid=isSaveObject(entry)&&typeof entry.id==='string'&&/^[A-Za-z0-9_:-]+$/.test(entry.id)&&(!knownMapIds.size||knownMapIds.has(entry.mapId))&&validDistances.has(entry.distanceId)&&members.length>=1&&members.length<=3;
+    const valid=isSaveObject(entry)&&typeof entry.id==='string'&&/^[A-Za-z0-9_:-]+$/.test(entry.id)
+      &&(!knownMapIds.size||knownMapIds.has(entry.mapId))&&validDistances.has(entry.distanceId)
+      &&members.length>=1&&members.length<=3;
     const repaired=valid?validateExpeditionEntry(entry):null;
     if(!repaired){quarantineExpeditionEntry(payload,entry,report);return [];}
     repaired.memberUids=members;
     return [repaired];
   });
+}
+
+function repairSaveContractor(payload){
   payload.contractor=isSaveObject(payload.contractor)?payload.contractor:contractorSaveDefaults();
-  payload.contractor.systemVersion=Math.max(1,nonNegativeInteger(payload.contractor.systemVersion,1));
-  payload.contractor.exp=Math.min(CONTRACTOR_SAVE_EXP_CAP,nonNegativeInteger(payload.contractor.exp));
-  payload.contractor.claimedRankRewards=[...new Set((Array.isArray(payload.contractor.claimedRankRewards)?payload.contractor.claimedRankRewards:[]).map(value=>nonNegativeInteger(value)).filter(value=>value>=2&&value<=50))];
-  payload.contractor.expEventIds=[...new Set((Array.isArray(payload.contractor.expEventIds)?payload.contractor.expEventIds:[]).filter(value=>typeof value==='string'&&value))];
-  payload.contractor.unlockedTitleIds=[...new Set((Array.isArray(payload.contractor.unlockedTitleIds)?payload.contractor.unlockedTitleIds:[]).filter(value=>typeof value==='string'&&value))];
-  payload.contractor.equippedTitleId=typeof payload.contractor.equippedTitleId==='string'&&payload.contractor.unlockedTitleIds.includes(payload.contractor.equippedTitleId)?payload.contractor.equippedTitleId:null;
-  const rawRecentExp=Array.isArray(payload.contractor.recentExp)?payload.contractor.recentExp:[];
-  payload.contractor.recentExp=rawRecentExp.filter(entry=>isSaveObject(entry)&&nonNegativeInteger(entry.amount)>0).slice(-20).map(entry=>({amount:nonNegativeInteger(entry.amount),source:typeof entry.source==='string'&&entry.source?entry.source:'other',eventId:typeof entry.eventId==='string'&&entry.eventId?entry.eventId:null,awardedAt:typeof entry.awardedAt==='string'?entry.awardedAt:''}));
-  const rawPendingRankUps=Array.isArray(payload.contractor.pendingRankUps)?payload.contractor.pendingRankUps:[];
-  payload.contractor.pendingRankUps=rawPendingRankUps.filter(entry=>isSaveObject(entry)&&nonNegativeInteger(entry.fromRank,1)>=1&&nonNegativeInteger(entry.toRank)>nonNegativeInteger(entry.fromRank,1)&&nonNegativeInteger(entry.toRank)<=50).slice(-10).map(entry=>({fromRank:nonNegativeInteger(entry.fromRank,1),toRank:nonNegativeInteger(entry.toRank),unlockedTitleIds:[...new Set((Array.isArray(entry.unlockedTitleIds)?entry.unlockedTitleIds:[]).filter(value=>typeof value==='string'&&value))],createdAt:typeof entry.createdAt==='string'?entry.createdAt:''}));
-  payload.contractor.legacyMigrationVersion=nonNegativeInteger(payload.contractor.legacyMigrationVersion);
-  payload.contractor.legacyMigrationSummary=isSaveObject(payload.contractor.legacyMigrationSummary)?payload.contractor.legacyMigrationSummary:null;
+  const contractor=payload.contractor;
+  contractor.systemVersion=Math.max(1,nonNegativeInteger(contractor.systemVersion,1));
+  contractor.exp=Math.min(CONTRACTOR_SAVE_EXP_CAP,nonNegativeInteger(contractor.exp));
+  const claimed=Array.isArray(contractor.claimedRankRewards)?contractor.claimedRankRewards:[];
+  contractor.claimedRankRewards=[...new Set(claimed.map(value=>nonNegativeInteger(value)).filter(value=>value>=2&&value<=50))];
+  contractor.expEventIds=uniqueNonEmptySaveIds(contractor.expEventIds);
+  contractor.unlockedTitleIds=uniqueNonEmptySaveIds(contractor.unlockedTitleIds);
+  contractor.equippedTitleId=typeof contractor.equippedTitleId==='string'&&contractor.unlockedTitleIds.includes(contractor.equippedTitleId)
+    ?contractor.equippedTitleId:null;
+  const rawRecentExp=Array.isArray(contractor.recentExp)?contractor.recentExp:[];
+  contractor.recentExp=rawRecentExp.filter(entry=>isSaveObject(entry)&&nonNegativeInteger(entry.amount)>0)
+    .slice(-20).map(entry=>({
+      amount:nonNegativeInteger(entry.amount),
+      source:typeof entry.source==='string'&&entry.source?entry.source:'other',
+      eventId:typeof entry.eventId==='string'&&entry.eventId?entry.eventId:null,
+      awardedAt:typeof entry.awardedAt==='string'?entry.awardedAt:''
+    }));
+  const rawPendingRankUps=Array.isArray(contractor.pendingRankUps)?contractor.pendingRankUps:[];
+  contractor.pendingRankUps=rawPendingRankUps.filter(entry=>isSaveObject(entry)&&nonNegativeInteger(entry.fromRank,1)>=1
+    &&nonNegativeInteger(entry.toRank)>nonNegativeInteger(entry.fromRank,1)&&nonNegativeInteger(entry.toRank)<=50)
+    .slice(-10).map(entry=>({
+      fromRank:nonNegativeInteger(entry.fromRank,1),
+      toRank:nonNegativeInteger(entry.toRank),
+      unlockedTitleIds:uniqueNonEmptySaveIds(entry.unlockedTitleIds),
+      createdAt:typeof entry.createdAt==='string'?entry.createdAt:''
+    }));
+  contractor.legacyMigrationVersion=nonNegativeInteger(contractor.legacyMigrationVersion);
+  contractor.legacyMigrationSummary=isSaveObject(contractor.legacyMigrationSummary)?contractor.legacyMigrationSummary:null;
+}
+
+function repairSaveProgress(payload,defaults,report){
   payload.progress=isSaveObject(payload.progress)?payload.progress:defaults.progress;
   if(typeof payload.progress.chapterId!=='string')payload.progress.chapterId='prologue';
   payload.progress.storyFlags=isSaveObject(payload.progress.storyFlags)?payload.progress.storyFlags:{};
@@ -664,7 +782,6 @@ function repairSave(payload,report=[]){
   payload.materialQuest=normalizeMaterialQuest(payload.materialQuest);
   payload.authority=normalizeAuthoritySave(payload.authority,payload);
   payload.progress.missions=isSaveObject(payload.progress.missions)?payload.progress.missions:defaults.progress.missions;
-  return payload;
 }
 function parseAndPrepareSave(raw,report=[]){const parsed=JSON.parse(raw);if(parsed?.saveMeta?.integrityHash&&parsed.saveMeta.integrityHash!==saveHash(parsed))report.push('整合性ハッシュの不一致を検出');return repairSave(migrateSave(parsed,report),report);}
 function readSoulReplacementStorage(key){
