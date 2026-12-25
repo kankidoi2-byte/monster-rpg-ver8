@@ -348,6 +348,17 @@ function renderBattleOutcome({kind='victory', title, exp=0, coins=0, materials=n
   document.getElementById('battleOutcomeRewards').innerHTML = restored ? '' : victory
     ? `<span id="battleRewardExp"><small>EXP</small><strong>+${exp}</strong></span><span id="battleRewardCoins"><small>COIN</small><strong>+${coins}</strong></span>${Array.isArray(materials)?`<span id="battleRewardMaterials"><small>素材</small><strong>${materials.length?materials.join('・'):'獲得なし'}</strong></span>`:''}${contractorExp!==null?`<span id="battleRewardContractorExp"><small>契約者EXP</small><strong>+${Math.max(0,Number(contractorExp)||0)}</strong></span>`:''}`
     : '<span class="battle-outcome-empty">報酬なし</span>';
+  if(!restored&&kind==='retreat'&&(exp>0||materials?.length)){
+    const rewards=document.getElementById('battleOutcomeRewards');
+    rewards.replaceChildren();
+    const addReward=(label,value)=>{
+      const row=document.createElement('span'),name=document.createElement('small'),amount=document.createElement('strong');
+      name.textContent=label;amount.textContent=value;
+      row.append(name,amount);rewards.append(row);
+    };
+    if(exp>0)addReward('EXP','+'+exp);
+    if(materials?.length)addReward('素材',materials.join('・'));
+  }
   if(!restored&&victory&&Array.isArray(itemRewards)&&itemRewards.length){
     const row=document.createElement('span');
     row.id='battleRewardItems';

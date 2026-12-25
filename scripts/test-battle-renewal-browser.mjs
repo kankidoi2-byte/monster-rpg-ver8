@@ -272,6 +272,23 @@ try{
  assert.equal(await page.evaluate(()=>save.items.potion),before-1);assert.equal(await page.evaluate(()=>partyBattle[1].hp),58);assert.equal(await page.evaluate(()=>battleTurnCount),1);
  await page.locator('#battleEscapeButton').click();assert((await page.locator('#renewalSheetBody').innerText()).includes('報酬はもらえません'));
  await page.getByRole('button',{name:'戦いを続ける',exact:true}).click();assert.equal(await page.locator('#renewalSheet').evaluate(e=>e.open),false);
+ for(const mode of ['single','multi']){
+   await start(mode,['sylphin','aquaron','volteck'],'slime');
+   await page.evaluate(()=>{save.gBless.on=false;resetTraitRewardState();});
+   await page.locator('#battleEscapeButton').click();
+   assert.match(await page.locator('#renewalSheetBody').innerText(),/経験値の一部/);
+   await page.getByRole('button',{name:'逃げる',exact:true}).click();
+   const result=await page.evaluate(()=>({
+     exp:traitRetreatReceipt.outcome.exp,earned:save.instances[0].exp,
+     text:document.getElementById('battleOutcome').innerText
+   }));
+   assert(result.exp>0);assert.equal(result.earned,result.exp);
+   assert(result.text.includes('+'+result.exp));assert.doesNotMatch(result.text,/報酬なし|報酬はありません/);
+ }
+ await page.evaluate(()=>renderBattleOutcome({kind:'retreat',title:'撤退',exp:75,materials:['素材A ×2']}));
+ assert.match(await page.locator('#battleOutcomeRewards').innerText(),/素材A ×2/);
+ await page.evaluate(()=>renderBattleOutcome({kind:'retreat',title:'撤退'}));
+ assert.equal(await page.locator('#battleOutcomeRewards').innerText(),'報酬なし');
  await start();const turn=await page.evaluate(()=>battleTurnCount);
  await page.locator('#kokoroLinkButton').click();await page.locator('#kokoroLinkPanel .kokoro-link-source:not(:disabled)').first().click();await page.locator('#renewalSheet .br-go').click();
  await page.locator('#renewalLinkFx').waitFor();assert.equal(await page.evaluate(()=>!!kokoroLinkEffectForInstance(activeInstance)),false,'effect waits until animation finishes');

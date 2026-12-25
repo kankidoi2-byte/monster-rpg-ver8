@@ -55,6 +55,12 @@ try{
       const [download]=await Promise.all([page.waitForEvent('download'),fn()]);
       return readFile(await download.path(),'utf8');
     };
+    // Identical save, no import history: never suggest an unavailable undo.
+    await page.evaluate(()=>localStorage.setItem(MonsterProfiles.key(SAVE_BACKUP_KEY),saveRows()[0]));
+    const untouched=await rows();
+    await press('restoreLastKnownGood');
+    assert.equal(await page.locator('#uiNotice').textContent(),'バックアップは現在のデータと同じです。');
+    assert.deepEqual(await rows(),untouched);
     const original=await exported(()=>press('exportSaveData'));
     await reloadAction(()=>loadFile(original));assert.deepEqual(await state(),fields(seed.a));
     accept=false;
@@ -79,6 +85,9 @@ try{
         return set.call(this,k,v);
       };
     });
+    await press('acknowledgeReplacementRecovery');
+    const exportLabel=await page.locator('button[onclick="exportReplacementRecovery()"]').textContent();
+    assert((await page.locator('#uiNotice').textContent()).includes('「'+exportLabel+'」'));
     const beforeFail=await rows();await press('restoreLastKnownGood');
     await page.waitForFunction(()=>document.querySelector('#uiNotice')?.textContent.includes('保存'));
     assert.deepEqual(await rows(),beforeFail);await unchangedOther();
@@ -103,6 +112,9 @@ try{
     await page.evaluate(()=>{if(!saveGame())throw Error('save');});
     const same=await rows();await press('restoreLastKnownGood');
     assert.match(await page.locator('#uiNotice').textContent(),/現在のデータと同じ/);assert.deepEqual(await rows(),same);
+    const undoText=await page.locator('#undoSaveReplacement').textContent();
+    assert.match(undoText,/復旧前/);
+    assert((await page.locator('#uiNotice').textContent()).includes(undoText));
     await reloadAction(()=>page.evaluate(()=>resetSave()));assert.match(await page.locator('#undoSaveReplacement').textContent(),/削除前/);
     await reloadAction(()=>press('undoSaveReplacement'));assert.equal((await state())[0],1444);
     await page.evaluate(()=>{safeStorageSet(SAVE_KEY,'{damaged');location.reload();});
