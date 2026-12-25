@@ -369,6 +369,18 @@ async function finishTurnWithPoison({skipPlayerEffects=false}={}) {
   update();
   busy = false;if(typeof renderBattleInputState==='function')renderBattleInputState();
 }
+function singleBattlePlayerFirst(){
+  const prioritized=typeof consumeKokoroLinkActionPriority==='function'&&consumeKokoroLinkActionPriority(activeInstance);
+  let pSpeed=Infinity;
+  if(!prioritized){
+    pSpeed=monSpd(player,activeInstance);
+    if(typeof traitPlayerSpeed==='function')pSpeed=traitPlayerSpeed(pSpeed);
+  }
+  const delayed=typeof consumeKokoroLinkEnemyActionDelay==='function'&&consumeKokoroLinkEnemyActionDelay(singleEnemyKokoroLinkKey());
+  const eSpeed = delayed?-Infinity:enemyKokoroLinkSpeed(enemy,singleEnemyKokoroLinkKey(),activeHuntRequest?.enemyLevel);
+  return pSpeed === eSpeed ? combatRandom() < 0.5 : pSpeed > eSpeed;
+}
+
 async function turn(i) {
   const storyToken=typeof mapStoryBattleToken==='function'?mapStoryBattleToken():null;
   if (busy) return;
@@ -381,45 +393,22 @@ async function turn(i) {
   if(typeof handleTutorialBattleAction==='function')handleTutorialBattleAction(tutorialAction,{move:playerMove,actor:activeInstance,target:enemy});
   else if(tutorialAction==='skill'&&typeof handleTutorialFirstSkillUsed==='function')handleTutorialFirstSkillUsed();
 
-  const enemyAction=nextEnemyMoveWithKokoroLinkForesight(singleEnemyKokoroLinkKey(),enemy);
-  const enemyMove = enemyAction.move;
-  const prioritized=typeof consumeKokoroLinkActionPriority==='function'&&consumeKokoroLinkActionPriority(activeInstance);
-  const pSpeed = prioritized?Infinity:(typeof traitPlayerSpeed==='function'?traitPlayerSpeed(monSpd(player, activeInstance)):monSpd(player, activeInstance));
-  const delayed=typeof consumeKokoroLinkEnemyActionDelay==='function'&&consumeKokoroLinkEnemyActionDelay(singleEnemyKokoroLinkKey());
-  const eSpeed = delayed?-Infinity:enemyKokoroLinkSpeed(enemy,singleEnemyKokoroLinkKey(),activeHuntRequest?.enemyLevel);
-  const playerFirst = pSpeed === eSpeed ? combatRandom() < 0.5 : pSpeed > eSpeed;
+  const {move:enemyMove}=nextEnemyMoveWithKokoroLinkForesight(singleEnemyKokoroLinkKey(),enemy);
+  const playerFirst=singleBattlePlayerFirst();
+  for(const isPlayer of [playerFirst,!playerFirst]){
+    // Resolve combatants at action time. Recoil can bring in a new defender.
+    if(isPlayer)await performAction(player, enemy, playerMove, true);
+    else await performAction(enemy, player, enemyMove, false);
 
-  if (playerFirst) {
-    await performAction(player, enemy, playerMove, true);
-    if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
-    if (eHp <= 0) { win(); return; }
-    if (pHp <= 0 && !switchPartyMember()) return;
-    await performAction(enemy, player, enemyMove, false);
     if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     if (eHp <= 0) { win(); return; }
     if (pHp <= 0) {
       if (!switchPartyMember()) return;
-      // Enemy-side effects still expire once; the incoming reserve did not
-      // take this turn and must not inherit the defeated front's end effects.
-      return finishTurnWithPoison({skipPlayerEffects:true});
+      // If the enemy downs the front member, skip the reserve's end effects.
+      if(!isPlayer)return finishTurnWithPoison({skipPlayerEffects:true});
     }
-    return finishTurnWithPoison();
-  } else {
-    await performAction(enemy, player, enemyMove, false);
-    if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
-    if (eHp <= 0) { win(); return; }
-    if (pHp <= 0) {
-      if (!switchPartyMember()) return;
-      // Enemy-side effects still expire once; the incoming reserve did not
-      // take this turn and must not inherit the defeated front's end effects.
-      return finishTurnWithPoison({skipPlayerEffects:true});
-    }
-    await performAction(player, enemy, playerMove, true);
-    if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
-    if (eHp <= 0) { win(); return; }
-    if (pHp <= 0 && !switchPartyMember()) return;
-    return finishTurnWithPoison();
   }
+  return finishTurnWithPoison();
 }
 // The same accessors and effect resolver serve single battles and every three-way
 // direction. Tactical skills use existing battle state; nothing is added to saves.

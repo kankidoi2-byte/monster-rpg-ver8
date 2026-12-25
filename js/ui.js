@@ -110,11 +110,25 @@ function gameConfirm({title='確認',body='',okLabel='OK',cancelLabel='キャン
   });
 }
 function show(id,{readOnlyStoryReplay=false}={}) {
+  const replayNavigation=readOnlyStoryReplay&&(id==='prologuePart2'||id==='storyMode');
+  const feedbackPreviousScreen=prepareScreenChange(id);
+  const {screenId,gachaTarget}=resolveScreenRoute(id);
+  if(!activateGameScreen(screenId,feedbackPreviousScreen))return;
+  // Replay switches between two story screens without refreshing lazy save state
+  // (including G-BLESS's weekly reset) or presenting a pending rank reward.
+  if(!replayNavigation&&!document.body?.dataset?.storyPractice){
+    updateAppResourceBar();
+    updateContractorRankHeader();
+  }
+  renderScreenContent(screenId);
+  finishScreenChange(screenId,gachaTarget,replayNavigation);
+}
+
+function prepareScreenChange(id){
   if(document.querySelector('.screen.active')?.id!==id){
     closeGameConfirmForNavigation();
     if(typeof closeItemQuantity==='function')closeItemQuantity();
   }
-  const replayNavigation=readOnlyStoryReplay&&(id==='prologuePart2'||id==='storyMode');
   if(typeof prologuePart2ScreenChanged==='function')prologuePart2ScreenChanged(id);
   if(typeof renewalScreenChanged==='function')renewalScreenChanged(id);
   if(typeof autoScreenChange==='function')autoScreenChange(id);
@@ -129,17 +143,26 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   if(typeof gachaCinema!=='undefined'&&gachaCinema)gachaCinema.finish();
   if(typeof closeGachaRates==='function')closeGachaRates();
   if(id==='gachaHub'&&document.querySelector('.screen.active')?.id!=='gachaHub'&&typeof gachaTab!=='undefined')gachaTab='character';
-  const gachaLogicalId=id;
-  const gachaTarget=typeof gachaRoute==='function'&&gachaRoute(id);
-  if(gachaTarget)id='gachaHub';
+  return feedbackPreviousScreen;
+}
+
+// Cancellation uses the requested gacha route even when all tabs share one screen.
+function resolveScreenRoute(requestedId){
+  const gachaTarget=typeof gachaRoute==='function'&&gachaRoute(requestedId);
+  const id=gachaTarget?'gachaHub':requestedId;
   if(id!=='battleChoices'&&typeof cleanupWorldMapViewport==='function')cleanupWorldMapViewport({reset:true});
-  if(gachaLogicalId!=='characterGacha'&&typeof cancelPendingCharacterGacha==='function')cancelPendingCharacterGacha();
+  if(requestedId!=='characterGacha'&&typeof cancelPendingCharacterGacha==='function')cancelPendingCharacterGacha();
   if(typeof cancelSoulContractPresentation==='function')cancelSoulContractPresentation();
+  // Finishing the cinema above can open a fresh result before navigation.
   if(typeof gachaResultSession!=='undefined'&&gachaResultSession)dismissGachaResult(false);
- if(id==='contractConfirm')setTimeout(refreshContractScrollDisplay,0);
+  if(id==='contractConfirm')setTimeout(refreshContractScrollDisplay,0);
+  return {screenId:id,gachaTarget};
+}
+
+function activateGameScreen(id,feedbackPreviousScreen){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(id);
-  if (!target) return;
+  if (!target) return false;
   if (id !== feedbackPreviousScreen && (id === 'battle' || id === 'evolution')) dismissUiNotice();
   target.classList.add('active');
   if(typeof syncHomeBannerTimer==='function')syncHomeBannerTimer(id);
@@ -149,12 +172,10 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   if(typeof PersonalGifts!=='undefined')PersonalGifts.screenChanged(id);
   replayUiMotion(target, 'ui-screen-enter', 320);
   updateAppNavigation(id);
-  // Replay switches between two story screens without refreshing lazy save state
-  // (including G-BLESS's weekly reset) or presenting a pending rank reward.
-  if(!replayNavigation&&!document.body?.dataset?.storyPractice){
-    updateAppResourceBar();
-    updateContractorRankHeader();
-  }
+  return true;
+}
+
+function renderScreenContent(id){
   if (id === 'home') renderHome();
   if (id === 'homeFavoriteSelect') renderHomeFavoriteOptions();
   if (id === 'giftBox' && typeof renderGiftBox === 'function') renderGiftBox();
@@ -173,11 +194,13 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   if (id === 'contractorRankRewards') renderContractorRankRewards();
   if (id === 'contractorTitles') renderContractorTitles();
   if (id === 'storyMode' && typeof renderStoryMode === 'function') renderStoryMode();
-  if (id === 'partySet') renderPartySetup();
-  if (id === 'partySet' && typeof renderProloguePart2PartyReturn==='function') renderProloguePart2PartyReturn();
+  if (id === 'partySet') {
+    renderPartySetup();
+    if (typeof renderProloguePart2PartyReturn==='function') renderProloguePart2PartyReturn();
+    if (typeof renderMapStoryPartyReturn==='function') renderMapStoryPartyReturn();
+    if (typeof renderWorldMapPartyReturn==='function') renderWorldMapPartyReturn();
+  }
   if (id === 'battleChoices' && typeof renderProloguePart2ReturnRoute==='function') renderProloguePart2ReturnRoute();
-  if (id === 'partySet' && typeof renderMapStoryPartyReturn==='function') renderMapStoryPartyReturn();
-  if (id === 'partySet' && typeof renderWorldMapPartyReturn==='function') renderWorldMapPartyReturn();
   if (id === 'shop')     renderShop();
   if (id === 'itemGacha') renderItemGacha();
   if (id === 'characterGacha') renderCharacterGacha();
@@ -185,7 +208,11 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   if (id === 'battleItemSelect') renderBattleItemSelect();
   if (id === 'skillEdit') renderSkillEdit();
   if (id === 'moreMenu' && typeof updateTutorialMenuSummary === 'function') updateTutorialMenuSummary();
+}
+
+function finishScreenChange(id,gachaTarget,replayNavigation){
   if(gachaTarget)openGachaTab(typeof gachaTarget==='string'?gachaTarget:gachaTab,{guide:false});
+  // Rendering can enter or exit practice. Read its current state again.
   if(!replayNavigation&&!document.body?.dataset?.storyPractice){
     if(typeof handleTutorialScreenChange==='function')handleTutorialScreenChange(gachaTarget&&gachaTab==='skill'?'skillGacha':id);
     scheduleContractorRankUpPresentation();
@@ -196,6 +223,7 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   if(typeof syncWaterHomeMedia==='function')syncWaterHomeMedia();
   if(typeof applyNonbattleTheme==='function')applyNonbattleTheme(document.querySelector('.screen.active')?.id || id);
 }
+
 function openBattleHub(){
   const party = typeof getPartyInstances === 'function' ? getPartyInstances() : [];
   if(party.length && typeof startBattleFromParty === 'function'){

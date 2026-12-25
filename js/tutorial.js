@@ -395,13 +395,7 @@ function positionTutorialUi(){
     tutorialUiState.target?.classList.add('tutorial-target-active');
   }
   const bubble=document.getElementById('tutorialBubble');
-  const spotlight=document.getElementById('tutorialSpotlight');
-  const arrow=document.getElementById('tutorialArrow');
   const overlay=document.getElementById('tutorialOverlay');
-  const topShade=document.querySelector('.tutorial-shade-top');
-  const leftShade=document.querySelector('.tutorial-shade-left');
-  const rightShade=document.querySelector('.tutorial-shade-right');
-  const bottomShade=document.querySelector('.tutorial-shade-bottom');
   if(!bubble)return;
   const step=tutorialUiState.steps[tutorialUiState.index];
   const companion=step?.keepVisible&&document.querySelector(step.keepVisible);
@@ -414,34 +408,64 @@ function positionTutorialUi(){
   const protectedGuide=companion&&rect&&placeProtectedGuide(tutorialUiState.target,companion,bubble,overlay);
   if(protectedGuide)rect=protectedGuide.rect;
   else if(rect&&rect.width>0&&rect.height>0){
-    const bounds=tutorialVisibleBounds(tutorialUiState.target,false);
-    const center=rect.top+rect.height/2;
-    const above=center-bounds.top-16,below=bounds.bottom-center-16;
-    const guideSize=bubble.getBoundingClientRect();
-    const proposed=calculateTutorialPlacement({...rect,top:rect.top-8,bottom:rect.bottom+8,left:rect.left-8,right:rect.right+8,width:rect.width+16,height:rect.height+16},guideSize,viewport,{avoidTarget:tutorialStepRequiresAction(tutorialUiState.steps[tutorialUiState.index])});
-    const centerX=rect.left+rect.width/2;
-    const wouldCoverCenter=centerX>=proposed.left&&centerX<=proposed.left+guideSize.width&&center>=proposed.top&&center<=proposed.top+Math.min(naturalBubbleHeight,proposed.maxHeight);
-    // Scrolling can engage/disengage a sticky header. Keep an already clear,
-    // readable placement instead of chasing a different safe rectangle forever.
-    if(!tutorialVisibleBounds(tutorialUiState.target).inChrome&&(wouldCoverCenter||proposed.maxHeight<naturalBubbleHeight-1)&&Math.max(above,below)<naturalBubbleHeight){
-      // Move the target toward an edge before shortening the guide. This
-      // leaves room for both the target center and the guide's Next button.
-      const clearance=tutorialTargetGuideClearance(rect.height,bounds.bottom-bounds.top,naturalBubbleHeight);
-      const desired=above>=below?bounds.bottom-clearance:bounds.top+clearance;
-      const desiredDelta=center-desired;
-      scrollTutorialTargetBy(tutorialUiState.target,desiredDelta);
-      rect=tutorialUiState.target.getBoundingClientRect();
-      const movedCenter=rect.top+rect.height/2;
-      const movedRoom=Math.max(movedCenter-bounds.top-16,bounds.bottom-movedCenter-16);
-      if(Math.abs(desiredDelta)>1&&movedRoom<naturalBubbleHeight&&movedRoom<=Math.max(above,below)+1){
-        // At the start/end of a page or a sheet, scrolling in one direction
-        // can be clamped. Try the other edge rather than clipping Next.
-        const opposite=above>=below?bounds.top+clearance:bounds.bottom-clearance;
-        scrollTutorialTargetBy(tutorialUiState.target,movedCenter-opposite);
-        rect=tutorialUiState.target.getBoundingClientRect();
-      }
+    rect=makeRoomForTutorialGuide(rect,bubble,viewport,naturalBubbleHeight);
+  }
+
+  const hole=updateTutorialSpotlight(rect,viewport);
+  const placement=tutorialBubblePlacement(hole,bubble,viewport,overlay);
+  if(protectedGuide)Object.assign(placement,protectedGuide);
+  else{
+    if(rect)keepTutorialTargetClear(placement,rect,bubble);
+    if(overlay?.classList.contains('is-ui-guide-step')){
+      reserveTutorialToolbar(placement,rect,bubble,overlay,viewport);
     }
   }
+  applyTutorialPlacement(placement,hole,bubble,viewport);
+}
+
+function makeRoomForTutorialGuide(rect,bubble,viewport,naturalBubbleHeight){
+  const bounds=tutorialVisibleBounds(tutorialUiState.target,false);
+  const {x:centerX,y:center}=tutorialTargetCenter(rect);
+  const above=center-bounds.top-16,below=bounds.bottom-center-16;
+  const guideSize=bubble.getBoundingClientRect();
+  const paddedTarget={
+    top:rect.top-8,bottom:rect.bottom+8,left:rect.left-8,right:rect.right+8,
+    width:rect.width+16,height:rect.height+16
+  };
+  const avoidTarget=tutorialStepRequiresAction(tutorialUiState.steps[tutorialUiState.index]);
+  const proposed=calculateTutorialPlacement(paddedTarget,guideSize,viewport,{avoidTarget});
+  const wouldCoverCenter=centerX>=proposed.left&&centerX<=proposed.left+guideSize.width
+    &&center>=proposed.top&&center<=proposed.top+Math.min(naturalBubbleHeight,proposed.maxHeight);
+  // Scrolling can engage/disengage a sticky header. Keep an already clear,
+  // readable placement instead of chasing a different safe rectangle forever.
+  const needsRoom=wouldCoverCenter||proposed.maxHeight<naturalBubbleHeight-1;
+  if(!bounds.inChrome&&needsRoom&&Math.max(above,below)<naturalBubbleHeight){
+    // Move the target toward an edge before shortening the guide. This
+    // leaves room for both the target center and the guide's Next button.
+    const clearance=tutorialTargetGuideClearance(rect.height,bounds.bottom-bounds.top,naturalBubbleHeight);
+    const desired=above>=below?bounds.bottom-clearance:bounds.top+clearance;
+    const desiredDelta=center-desired;
+    scrollTutorialTargetBy(tutorialUiState.target,desiredDelta);
+    rect=tutorialUiState.target.getBoundingClientRect();
+    const movedCenter=rect.top+rect.height/2;
+    const movedRoom=Math.max(movedCenter-bounds.top-16,bounds.bottom-movedCenter-16);
+    if(Math.abs(desiredDelta)>1&&movedRoom<naturalBubbleHeight&&movedRoom<=Math.max(above,below)+1){
+      // At the start/end of a page or a sheet, scrolling in one direction
+      // can be clamped. Try the other edge rather than clipping Next.
+      const opposite=above>=below?bounds.top+clearance:bounds.bottom-clearance;
+      scrollTutorialTargetBy(tutorialUiState.target,movedCenter-opposite);
+      rect=tutorialUiState.target.getBoundingClientRect();
+    }
+  }
+  return rect;
+}
+
+function updateTutorialSpotlight(rect,viewport){
+  const spotlight=document.getElementById('tutorialSpotlight');
+  const topShade=document.querySelector('.tutorial-shade-top');
+  const leftShade=document.querySelector('.tutorial-shade-left');
+  const rightShade=document.querySelector('.tutorial-shade-right');
+  const bottomShade=document.querySelector('.tutorial-shade-bottom');
   let hole=null;
   if(rect&&rect.width>0&&rect.height>0){
     const pad=8;
@@ -461,91 +485,111 @@ function positionTutorialUi(){
     [leftShade,rightShade,bottomShade].forEach(element=>setTutorialShadeRect(element,0,0,0,0));
     spotlight?.classList.add('is-empty');
   }
-  const placement=overlay?.classList.contains('is-story-step')&&!hole
-    ?calculateTutorialStoryPlacement(bubble.getBoundingClientRect(),viewport)
-    :calculateTutorialPlacement(hole,bubble.getBoundingClientRect(),viewport,{avoidTarget:tutorialStepRequiresAction(tutorialUiState.steps[tutorialUiState.index])});
+  return hole;
+}
+
+// Coordinates inside a reserved vertical band are relative to its top edge.
+function tutorialPlacementInBand(hole,bubble,viewport,safeTop,safeBottom,avoidTarget){
+  const safeHole=hole?{...hole,top:hole.top-safeTop,bottom:hole.bottom-safeTop}:null;
+  const bounds={width:viewport.width,height:Math.max(0,safeBottom-safeTop)};
+  const placement=calculateTutorialPlacement(safeHole,bubble.getBoundingClientRect(),bounds,{avoidTarget});
+  placement.top+=safeTop;
+  return placement;
+}
+
+function tutorialBubblePlacement(hole,bubble,viewport,overlay){
+  const avoidTarget=tutorialStepRequiresAction(tutorialUiState.steps[tutorialUiState.index]);
+  if(tutorialCurrentStepId()==='expedition_party_save'){
+    const safeTop=Math.max(0,document.querySelector('.app-topbar')?.getBoundingClientRect().bottom||0)+8;
+    const safeBottom=Math.min(viewport.height,document.querySelector('.app-bottom-nav')?.getBoundingClientRect().top||viewport.height)-8;
+    return tutorialPlacementInBand(hole,bubble,viewport,safeTop,safeBottom,true);
+  }
   // Reserve the loadout summary and bottom navigation only on the skill screen.
   const skillSummary=document.querySelector('#skillEdit.active #skillEditTarget');
   if(skillSummary){
     const safeTop=Math.max(document.querySelector('.app-topbar')?.getBoundingClientRect().bottom||0,skillSummary.getBoundingClientRect().bottom)+8;
     const safeBottom=Math.min(viewport.height,document.querySelector('.app-bottom-nav')?.getBoundingClientRect().top||viewport.height);
-    const safeHole=hole?{...hole,top:hole.top-safeTop,bottom:hole.bottom-safeTop}:null;
-    const safePlacement=calculateTutorialPlacement(safeHole,bubble.getBoundingClientRect(),{width:viewport.width,height:Math.max(0,safeBottom-safeTop)},{avoidTarget:tutorialStepRequiresAction(tutorialUiState.steps[tutorialUiState.index])});
-    Object.assign(placement,safePlacement,{top:safePlacement.top+safeTop});
+    return tutorialPlacementInBand(hole,bubble,viewport,safeTop,safeBottom,avoidTarget);
   }
-  if(tutorialCurrentStepId()==='expedition_party_save'){
-    const safeTop=Math.max(0,document.querySelector('.app-topbar')?.getBoundingClientRect().bottom||0)+8;
-    const safeBottom=Math.min(viewport.height,document.querySelector('.app-bottom-nav')?.getBoundingClientRect().top||viewport.height)-8;
-    const safeHole=hole?{...hole,top:hole.top-safeTop,bottom:hole.bottom-safeTop}:null;
-    const safePlacement=calculateTutorialPlacement(safeHole,bubble.getBoundingClientRect(),{width:viewport.width,height:Math.max(0,safeBottom-safeTop)},{avoidTarget:true});
-    Object.assign(placement,safePlacement,{top:safePlacement.top+safeTop});
-  }
-  if(rect&&!protectedGuide){
-    const center={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
-    const height=bubble.getBoundingClientRect().height;
-    if(center.x>=placement.left&&center.x<=placement.left+bubble.getBoundingClientRect().width&&center.y>=placement.top&&center.y<=placement.top+height){
-      // Keep the guide controls readable too. When a tall card leaves too
-      // little room beside the loadout summary, the guide may cover that
-      // summary but must leave the highlighted card's center clear.
-      const bounds=tutorialVisibleBounds(tutorialUiState.target,false);
-      const above=Math.max(0,center.y-16-bounds.top),below=Math.max(0,bounds.bottom-center.y-16);
-      const useBelow=below>=above;
-      placement.maxHeight=Math.max(0,useBelow?below:above);
-      placement.top=useBelow?center.y+16:center.y-16-Math.min(height,above);
-      placement.side=useBelow?'below':'above';
-    }
-  }
+  const size=bubble.getBoundingClientRect();
+  return overlay?.classList.contains('is-story-step')&&!hole
+    ?calculateTutorialStoryPlacement(size,viewport)
+    :calculateTutorialPlacement(hole,size,viewport,{avoidTarget});
+}
+
+function tutorialTargetCenter(rect){
+  return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+}
+
+function keepTutorialTargetClear(placement,rect,bubble){
+  const center=tutorialTargetCenter(rect);
+  const {width,height}=bubble.getBoundingClientRect();
+  if(center.x<placement.left||center.x>placement.left+width||center.y<placement.top||center.y>placement.top+height)return;
+  // Keep the guide controls readable too. When a tall card leaves too
+  // little room beside the loadout summary, the guide may cover that
+  // summary but must leave the highlighted card's center clear.
+  const bounds=tutorialVisibleBounds(tutorialUiState.target,false);
+  const above=Math.max(0,center.y-16-bounds.top),below=Math.max(0,bounds.bottom-center.y-16);
+  const useBelow=below>=above;
+  placement.maxHeight=Math.max(0,useBelow?below:above);
+  placement.top=useBelow?center.y+16:center.y-16-Math.min(height,above);
+  placement.side=useBelow?'below':'above';
+}
+
+function reserveTutorialToolbar(placement,rect,bubble,overlay,viewport){
   // Reserve the guide toolbar before applying the final bubble geometry. Its
   // right-top buttons are real controls, not empty overlay space: neither the
   // nameplate nor text may be placed under them. Narrative layout is unchanged.
-  if(protectedGuide)Object.assign(placement,protectedGuide);
-  else if(overlay?.classList.contains('is-ui-guide-step')){
-    const tools=overlay.querySelector('.tutorial-tools');
-    if(tools){
-      tools.style.top='';
-      let toolRect=tools.getBoundingClientRect();
-      const center=rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
-      // A guide can point to a tall card. Preserve its actionable center even
-      // when the card extends underneath the reserved top band.
-      if(center&&center.x>=toolRect.left-8&&center.x<=toolRect.right+8&&center.y>=toolRect.top-8&&center.y<=toolRect.bottom+8){
-        tools.style.top=`${center.y+16}px`;
-        toolRect=tools.getBoundingClientRect();
-      }
-      const nav=document.querySelector('.app-bottom-nav');
-      const navRect=nav?.getBoundingClientRect();
-      const safeBottom=navRect&&navRect.height>0&&getComputedStyle(nav).visibility!=='hidden'?Math.min(viewport.height-10,navRect.top-8):viewport.height-10;
-      const bubbleRect=bubble.getBoundingClientRect();
-      const nameplate=bubble.querySelector('.story-scene-nameplate');
-      const nameRect=nameplate&&!nameplate.hidden?nameplate.getBoundingClientRect():null;
-      // Font wrapping and zoom change the raised label's real height. Include
-      // that overhang in both toolbar reservation and target clearance.
-      const nameRise=nameRect?Math.max(0,bubbleRect.top-nameRect.top):0;
-      const targetGap=16+nameRise;
-      const safeTop=toolRect.bottom+nameRise+8;
-      const height=bubbleRect.height;
-      const coversTarget=center&&center.x>=placement.left&&center.x<=placement.left+bubbleRect.width&&center.y>=placement.top-nameRise-8&&center.y<=placement.top+Math.min(height,placement.maxHeight)+8;
-      if(placement.top<safeTop||placement.top+Math.min(height,placement.maxHeight)>safeBottom||coversTarget){
-        const above=center?Math.max(0,center.y-16-safeTop):0;
-        const below=center?Math.max(0,safeBottom-Math.max(safeTop,center.y+targetGap)):safeBottom-safeTop;
-        const useBelow=!center||below>=above;
-        const room=Math.max(0,useBelow?below:above);
-        placement.maxHeight=room;
-        placement.top=useBelow?Math.max(safeTop,center?center.y+targetGap:safeTop):center.y-16-Math.min(height,room);
-        placement.side=useBelow?'below':'above';
-        // In short landscape screens, the minimum readable text can overflow
-        // the space above a button. Put the guide beside the whole target.
-        if(rect&&viewport.width>viewport.height&&room<height){
-          const left=rect.left-24,right=viewport.width-rect.right-24;
-          if(Math.max(left,right)>=bubbleRect.width){
-            placement.side=left>=right?'left':'right';
-            placement.left=left>=right?rect.left-12-bubbleRect.width:rect.right+12;
-            placement.top=safeTop;
-            placement.maxHeight=Math.max(0,safeBottom-safeTop);
-          }
-        }
+  const tools=overlay.querySelector('.tutorial-tools');
+  if(!tools)return;
+  tools.style.top='';
+  let toolRect=tools.getBoundingClientRect();
+  const center=rect?tutorialTargetCenter(rect):null;
+  // A guide can point to a tall card. Preserve its actionable center even
+  // when the card extends underneath the reserved top band.
+  if(center&&center.x>=toolRect.left-8&&center.x<=toolRect.right+8&&center.y>=toolRect.top-8&&center.y<=toolRect.bottom+8){
+    tools.style.top=`${center.y+16}px`;
+    toolRect=tools.getBoundingClientRect();
+  }
+  const nav=document.querySelector('.app-bottom-nav');
+  const navRect=nav?.getBoundingClientRect();
+  const navVisible=navRect&&navRect.height>0&&getComputedStyle(nav).visibility!=='hidden';
+  const safeBottom=navVisible?Math.min(viewport.height-10,navRect.top-8):viewport.height-10;
+  const bubbleRect=bubble.getBoundingClientRect();
+  const nameplate=bubble.querySelector('.story-scene-nameplate');
+  const nameRect=nameplate&&!nameplate.hidden?nameplate.getBoundingClientRect():null;
+  // Font wrapping and zoom change the raised label's real height. Include
+  // that overhang in both toolbar reservation and target clearance.
+  const nameRise=nameRect?Math.max(0,bubbleRect.top-nameRect.top):0;
+  const targetGap=16+nameRise;
+  const safeTop=toolRect.bottom+nameRise+8;
+  const height=bubbleRect.height;
+  const coversTarget=center&&center.x>=placement.left&&center.x<=placement.left+bubbleRect.width
+    &&center.y>=placement.top-nameRise-8&&center.y<=placement.top+Math.min(height,placement.maxHeight)+8;
+  if(placement.top<safeTop||placement.top+Math.min(height,placement.maxHeight)>safeBottom||coversTarget){
+    const above=center?Math.max(0,center.y-16-safeTop):0;
+    const below=center?Math.max(0,safeBottom-Math.max(safeTop,center.y+targetGap)):safeBottom-safeTop;
+    const useBelow=!center||below>=above;
+    const room=Math.max(0,useBelow?below:above);
+    placement.maxHeight=room;
+    placement.top=useBelow?Math.max(safeTop,center?center.y+targetGap:safeTop):center.y-16-Math.min(height,room);
+    placement.side=useBelow?'below':'above';
+    // In short landscape screens, the minimum readable text can overflow
+    // the space above a button. Put the guide beside the whole target.
+    if(rect&&viewport.width>viewport.height&&room<height){
+      const left=rect.left-24,right=viewport.width-rect.right-24;
+      if(Math.max(left,right)>=bubbleRect.width){
+        placement.side=left>=right?'left':'right';
+        placement.left=left>=right?rect.left-12-bubbleRect.width:rect.right+12;
+        placement.top=safeTop;
+        placement.maxHeight=Math.max(0,safeBottom-safeTop);
       }
     }
   }
+}
+
+function applyTutorialPlacement(placement,hole,bubble,viewport){
+  const arrow=document.getElementById('tutorialArrow');
   bubble.style.left=`${placement.left}px`;
   bubble.style.top=`${placement.top}px`;
   bubble.style.maxHeight=`${placement.maxHeight}px`;
