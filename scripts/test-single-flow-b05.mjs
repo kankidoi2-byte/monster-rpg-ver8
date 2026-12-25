@@ -36,3 +36,41 @@ const poisonWin=await fixture({enemyHp:1});assert.equal(poisonWin.run('victories
 const defeat=await fixture({reserve:false});assert.equal(defeat.run('defeats'),1);assert.equal(defeat.run('ePoisonTurns'),3,'no reserve retains existing defeat precedence');
 const simultaneous=await fixture({simultaneous:true});assert.equal(simultaneous.run('victories'),1,'simultaneous KO retains enemy-KO-first precedence');assert.equal(simultaneous.run('defeats'),0);
 console.log('PASS B05: both initiative orders, one poison/link tick, reserve isolation, turn guard, poison victory, defeat and simultaneous KO');
+
+// A story battle may be abandoned while either animation is still running.
+async function actionLog({playerFirst,interrupt=0,recoil=false}){
+  const r=runtime();
+  r.run(`
+    var log=[],actions=0;
+    busy=false;multiBattle=null;activeHuntRequest=null;
+    activeInstance={};player='front';enemy='enemy';pHp=1;eHp=100;
+    mapStoryBattleToken=()=>42;
+    mapStoryTokenValid=token=>token===42&&actions!==${interrupt};
+    nextEnemyMoveWithKokoroLinkForesight=()=>({move:['enemy move']});
+    consumeKokoroLinkActionPriority=()=>false;
+    consumeKokoroLinkEnemyActionDelay=()=>false;
+    monSpd=()=>${playerFirst?2:0};enemyKokoroLinkSpeed=()=>1;
+    performAction=async(attacker,defender,move,isPlayer)=>{
+      log.push(attacker+'->'+defender);
+      actions++;
+      if(actions===${interrupt})eHp=0;
+      if(isPlayer&&${recoil})pHp=0;
+    };
+    win=()=>log.push('win');
+    switchPartyMember=()=>{log.push('switch');player='reserve';pHp=50;return true;};
+    finishTurnWithPoison=({skipPlayerEffects=false}={})=>log.push(skipPlayerEffects?'skip':'end');
+  `);
+  await r.run('turn(-1)');
+  return Array.from(r.run('log'));
+}
+for(const playerFirst of [false,true]){
+  const order=playerFirst?['front->enemy','enemy->front']:['enemy->front','front->enemy'];
+  for(const interrupt of [1,2]){
+    assert.deepEqual(await actionLog({playerFirst,interrupt}),order.slice(0,interrupt),
+      'stale battles must stop before a win, counterattack or turn tick');
+  }
+  assert.deepEqual(await actionLog({playerFirst,recoil:true}),playerFirst
+    ?['front->enemy','switch','enemy->reserve','end']
+    :['enemy->front','front->enemy','switch','end']);
+}
+console.log('PASS single battles: invalidated story turns and recoil switches in both orders');
