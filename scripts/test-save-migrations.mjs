@@ -138,3 +138,72 @@ assert.equal(vm.runInContext("selectHomeFavorite('aquaron')",homeContext),false)
 assert.equal(vm.runInContext('save.homeFavoriteId',homeContext),'freigal','failed save rolls back favorite');
 assert.equal(vm.runInContext("save.instances=[];homeFavoriteMonster()",homeContext),null,'empty inventory is supported');
 console.log('Favorite home validation passed (migration, persistence, independent selection, ownership, and failed writes).');
+
+// Exercise the dependencies between repairs with the actual monster and skill catalogs.
+{
+  const now=Date.parse('2026-12-25T03:00:00Z');
+  class FixedDate extends Date {
+    constructor(...args){super(...(args.length?args:[now]));}
+    static now(){return now;}
+  }
+  const game=vm.createContext({console,Date:FixedDate,localStorage:{getItem:()=>null}});
+  for(const name of ['data','core','save']){
+    vm.runInContext(fs.readFileSync(new URL('../js/'+name+'.js',import.meta.url),'utf8'),game);
+  }
+  const plain=value=>JSON.parse(JSON.stringify(value));
+  const expedition={id:'trip',status:'active',mapId:'grassland',distanceId:'short',progress:0,
+    memberUids:['a','missing','a'],reward:{coins:999}};
+  const invalid={...expedition,id:'invalid',memberUids:['missing']};
+  const original={
+    schemaVersion:4,coins:70,items:{golden_land_map:1},goldenLandMapReady:true,
+    instances:[{uid:'a',id:'false_dragon_beta'},{uid:'a',id:'elna_beginner'},
+      {uid:'missing',id:'unknown_monster'},{uid:'b',id:'elna_beginner'}],
+    party:['b','a','missing','a'],partyPresets:[{uids:['a','b','missing']}],
+    skillCards:{s110_001:1},equippedSkills:{a:['s110_001'],missing:['s110_001']},
+    expeditions:{active:[expedition,invalid]},progress:{tutorial:{version:2,status:'in_progress'}},
+    contractor:{recentExp:[{amount:1,source:'alchemy_success'},...Array(20).fill({amount:1,source:'hunt'})]},
+    prologuePart2:{completed:true},authority:{unlocked:false},extension:{keep:true}
+  };
+  const report=[];
+  const data=game.parseAndPrepareSave(JSON.stringify(original),report);
+  assert.deepEqual(plain(data.skill110MigrationBackup),original,'archive must precede ID changes and quarantine');
+  assert.deepEqual(plain(data.instances.map(i=>i.id)),['ashleia','elna_beginner','elna_beginner']);
+  assert.deepEqual(plain(data.instances.slice(1).map(i=>i.locked)),[true,false]);
+  const reissued=data.instances[1].uid;
+  assert.ok(reissued && !['a','b','missing'].includes(reissued));
+  assert.deepEqual(plain(data.party),['b','a']);
+  assert.deepEqual(plain(data.partyPresets[0].uids),['a','b']);
+  assert.deepEqual(Object.keys(data.equippedSkills),['a',reissued,'b']);
+  assert.equal(data.skillCards.s110_001,3,'basic attacks are compensated once per unequipped unit');
+  assert.deepEqual(plain(data.expeditions.active),[{...expedition,memberUids:['a'],requiredWins:1,reward:null}]);
+  assert.deepEqual(plain(data.quarantine.invalidExpeditions),[invalid]);
+  assert.deepEqual(plain(data.quarantine.unknownInstances),[original.instances[2]]);
+  assert.equal(data.coins,70);
+  assert.equal(data.goldenLandMapReady,true);
+  assert.equal(data.homeMissions.alchemyCount,1,'read the old alchemy record before truncating history');
+  assert.equal(data.contractor.recentExp.length,20);
+  assert.equal(data.progress.tutorial.elnaContractGranted,true);
+  assert.equal(data.authority.unlocked,true);
+  assert.deepEqual(plain(data.extension),original.extension);
+  const saved=JSON.stringify(data),again=[];
+  const reloaded=game.parseAndPrepareSave(saved,again);
+  assert.deepEqual(plain(reloaded),plain(data),'reload must not repeat repairs or compensation');
+  assert.deepEqual(again,[]);
+  assert.equal(game.repairSave(reloaded,again),reloaded,'saveGame repairs its input in place');
+  assert.deepEqual(plain(reloaded),plain(data));
+  assert.deepEqual(again,[]);
+
+  // Legacy receipt lists have a different retention policy from inbox-based saves.
+  const ids=Array.from({length:501},(_,i)=>String(i));
+  const gift=days=>({key:String(days),receivedAt:new Date(now-days*86400000).toISOString(),rewards:[]});
+  for(const version of [0,1]){
+    const receipts=game.parseAndPrepareSave(JSON.stringify({
+      giftReceiptVersion:version,lifeQuestClaimedIds:[...ids,ids[0],null],
+      giftClaimedIds:['','x','x',1],giftHistory:[gift(90),gift(91),gift(0)]
+    }));
+    assert.deepEqual(plain(receipts.lifeQuestClaimedIds),version===1?ids:ids.slice(-500));
+    assert.deepEqual(plain(receipts.giftClaimedIds),['x']);
+    assert.deepEqual(plain(receipts.giftHistory),[gift(0),gift(90)]);
+  }
+  console.log('Save repair order, UID references, reload, compensation and receipt boundaries passed.');
+}
