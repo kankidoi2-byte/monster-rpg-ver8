@@ -147,11 +147,11 @@ function prepareScreenChange(id){
 }
 
 // Cancellation uses the requested gacha route even when all tabs share one screen.
-function resolveScreenRoute(requestedId){
-  const gachaTarget=typeof gachaRoute==='function'&&gachaRoute(requestedId);
-  const id=gachaTarget?'gachaHub':requestedId;
+function resolveScreenRoute(gachaLogicalId){
+  const gachaTarget=typeof gachaRoute==='function'&&gachaRoute(gachaLogicalId);
+  const id=gachaTarget?'gachaHub':gachaLogicalId;
   if(id!=='battleChoices'&&typeof cleanupWorldMapViewport==='function')cleanupWorldMapViewport({reset:true});
-  if(requestedId!=='characterGacha'&&typeof cancelPendingCharacterGacha==='function')cancelPendingCharacterGacha();
+  if(gachaLogicalId!=='characterGacha'&&typeof cancelPendingCharacterGacha==='function')cancelPendingCharacterGacha();
   if(typeof cancelSoulContractPresentation==='function')cancelSoulContractPresentation();
   // Finishing the cinema above can open a fresh result before navigation.
   if(typeof gachaResultSession!=='undefined'&&gachaResultSession)dismissGachaResult(false);
