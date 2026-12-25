@@ -8,8 +8,8 @@ for(const slot of [1,2])for(const fault of ['none','quota','conflict','read','la
   const r=runtime({
     data:source=>`globalThis.crypto={randomUUID:()=>String(Math.random())};
       globalThis.sessionStorage={getItem:()=> '${slot}',setItem(){}};
-      localStorage.setItem('mb_v95c',JSON.stringify({coins:11111}));
-      localStorage.setItem('mb_v95c_profile2',JSON.stringify({coins:22222}));
+      localStorage.setItem('mb_v95c',JSON.stringify({caught:[],coins:11111}));
+      localStorage.setItem('mb_v95c_profile2',JSON.stringify({caught:[],coins:22222}));
       ${profiles}\n${source}`,
     save:source=>source+'\nglobalThis.realSaveGame=saveGame;'
   });

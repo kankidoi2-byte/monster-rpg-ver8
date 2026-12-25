@@ -73,6 +73,72 @@ for(const slot of [1,2]){
     const archive=JSON.parse(store.get(held(slot)));assert.equal(archive.records.at(-1).primary,broken);assert.equal(archive.records.at(-1).backup,good.raw.slice(0,900));
     results.push(`slot${slot} corrupt primary: cancel holds, both-corrupt holds, explicit new start archives`);
   }
+  // JSON objects without a roster must never turn into blank saves during migration.
+  for(const raw of ['{}','{"game":"other","score":1}',
+    '{"schemaVersion":1}','{"schemaVersion":2}','{"schemaVersion":3}']){
+    const store=seed(raw,good.raw);
+    store.set(backup(otherSlot),B.raw);
+    for(let i=0;i<3;i++){
+      const h=boot({slot,store,answers:[false]});
+      assert.equal(h.run('saveHoldState()?.reason'),'integrity',raw);
+      assert.equal(h.run('saveHoldState().candidates.join()'),'backup');
+      assert.equal(fields(h),expectFields(good.raw));
+      assert.equal(h.run(startupSave),false);
+      assert.equal(h.run('saveGame()'),false);
+      assert.equal(store.get(primary(slot)),raw);
+      assert.equal(store.get(backup(slot)),good.raw);
+      assert.equal(store.get(backup(otherSlot)),B.raw);
+      otherUntouched(h);
+    }
+    const resumed=boot({slot,store,answers:[true]});
+    assert.equal(resumed.run(startupSave),true);
+    assert.equal(store.get(backup(slot)),good.raw);
+    const record=JSON.parse(store.get(held(slot))).records.at(-1);
+    assert.deepEqual([record.primary,record.backup],[raw,good.raw]);
+    assert.equal(fields(restart(store)),expectFields(good.raw));
+    for(const [p,b] of [[raw,null],[raw,raw],[null,raw]]){
+      const blocked=boot({slot,store:seed(p,b),answers:[true]});
+      assert.equal(blocked.run('saveHoldState().candidates.length'),0);
+      assert.equal(blocked.confirms.length,0);
+      assert.equal(blocked.run(startupSave),false);
+      assert.deepEqual([blocked.store.get(primary(slot))??null,blocked.store.get(backup(slot))??null],[p,b]);
+    }
+  }
+  // Neither a failed repair nor manual replacement may offer the same empty data.
+  {
+    const store=seed(good.raw,'{}'),h=boot({slot,store,answers:[true]});
+    for(const raw of ['{}','{"coins":10}','{"schemaVersion":"3"}','{"instances":[]}',
+      '{"caught":[]}','{"caught":["not_a_game_id"]}','{"instances":[{"game":"other"}]}',
+      '{"version":1,"before":"{}","after":"{}"}']){
+      const text=JSON.stringify(raw);
+      assert.equal(h.run(`prepareRecoveryCandidate(${text},'repaired')`),null);
+      assert.equal(h.run(`prepareRecoveryCandidate(${text},'backup')`),null);
+      await h.run(`importSaveData({files:[{text:async()=>${text}}],value:'input.json'})`);
+      assert.match(h.alerts.at(-1),/セーブデータの形式/);
+    }
+    assert.equal(h.run('restoreLastKnownGood()'),false);
+    h.run(`safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,JSON.stringify({version:1,
+      identity:saveTransactionIdentity(),status:'completed',before:'{}',after:safeStorageGet(SAVE_KEY),backupBefore:null}))`);
+    assert.equal(await h.run('undoSaveReplacement()'),false);
+    assert.equal(h.run('readReplacementRecovery().record.before'),'{}');
+    assert.equal(h.confirms.length,0);
+    assert.equal(h.reloads(),0);
+    assert.equal(store.get(primary(slot)),good.raw);
+    assert.equal(store.get(backup(slot)),'{}');
+    otherUntouched(h);
+  }
+  for(const minimal of [{caught:['freigal']},{instances:[{id:'freigal',uid:'legacy'}]}]){
+    const h=restart(seed(JSON.stringify(minimal),null));
+    assert.equal(h.run('saveHoldActive()'),false);
+    assert(h.run("save.caught.includes('freigal')"));
+  }
+  for(const roster of [{caught:['freigal']},{instances:[]},{caught:[]}]){
+    const h=restart(seed(JSON.stringify({...roster,coins:240}),null));
+    assert.equal(h.run('saveHoldActive()'),false);
+    assert.equal(h.run('save.coins'),240);
+    if(roster.caught?.length)assert(h.run("save.caught.includes('freigal')"));
+  }
+  results.push(`slot${slot} unrecognized JSON held, backup restored only on consent, legacy rosters accepted`);
   // ③ Readable but inconsistent primaries never replace the good backup.
   for(const [name,raw] of [
     ['stale hash',mutate(good,d=>{d.coins=9;})],

@@ -6,7 +6,7 @@ const root=new URL('../',import.meta.url).pathname;
 const profileSource=fs.readFileSync(root+'/js/profiles.js','utf8');
 const results=[];
 function h(slot=1){
- const r=runtime({data:s=>`globalThis.crypto={randomUUID:()=>String(Math.random())};globalThis.sessionStorage={getItem:()=> '${slot}',setItem(){}};localStorage.setItem('mb_v95c',JSON.stringify({coins:11111,auditMarker:'profile1'}));\n${profileSource}\n${s}`,save:s=>s+'\nglobalThis.originalSaveGame=saveGame;'});
+ const r=runtime({data:s=>`globalThis.crypto={randomUUID:()=>String(Math.random())};globalThis.sessionStorage={getItem:()=> '${slot}',setItem(){}};localStorage.setItem('mb_v95c',JSON.stringify({caught:[],coins:11111,auditMarker:'profile1'}));\n${profileSource}\n${s}`,save:s=>s+'\nglobalThis.originalSaveGame=saveGame;'});
  r.context.document.addEventListener=()=>{};r.context.window={addEventListener(){}};
  for(const file of ['contractor-rank','tutorial'])vm.runInContext(fs.readFileSync(root+'/js/'+file+'.js','utf8'),r.context);
  r.run('saveGame=originalSaveGame;save=initSave();save.coins=20000;renderShop=()=>{};updateItems=()=>{};renderItemGacha=()=>{};renderFusion=()=>{};renderPartySetup=()=>{};renderExpedition=()=>{};typesHtml=()=>"";battleRewardGranted=true;var auditNotices=[];showUiNotice=(text)=>auditNotices.push(text);saveGame();');
