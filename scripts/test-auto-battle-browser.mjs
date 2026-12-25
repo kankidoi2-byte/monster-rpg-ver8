@@ -8,7 +8,9 @@ try{
  browser=await chromium.launch();
  const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:'reduce'});
  // Real victories can surface a delayed rank notice before the next map click.
- await page.addLocatorHandler(page.locator('#contractorRankUpOverlay:not(.hidden)'),async()=>{
+ // A modal summary takes priority. Leave the pending rank notice for the next action.
+ const rankNotice=page.locator('body:not(:has(dialog[open])) #contractorRankUpOverlay:not(.hidden)');
+ await page.addLocatorHandler(rankNotice,async()=>{
    await page.locator('#contractorRankUpOverlay button').click();
  });
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
@@ -96,7 +98,15 @@ try{
  const coins=await page.evaluate(()=>save.coins);await boot();
  await page.waitForSelector('#autoSummary[open]');
  assert.deepEqual(await page.evaluate(()=>[save.coins,autoRun.battles.length]),[coins,5]);
+ // Reproduce a delayed rank notification behind the restored modal.
+ await page.locator('#contractorRankUpOverlay').evaluate(el=>el.classList.remove('hidden'));
+ assert.equal(await rankNotice.count(),0,'do not intercept clicks intended for the modal');
  await page.getByRole('button',{name:'世界地図へ',exact:true}).click();
+ await page.locator('#autoSummary').waitFor({state:'hidden'});
+ // A trial action runs the locator handler without leaving the map.
+ await page.locator('body').hover({trial:true});
+ assert(await page.locator('#contractorRankUpOverlay').isHidden());
+ assert.equal(await page.evaluate(()=>save.coins),coins);
  // Exercise the real continuation UI and contract transactions with controlled encounters.
  async function encounter(options={}){
    await page.evaluate(opts=>{

@@ -1344,6 +1344,7 @@ function replacementRecoveryStatusText(){
   try{const {record}=readReplacementRecovery();return !record?'読込・復旧用の保管記録はありません。':record.status==='pending'?'途中で止まった読込があります。セーブ管理で書き出してください。':'読込・復旧記録があります。書き出すとセーブ読込で使えます。';}
   catch(_error){return '読込・復旧記録を確認できません。記録全体を書き出してください。';}
 }
+const RECOVERY_EXPORT_LABEL='読込・復旧の記録全体を書き出す';
 function recoveryActionName(kind){
   return ({import:'読込',reset:'削除',restore:'復旧',undo:'取り消し'})[kind]||'置換';
 }
@@ -1399,7 +1400,7 @@ function exportReplacementRecovery(kind='all',previous=false){
 function acknowledgeReplacementRecovery(){
   try{
     const {raw,record}=readReplacementRecovery();if(!record)return;
-    if(replacementRecoveryExportedRaw!==raw){saveTransactionNotice('先に「読込・復旧データを書き出す」で記録を保管してください。');return;}
+    if(replacementRecoveryExportedRaw!==raw){saveTransactionNotice('先に「'+RECOVERY_EXPORT_LABEL+'」で記録を保管してください。');return;}
     if(!confirm('書き出したファイルを保管しましたか？ 現在のセーブは変更せず、次の読込・復旧を許可します。読込・復旧の記録は最新2件まで保管します。'))return;
     if(safeStorageGet(SAVE_REPLACEMENT_RECOVERY_KEY)!==raw)throw new Error('記録が更新されました。もう一度確認してください。');
     record.status='acknowledged';if(!safeStorageSet(SAVE_REPLACEMENT_RECOVERY_KEY,JSON.stringify(record)))throw new Error('確認状態を保存できませんでした。');
@@ -1549,7 +1550,11 @@ function restoreLastKnownGood(){
   try{
     const current=safeStorageGet(SAVE_KEY);
     if(current&&current!==rejectedPrimaryRaw&&comparableSave(current)===comparableSave(backup)){
-      saveTransactionNotice('バックアップは現在のデータと同じです。読込を取り消すときは「読込前の状態に戻す」を使ってください。');return false;
+      refreshReplacementRecoveryStatus();
+      const undo=typeof document!=='undefined'&&document.getElementById('undoSaveReplacement');
+      const hint=undo&&!undo.hidden&&!undo.disabled&&saveHold===null&&protectedPrimaryRaw===null&&!primaryReadFailed
+        ? '「'+undo.textContent+'」も選べます。':'';
+      saveTransactionNotice('バックアップは現在のデータと同じです。'+hint);return false;
     }
     const report=[];const restored=parseAndPrepareSave(backup,report);
     if(!confirm('直前の正常なバックアップへ戻しますか？'))return;

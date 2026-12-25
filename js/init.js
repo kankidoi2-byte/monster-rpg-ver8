@@ -14,7 +14,7 @@ function initSaveManagementUi(){
       <button type="button" onclick="restoreLastKnownGood()">直前のバックアップへ戻す</button>
       <button type="button" id="undoSaveReplacement" onclick="undoSaveReplacement()" hidden></button>
       <button type="button" id="exportPreviousReplacement" onclick="exportReplacementRecovery('before',true)" hidden>1世代前の置換前のセーブを書き出す</button>
-      <button type="button" onclick="exportReplacementRecovery()">読込・復旧の記録全体を書き出す</button>
+      <button type="button" onclick="exportReplacementRecovery()">${RECOVERY_EXPORT_LABEL}</button>
       <button type="button" onclick="exportReplacementRecovery('before')">置換前のセーブを書き出す</button>
       <button type="button" onclick="exportReplacementRecovery('after')">置換後候補のセーブを書き出す</button>
       <button type="button" onclick="exportReplacementRecovery('backupBefore')">元のバックアップを書き出す</button>

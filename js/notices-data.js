@@ -6,6 +6,10 @@ const NOTICE_CATEGORIES = Object.freeze({
 });
 
 const PLAYER_NOTICES = Object.freeze([
+  {id:'20261225-retreat-rewards',date:'2026-12-25',category:'fix',title:'撤退時に持ち帰った報酬を表示',body:'特性で経験値や素材を持ち帰ったときに、撤退結果に「報酬なし」と表示される不具合を修正しました。'},
+  {id:'20261225-recovery-guide',date:'2026-12-25',category:'fix',title:'バックアップ復旧時の案内を修正',body:'現在と同じ内容のバックアップを選んだとき、使える場合だけ取り消し操作を案内するようにしました。'},
+  {id:'20261225-recovery-export',date:'2026-12-25',category:'fix',title:'復旧記録の書き出し案内を修正',body:'セーブ管理の案内と「読込・復旧の記録全体を書き出す」ボタンの名前をそろえました。'},
+  {id:'20261225-bless-retreat',date:'2026-12-25',category:'fix',title:'G-BLESSの説明を修正',body:'特性で撤退時に持ち帰る経験値にも加護が効くことを追記しました。撤退時に加護は減りません。'},
   {id:'20261224-victory-fanfare-bgm',date:'2026-12-24',category:'fix',title:'勝利のファンファーレにBGM設定が反映されるようになりました',body:'戦闘で勝ったときや、漂流記録で「金色の記録」を拾ったときのファンファーレは、BGMの音量とミュートに従います。効果音だけをミュートしてもファンファーレは流れます。'},
   {id:'20261222-ruined-chapel-night',date:'2026-12-22',category:'update',title:'序章第15話の礼拝所を夜の風景に変更しました',body:'ミルカ村跡の崩れた礼拝所に、壊れた屋根から月明かりが差し込みます。物語の読み返しでも新しい背景を楽しめます。'},
   {id:'20261221-play-insights',date:'2026-12-21',category:'update',title:'プレイ記録の送信内容を更新しました',body:'ゲーム改善のため、戦闘で使った技、序章後半の進み具合、ゲームの更新番号も記録します。送信はメニューの「設定」でいつでもオフにできます。セーブデータや名前は送りません。'},

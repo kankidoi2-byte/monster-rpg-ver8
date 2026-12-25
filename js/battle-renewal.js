@@ -170,7 +170,12 @@ function renewalHpFeedback(unit,loss,{label,effectiveness,showNumber=true}){
   }
   if(effectiveness>1)renewalBanner('効果は抜群だ！','status','',650);else if(effectiveness<1)renewalBanner('効果はいまひとつのようだ','status','',650);
 }
-function renewalEscape(){if(!renewalCanAct())return;renewalOpen('逃走','<p>戦闘から逃げますか？</p><p>逃げると、この戦闘の報酬はもらえません。</p><div class="br-two"><button onclick="renewalClose()">戦いを続ける</button><button onclick="renewalConfirmEscape()">逃げる</button></div>');}
+function renewalEscape(){
+  if(!renewalCanAct())return;
+  const keepsExp=!['material_quest','prologue_part2'].includes(activeHuntRequest?.source)
+    &&typeof traitRetreatEligible==='function'&&traitRetreatEligible();
+  const hint=keepsExp?'特性で経験値の一部を持ち帰れます。':'逃げると、この戦闘の報酬はもらえません。';
+  renewalOpen('逃走','<p>戦闘から逃げますか？</p><p>'+hint+'</p><div class="br-two"><button onclick="renewalClose()">戦いを続ける</button><button onclick="renewalConfirmEscape()">逃げる</button></div>');}
 function renewalConfirmEscape(){if(!renewalCanAct())return;renewalClose();runAway();}
 function renewalItems(){if(!renewalCanAct())return;battleUiClear();renewal.itemId=null;renewal.itemTarget=null;renewalItemSheet();}
 function renewalItemReason(id,index){return battleItemTargetReason(id,index);}
@@ -219,7 +224,7 @@ function renewalOutcome({kind}){
   renewal.result={map:selectedMap?.id,enemy:enemy?.id,request};
   const defeated=multiBattle?.enemies||[{mon:enemy,defeatedByPlayer:kind==='victory'}];
   renewalEl('battleOutcomeEyebrow').prepend(document.createTextNode(kind==='victory'?'VICTORY · ':kind==='defeat'?'DEFEAT · ':''));
-  renewalMarkup('renewalResultMeta',`<p>${renewalHtml(selectedMap?.name||'')} · ${renewalHtml(request?.difficultyLabel||'')} · ${renewal.turns}ターン${defeated.length>1?` · ${defeated.length}体`:''}</p>${kind==='victory'?defeated.map(e=>`<p>${renewalHtml(e.mon.name)} <b>${e.defeatedByPlayer?'討伐済み':'(敵どうしで倒れた)'}</b></p>`).join(''):kind==='retreat'?'<p>撤退・報酬はありません</p>':`<div class="br-defeat-tip"><b>次へのヒント</b><p>相手は${skillTypeLabel(enemy.types)}。${Object.keys(TN).filter(t=>typeEff(t,enemy.types)>1).map(t=>TN[t]).join('・')||'相性のよい'}属性の技を試そう。</p><p>${renewalHtml((enemy.moves||[]).filter(m=>['poison','paralysis','sleep','confusion'].includes(m[3])).map(m=>m[0]+'に注意。').join(''))}</p></div>`}`);
+  renewalMarkup('renewalResultMeta',`<p>${renewalHtml(selectedMap?.name||'')} · ${renewalHtml(request?.difficultyLabel||'')} · ${renewal.turns}ターン${defeated.length>1?` · ${defeated.length}体`:''}</p>${kind==='victory'?defeated.map(e=>`<p>${renewalHtml(e.mon.name)} <b>${e.defeatedByPlayer?'討伐済み':'(敵どうしで倒れた)'}</b></p>`).join(''):kind==='retreat'?'':`<div class="br-defeat-tip"><b>次へのヒント</b><p>相手は${skillTypeLabel(enemy.types)}。${Object.keys(TN).filter(t=>typeEff(t,enemy.types)>1).map(t=>TN[t]).join('・')||'相性のよい'}属性の技を試そう。</p><p>${renewalHtml((enemy.moves||[]).filter(m=>['poison','paralysis','sleep','confusion'].includes(m[3])).map(m=>m[0]+'に注意。').join(''))}</p></div>`}`);
   if(kind==='victory'&&normalVictoryReceipt?.committed){
     const before=JSON.parse(normalVictoryReceipt.before);
     renewalMarkup('renewalResultExp',partyBattle.map(p=>{const old=before.instances.find(i=>i.uid===p.inst.uid),now=getInstance(p.inst.uid)||p.inst;return `<div class="br-exp-row"><b>${renewalHtml(p.mon.name)}</b><span>Lv.${old?.level||now.level} → ${now.level} ${old&&now.level>old.level?'<em>LEVEL UP!</em>':''}</span><div class="br-exp ${old&&now.level>old.level?'br-levelup':''}"><i style="--exp-before:${(old?.exp||0)/needExp(old?.level||1)*100}%;width:${isMaxLevel(now.level)?100:(now.exp||0)/needExp(now.level)*100}%"></i></div></div>`;}).join(''));
