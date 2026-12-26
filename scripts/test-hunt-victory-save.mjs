@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {runtime,seeded} from '../tools/balance-audit/runtime.mjs';
 const source=f=>fs.readFileSync(new URL(`../js/${f}.js`,import.meta.url),'utf8');
 export function harness(slot=1,kind='single',expedition='none',seed=12,difficulty='hard'){
- const r=runtime({data:s=>`globalThis.crypto={randomUUID:()=>String(Math.random())};globalThis.sessionStorage={getItem:()=> '${slot}',setItem(){}};localStorage.setItem('mb_v95c',JSON.stringify({coins:11111,marker:'other'}));\n${source('profiles')}\n${s}`,save:s=>s+'\nglobalThis.realVictorySave=saveGame;', 'world-map-flow':s=>s+'\nglobalThis.realWorldVictory=recordWorldMapVictory;'});
+ const r=runtime({data:s=>`globalThis.crypto={randomUUID:()=>String(Math.random())};globalThis.sessionStorage={getItem:()=> '${slot}',setItem(){}};localStorage.setItem('mb_v95c',JSON.stringify({caught:[],coins:11111,marker:'other'}));\n${source('profiles')}\n${s}`,save:s=>s+'\nglobalThis.realVictorySave=saveGame;', 'world-map-flow':s=>s+'\nglobalThis.realWorldVictory=recordWorldMapVictory;'});
  r.context.console={...console,error(){}};r.context.document.addEventListener=()=>{};r.context.window={addEventListener(){}};
  for(const f of ['contractor-rank','tutorial'])vm.runInContext(source(f),r.context);
  r.context.Math.random=seeded(seed);

@@ -13,8 +13,8 @@ function fixture(slot,setup=''){
   const r=runtime({
     data:source=>`globalThis.crypto={randomUUID:()=>String(Math.random())};
       globalThis.sessionStorage={getItem:()=> '${slot}',setItem(){}};
-      localStorage.setItem('mb_v95c',JSON.stringify({coins:11111,auditMarker:'profile1'}));
-      localStorage.setItem('mb_v95c_profile2',JSON.stringify({coins:22222,auditMarker:'profile2'}));
+      localStorage.setItem('mb_v95c',JSON.stringify({caught:[],coins:11111,auditMarker:'profile1'}));
+      localStorage.setItem('mb_v95c_profile2',JSON.stringify({caught:[],coins:22222,auditMarker:'profile2'}));
       ${profileSource}\n${source}`,
     save:source=>`${source}\nglobalThis.originalSaveGame=saveGame;`
   });

@@ -783,7 +783,26 @@ function repairSaveProgress(payload,defaults,report){
   payload.authority=normalizeAuthoritySave(payload.authority,payload);
   payload.progress.missions=isSaveObject(payload.progress.missions)?payload.progress.missions:defaults.progress.missions;
 }
-function parseAndPrepareSave(raw,report=[]){const parsed=JSON.parse(raw);if(parsed?.saveMeta?.integrityHash&&parsed.saveMeta.integrityHash!==saveHash(parsed))report.push('整合性ハッシュの不一致を検出');return repairSave(migrateSave(parsed,report),report);}
+// Inspect the original, before migration supplies defaults. An empty roster is
+// valid before the first contract, but an array alone is not proof of a save.
+function hasSaveRoster(payload){
+  if(!isSaveObject(payload))return false;
+  const instances=Array.isArray(payload.instances)?payload.instances:null;
+  const caught=Array.isArray(payload.caught)?payload.caught:null;
+  if(!instances&&!caught)return false;
+  if(Number.isInteger(payload.coins)||isSaveObject(payload.items)||isSaveObject(payload.progress))return true;
+  // Very old saves may contain just a list of companions, including renamed IDs.
+  const known=id=>typeof id==='string'&&(
+    (typeof M!=='undefined'&&M.some(monster=>monster.id===id))||
+    (typeof MONSTER_ID_ALIASES!=='undefined'&&Object.hasOwn(MONSTER_ID_ALIASES,id)));
+  return !!(caught?.some(known)||instances?.some(entry=>known(entry?.id)));
+}
+function parseAndPrepareSave(raw,report=[],{requireRoster=false}={}){
+  const parsed=JSON.parse(raw);
+  if(requireRoster&&!hasSaveRoster(parsed))throw new Error('セーブデータの形式を確認できません。');
+  if(parsed?.saveMeta?.integrityHash&&parsed.saveMeta.integrityHash!==saveHash(parsed))report.push('整合性ハッシュの不一致を検出');
+  return repairSave(migrateSave(parsed,report),report);
+}
 function readSoulReplacementStorage(key){
   try{return {ok:true,raw:localStorage.getItem(typeof MonsterProfiles!=='undefined'?MonsterProfiles.key(key):key)};}
   catch(_error){return {ok:false,raw:null};}
@@ -850,7 +869,7 @@ function resumeSoulContractReplacement(){
       saveTransactionNotice('先に記録一式を書き出してください。記録が変わった場合は、もう一度書き出してください。');return false;
     }
     let current=null,valid=state.primary===null;
-    try{if(state.primary!==null){current=JSON.parse(state.primary);parseAndPrepareSave(state.primary,[]);valid=isSaveObject(current)&&!(current.schemaVersion>SAVE_SCHEMA_VERSION);}}catch(_error){}
+    try{if(state.primary!==null){current=JSON.parse(state.primary);parseAndPrepareSave(state.primary,[],{requireRoster:true});valid=true;}}catch(_error){}
     if(!valid){
       saveTransactionNotice('現在の主セーブを確認できません。記録を保管してセーブの復旧を行ってください。');return false;
     }
@@ -895,6 +914,7 @@ function classifySaveSchemaVersion(payload){
 function saveIntegrityProblems(payload,versionInfo=classifySaveSchemaVersion(payload)){
   const problems=[];
   if(!isSaveObject(payload))return ['root'];
+  if(!hasSaveRoster(payload))problems.push('個体・仲間の記録なし');
   const hash=payload.saveMeta?.integrityHash;
   if(hash!=null&&hash!==saveHash(payload))problems.push('ハッシュ不一致');
   for(const key of ['instances','caught','party'])if(Object.hasOwn(payload,key)&&!Array.isArray(payload[key]))problems.push(`${key}の型`);
@@ -917,7 +937,7 @@ function prepareRecoveryCandidate(raw,source){
   try{
     const parsed=JSON.parse(raw);
     const info=classifySaveSchemaVersion(parsed);
-    if(info.kind==='future'||info.kind==='invalid')return null;
+    if(info.kind==='future'||info.kind==='invalid'||!hasSaveRoster(parsed))return null;
     const problems=saveIntegrityProblems(parsed,info);
     if(source==='backup'&&problems.length)return null;
     const report=[];
@@ -1510,7 +1530,7 @@ async function importSaveData(input){
   const identity=saveTransactionIdentity();
   let persisted=false;
   try{
-    const raw=await file.text();const report=[];const imported=parseAndPrepareSave(raw,report);
+    const raw=await file.text();const report=[];const imported=parseAndPrepareSave(raw,report,{requireRoster:true});
     if(identity!==saveTransactionIdentity())throw new Error('読み込み中にアカウントが変わったため中止しました。');
     if(!confirm(`セーブデータを読み込みますか？\n個体 ${imported.instances.length}体／コイン ${imported.coins}\n現在のデータはバックアップされます。`))return;
     if(identity!==saveTransactionIdentity())throw new Error('アカウントが変わったため中止しました。');
@@ -1536,7 +1556,7 @@ async function undoSaveReplacement(){
   try{
     const {raw,record}=readReplacementRecovery();
     if(record?.status!=='completed'||!record.before||soulContractReplacementBlocked)return false;
-    const report=[],restored=parseAndPrepareSave(record.before,report);
+    const report=[],restored=parseAndPrepareSave(record.before,report,{requireRoster:true});
     const summary=data=>`個体 ${data.instances.length}体／コイン ${data.coins}`;
     if(!confirm(`${recoveryUndoLabel(record)}操作を行いますか？\n戻す前：${summary(save)}\n戻した後：${summary(restored)}`))return false;
     if(readReplacementRecovery().raw!==raw)throw new Error('記録が更新されました。もう一度確認してください。');
@@ -1551,7 +1571,7 @@ function restoreLastKnownGood(){
     if(current&&current!==rejectedPrimaryRaw&&comparableSave(current)===comparableSave(backup)){
       saveTransactionNotice('バックアップは現在のデータと同じです。読込を取り消すときは「読込前の状態に戻す」を使ってください。');return false;
     }
-    const report=[];const restored=parseAndPrepareSave(backup,report);
+    const report=[];const restored=parseAndPrepareSave(backup,report,{requireRoster:true});
     if(!confirm('直前の正常なバックアップへ戻しますか？'))return;
     if(identity!==saveTransactionIdentity())throw new Error('アカウントが変わったため中止しました。');
     const finish=saved=>{if(saved){try{location.reload();}catch(_error){saveTransactionNotice('復旧結果は保存済みです。画面を再読み込みしてください。');}}return saved;};

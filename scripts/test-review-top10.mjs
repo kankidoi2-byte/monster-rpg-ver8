@@ -7,12 +7,13 @@ import {runtime} from '../tools/balance-audit/runtime.mjs';
 const script=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
 for(const slot of [1,2]){
   const key=slot===1?'mb_v95c':'mb_v95c_profile2';
-  function load(raw){
+  const legacyBackup='{"caught":["freigal"],"coins":777}';
+  function load(raw,backup=legacyBackup){
     const r=runtime({data:s=>`
         globalThis.crypto={randomUUID:()=>String(Math.random())};
         globalThis.sessionStorage={getItem:()=>'${slot}',setItem(){}};
         localStorage.setItem('${key}',${JSON.stringify(raw)});
-        localStorage.setItem('${key}_lastKnownGood','{"coins":777}');
+        localStorage.setItem('${key}_lastKnownGood',${JSON.stringify(backup)});
         ${script('js/profiles.js')}
         ${s}`,save:s=>s+'\nglobalThis.originalSaveGame=saveGame;'});
     r.run('saveGame=originalSaveGame;');
@@ -20,16 +21,23 @@ for(const slot of [1,2]){
   }
   const recovered=load('broken');
   assert.equal(recovered.run('save.coins'),777);
+  assert(recovered.run("save.caught.includes('freigal')"));
   assert(recovered.run('saveGame()'));
-  assert.equal(recovered.context.localStorage.getItem(key+'_lastKnownGood'),'{"coins":777}');
+  assert.equal(recovered.context.localStorage.getItem(key+'_lastKnownGood'),legacyBackup);
   assert.equal(recovered.run('loadSave().coins'),777);
+  const coinsOnly='{"coins":777}';
+  const held=load('broken',coinsOnly);
+  assert.equal(held.run('saveHoldState().candidates.length'),0);
+  assert.equal(held.run('saveGame()'),false);
+  assert.equal(held.context.localStorage.getItem(key),'broken');
+  assert.equal(held.context.localStorage.getItem(key+'_lastKnownGood'),coinsOnly);
   const future='{"schemaVersion":5, "coins":98765}';
   const newer=load(future);
   assert.equal(newer.run('saveGame()'),false);
   newer.run('resetSave();downloadTextFile=(_name,raw)=>globalThis.exported=raw;exportSaveData()');
   assert.equal(newer.context.exported,future);
   assert.equal(newer.context.localStorage.getItem(key),future);
-  assert.equal(newer.context.localStorage.getItem(key+'_lastKnownGood'),'{"coins":777}');
+  assert.equal(newer.context.localStorage.getItem(key+'_lastKnownGood'),legacyBackup);
 }
 for(const metadata of ['{}','{',JSON.stringify({version:1,profiles:[null,null]})]){
   const raw=new Map([['mb_profiles_v1',metadata],['mb_v95c_profile2','untouched']]);
