@@ -1,4 +1,4 @@
-/* Sound Packs 01–03: one Web Audio clock owns music, fades, loops and effect timing. */
+/* Sound Packs 01–04: one Web Audio clock owns music, fades, loops and effect timing. */
 (function (root) {
   'use strict';
 
@@ -7,11 +7,16 @@
     'battle:volcano': 'battle_volcano', 'battle:lake': 'battle_lake',
     'battle:forest': 'battle_forest', 'battle:snow_mountain': 'battle_snow', 'battle:seikai_irie': 'battle_cove',
     'battle:kaiyu_kaiiki': 'battle_migration', 'battle:deep_sea_end': 'battle_abyss',
+    'battle:light_plain': 'battle_light_plain', 'battle:starry_plain': 'battle_starry_plain', 'battle:starsea': 'battle_starry_plain',
+    'battle:goddess': 'battle_goddess', 'battle:doom_nemesion': 'battle_doom_nemesion',
     'battle:strong': 'battle_strong', 'battle:nushi': 'battle_nushi' };
   const PACK_1_EFFECTS = ['tap','confirm','cancel','menuOpen','menuClose','slashHeavy','slashLight','fire','kokoroLink','victory'];
   const UI_EFFECTS = new Set(['tap','confirm','cancel','menuOpen','menuClose','tab','page','error','notify','save','start','text']);
   // Short pieces of music. They play once like an effect, but follow the BGM volume and mute.
-  const BGM_CUES = new Set(['victory']);
+  const BGM_CUES = new Set(['victory','defeat']);
+  // Defer pack 4 until battle so a title tap has the same audio workload as before.
+  const BATTLE_EFFECTS = new Set(['claw','escape','defeat','statusPoison','statusSleep','statusFreeze','statusParalysis',
+    'buff','debuff','water','grass','thunder','ice','wind','earth','dark','light']);
   let extraEffectsPreloaded = false;
   const settings = { bgmVolume: 0.5, seVolume: 0.8, bgmMuted: false, seMuted: false };
   let context = null, bgmGain = null, seGain = null, unlocked = false;
@@ -240,7 +245,10 @@
     return ensureScene();
   }
   function beginBattle(value) {
-    return typeof value === 'string' && isBattle(value) ? setScene(value, { restart: true }) : Promise.resolve(false);
+    if (typeof value !== 'string' || !isBattle(value)) return Promise.resolve(false);
+    const music = setScene(value, { restart: true });
+    if (unlocked) for (const key of BATTLE_EFFECTS) if (!seBuffers.has(key)) loadSe(key).catch(() => {});
+    return music;
   }
   // A group holds one action, its element and any impact override. Subsequent
   // hits replace the entire group, including pending decodes / delayed layers.
@@ -278,7 +286,7 @@
       const source = context.createBufferSource();
       source.buffer = sound.buffer;
       source.connect(kind === 'bgm' ? bgmGain : seGain);
-      const effect = { key, source, startAt, group };
+      const effect = { key, source, startAt, group, endAt: startAt + sound.buffer.duration - sound.offset };
       effects.add(effect);
       source.onended = () => { effects.delete(effect); disconnect(source); };
       try { source.start(startAt, sound.offset); } catch (error) {
@@ -302,14 +310,14 @@
     return loadSe(key).then(startSound).catch(failed);
   }
   function playSe(key, delaySec = 0, sourceId) {
-    if (context && (key === 'faint' || key === 'enemyDefeat' || key === 'charge')) {
+    if (context && (key === 'buff' || key === 'debuff' || key === 'faint' || key === 'enemyDefeat' || key === 'charge')) {
       delaySec = Math.max(delaySec, nextCueAt - context.currentTime);
       if (key === 'charge' && sourceId) chargeTimes.set(sourceId, context.currentTime + delaySec);
       if (key === 'enemyDefeat') defeatAt = context.currentTime + delaySec;
     }
     return playEffect(key, delaySec, UI_EFFECTS.has(key) ? null : generation);
   }
-  function endBattle(victory) {
+  function endBattle(kind) {
     if (battleEnded || !isBattle(scene)) return Promise.resolve(false);
     battleEnded = true;
     generation++;
@@ -318,8 +326,16 @@
     cancelPendingCombat(true);
     desiredTrack = null;
     pruneMusic();
-    const end = context ? Math.max(retireMusic(0.6), afterDefeat) : 0;
-    return victory ? playEffect('victory', context ? end - context.currentTime : 0, generation) : Promise.resolve(true);
+    let end = context ? Math.max(retireMusic(0.6), afterDefeat) : 0;
+    if (kind === 'retreat') return playEffect('escape', 0, generation);
+    if (kind === 'defeat' && context) {
+      // Include any final knockout queued behind the attack layers, even without a battle track.
+      for (const effect of effects) {
+        if (effect.key === 'faint') end = Math.max(end, effect.endAt);
+      }
+      return playEffect('defeat', end - context.currentTime, generation);
+    }
+    return kind === 'victory' ? playEffect('victory', context ? end - context.currentTime : 0, generation) : Promise.resolve(true);
   }
   function syncVisibility() {
     if (!context || !unlocked) return;
@@ -356,7 +372,7 @@
         // The added effects never block first-tap audio readiness. They can also load on demand.
         if (!extraEffectsPreloaded) {
           extraEffectsPreloaded = true;
-          for (const key of Object.keys(manifest.se)) if (key !== 'critical' && !PACK_1_EFFECTS.includes(key)) loadSe(key).catch(() => {});
+          for (const key of Object.keys(manifest.se)) if (key !== 'critical' && !BATTLE_EFFECTS.has(key) && !PACK_1_EFFECTS.includes(key)) loadSe(key).catch(() => {});
         }
       }
       return ready;

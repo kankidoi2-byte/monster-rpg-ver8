@@ -1,0 +1,752 @@
+[
+  {
+    "key": "battle_light_plain",
+    "driveId": "15g3la8vG4oAFP-4VcndDjhxWm5G8-Akz",
+    "file": "audio/bgm/bgm_battle_light_plain.m4a",
+    "sha256": "5c1389426b5ad2def8410ee3891a8f85330ec4bf18b6087e7eb984a89b9c4d16",
+    "bytes": 3464351,
+    "codec": "aac",
+    "profile": "LC",
+    "sampleRate": 48000,
+    "channels": 2,
+    "startTime": 0.0,
+    "bitRate": 194719,
+    "durationSec": 141.188,
+    "decodedSamples": 6777856,
+    "source": {
+      "codec": "opus",
+      "sha256": "d5eb1b34080098fe939f28c88c230d72c477d9c76cb4a661d02060c009adb967",
+      "bytes": 2976477,
+      "durationSec": 141.194437,
+      "decodedSamples": 6777021
+    },
+    "conversion": {
+      "tool": "ffmpeg",
+      "version": "7.1.6-0+deb13u1",
+      "targetBitrate": 192000,
+      "arguments": [
+        "-map",
+        "0:a:0",
+        "-c:a",
+        "aac",
+        "-profile:a",
+        "aac_low",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart"
+      ]
+    },
+    "alignment": {
+      "onset": [
+        [
+          0,
+          0.99817377
+        ],
+        [
+          0,
+          0.99819762
+        ]
+      ],
+      "body": [
+        [
+          0,
+          0.99785513
+        ],
+        [
+          0,
+          0.99755251
+        ]
+      ],
+      "loopStart": [
+        [
+          0,
+          0.99720114
+        ],
+        [
+          0,
+          0.99739105
+        ]
+      ],
+      "loopEnd": [
+        [
+          0,
+          0.99791515
+        ],
+        [
+          0,
+          0.9979229
+        ]
+      ]
+    },
+    "firstCrossingsSamples": {
+      "source": {
+        "-60": 3621,
+        "-50": 3785,
+        "-40": 3848
+      },
+      "output": {
+        "-60": 3619,
+        "-50": 3785,
+        "-40": 3848
+      }
+    },
+    "loop": {
+      "start_sample": 3244512,
+      "end_sample": 6729024,
+      "source": {
+        "step_max": 0.07547983527183533,
+        "before_100ms_rms_dbfs": -15.745002746582031,
+        "after_100ms_rms_dbfs": -16.689746856689453
+      },
+      "output": {
+        "step_max": 0.0911111831665039,
+        "before_100ms_rms_dbfs": -15.8787841796875,
+        "after_100ms_rms_dbfs": -16.650131225585938
+      }
+    }
+  },
+  {
+    "key": "battle_starry_plain",
+    "driveId": "130YkbLeUAY40UeAo0ZSuT4RmNKMCDFDp",
+    "file": "audio/bgm/bgm_battle_starry_plain.m4a",
+    "sha256": "c8a78bbc49866d56d9defa82c32d1c8fb04d3f5406cc0b61cc8e2c29c1b0e715",
+    "bytes": 4963898,
+    "codec": "aac",
+    "profile": "LC",
+    "sampleRate": 48000,
+    "channels": 2,
+    "startTime": 0.0,
+    "bitRate": 196097,
+    "durationSec": 200.555,
+    "decodedSamples": 9627648,
+    "source": {
+      "codec": "vorbis",
+      "sha256": "d00e6c8f5f4090d92f58134c3a17c97200ad9c18a204b875c6becccffd3b24cb",
+      "bytes": 3812889,
+      "durationSec": 200.555,
+      "decodedSamples": 9626640
+    },
+    "conversion": {
+      "tool": "ffmpeg",
+      "version": "7.1.6-0+deb13u1",
+      "targetBitrate": 192000,
+      "arguments": [
+        "-map",
+        "0:a:0",
+        "-c:a",
+        "aac",
+        "-profile:a",
+        "aac_low",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart"
+      ]
+    },
+    "alignment": {
+      "onset": [
+        [
+          0,
+          0.99978507
+        ],
+        [
+          0,
+          0.99976885
+        ]
+      ],
+      "body": [
+        [
+          0,
+          0.9999941
+        ],
+        [
+          0,
+          0.99999148
+        ]
+      ],
+      "loopStart": [
+        [
+          0,
+          0.99736512
+        ],
+        [
+          0,
+          0.99738753
+        ]
+      ],
+      "loopEnd": [
+        [
+          0,
+          0.99760759
+        ],
+        [
+          0,
+          0.99745762
+        ]
+      ]
+    },
+    "firstCrossingsSamples": {
+      "source": {
+        "-60": 7094,
+        "-50": 7304,
+        "-40": 7378
+      },
+      "output": {
+        "-60": 6650,
+        "-50": 7305,
+        "-40": 7378
+      }
+    },
+    "loop": {
+      "start_sample": 6489552,
+      "end_sample": 9597840,
+      "source": {
+        "step_max": 0.06548778712749481,
+        "before_100ms_rms_dbfs": -15.92455005645752,
+        "after_100ms_rms_dbfs": -15.167655944824219
+      },
+      "output": {
+        "step_max": 0.07808928191661835,
+        "before_100ms_rms_dbfs": -16.009347915649414,
+        "after_100ms_rms_dbfs": -15.239557266235352
+      }
+    }
+  },
+  {
+    "key": "battle_goddess",
+    "driveId": "1AOQGRO4pBabaRQUzOI1LofAxtex8eRyY",
+    "file": "audio/bgm/bgm_battle_goddess.m4a",
+    "sha256": "26959828731d4a12d833bbdbfbe0fb8bfcfbba33713f7da7bbec771334bedf8c",
+    "bytes": 6207216,
+    "codec": "aac",
+    "profile": "LC",
+    "sampleRate": 48000,
+    "channels": 2,
+    "startTime": 0.0,
+    "bitRate": 192711,
+    "durationSec": 255.632,
+    "decodedSamples": 12270592,
+    "source": {
+      "codec": "opus",
+      "sha256": "e435d5caaf0ce1ec7b0c7e9789201eea519d9a765d5a130267373dd6330033a2",
+      "bytes": 5300195,
+      "durationSec": 255.6385,
+      "decodedSamples": 12270336
+    },
+    "conversion": {
+      "tool": "ffmpeg",
+      "version": "7.1.6-0+deb13u1",
+      "targetBitrate": 192000,
+      "arguments": [
+        "-map",
+        "0:a:0",
+        "-c:a",
+        "aac",
+        "-profile:a",
+        "aac_low",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart"
+      ]
+    },
+    "alignment": {
+      "onset": [
+        [
+          0,
+          0.99964863
+        ],
+        [
+          0,
+          0.99961805
+        ]
+      ],
+      "body": [
+        [
+          0,
+          0.99959171
+        ],
+        [
+          0,
+          0.99968964
+        ]
+      ],
+      "loopStart": [
+        [
+          0,
+          0.99951041
+        ],
+        [
+          0,
+          0.99958891
+        ]
+      ],
+      "loopEnd": [
+        [
+          0,
+          0.9995051
+        ],
+        [
+          0,
+          0.99953985
+        ]
+      ]
+    },
+    "firstCrossingsSamples": {
+      "source": {
+        "-60": 6683,
+        "-50": 7190,
+        "-40": 7737
+      },
+      "output": {
+        "-60": 6463,
+        "-50": 7205,
+        "-40": 7737
+      }
+    },
+    "loop": {
+      "start_sample": 7698912,
+      "end_sample": 12241536,
+      "source": {
+        "step_max": 0.0573694109916687,
+        "before_100ms_rms_dbfs": -20.250938415527344,
+        "after_100ms_rms_dbfs": -19.347396850585938
+      },
+      "output": {
+        "step_max": 0.06669599562883377,
+        "before_100ms_rms_dbfs": -20.30632781982422,
+        "after_100ms_rms_dbfs": -19.413068771362305
+      }
+    }
+  },
+  {
+    "key": "battle_doom_nemesion",
+    "driveId": "1fZWdPUxyLU4k8O47diuN1DOg6VRmGXPU",
+    "file": "audio/bgm/bgm_battle_doom_nemesion.m4a",
+    "sha256": "163e636503f5f14e5ab45ea9ac386c64225cd8bba4160efae6677b9b87481b82",
+    "bytes": 4229421,
+    "codec": "aac",
+    "profile": "LC",
+    "sampleRate": 48000,
+    "channels": 2,
+    "startTime": 0.0,
+    "bitRate": 195597,
+    "durationSec": 171.261,
+    "decodedSamples": 8220672,
+    "source": {
+      "codec": "vorbis",
+      "sha256": "cbf3721d88ab1725a56245c4ebf2fe45fd02a5b7bfcc406eaf0a6a39e48dd081",
+      "bytes": 3269012,
+      "durationSec": 171.261,
+      "decodedSamples": 8220528
+    },
+    "conversion": {
+      "tool": "ffmpeg",
+      "version": "7.1.6-0+deb13u1",
+      "targetBitrate": 192000,
+      "arguments": [
+        "-map",
+        "0:a:0",
+        "-c:a",
+        "aac",
+        "-profile:a",
+        "aac_low",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart"
+      ]
+    },
+    "alignment": {
+      "onset": [
+        [
+          0,
+          0.99992824
+        ],
+        [
+          0,
+          0.99992996
+        ]
+      ],
+      "body": [
+        [
+          0,
+          0.9994905
+        ],
+        [
+          0,
+          0.99928993
+        ]
+      ],
+      "loopStart": [
+        [
+          0,
+          0.99678349
+        ],
+        [
+          0,
+          0.99679375
+        ]
+      ],
+      "loopEnd": [
+        [
+          0,
+          0.99628419
+        ],
+        [
+          0,
+          0.9962883
+        ]
+      ]
+    },
+    "firstCrossingsSamples": {
+      "source": {
+        "-60": 9208,
+        "-50": 9301,
+        "-40": 9314
+      },
+      "output": {
+        "-60": 9211,
+        "-50": 9300,
+        "-40": 9314
+      }
+    },
+    "loop": {
+      "start_sample": 3720720,
+      "end_sample": 8191728,
+      "source": {
+        "step_max": 0.04323102533817291,
+        "before_100ms_rms_dbfs": -14.512775421142578,
+        "after_100ms_rms_dbfs": -16.110904693603516
+      },
+      "output": {
+        "step_max": 0.046086765825748444,
+        "before_100ms_rms_dbfs": -14.570122718811035,
+        "after_100ms_rms_dbfs": -16.197452545166016
+      }
+    }
+  },
+  {
+    "key": "claw",
+    "driveId": "1tp576QuXWuwJm9oMbbWj3C1fO96dW3f5",
+    "file": "audio/se/se_battle_claw.mp3",
+    "sha256": "7f8cf51b81ca65a564964711f0cbe6b307e293a14f091f36408157a7c3912bac",
+    "bytes": 17180,
+    "codec": "mp3",
+    "source": {
+      "sha256": "7f8cf51b81ca65a564964711f0cbe6b307e293a14f091f36408157a7c3912bac",
+      "bytes": 17180
+    },
+    "decodedSamples": 47857,
+    "firstCrossingsSamples": {
+      "-60": 151,
+      "-50": 440,
+      "-40": 662
+    }
+  },
+  {
+    "key": "escape",
+    "driveId": "1QWXi9UIttjCzbf8DXfXsbhlnPA7vNkqa",
+    "file": "audio/se/se_battle_escape.mp3",
+    "sha256": "5880d2da7eade2c4074922bacb178449085d0165eef503471da2463f0b0950c1",
+    "bytes": 20106,
+    "codec": "mp3",
+    "source": {
+      "sha256": "5880d2da7eade2c4074922bacb178449085d0165eef503471da2463f0b0950c1",
+      "bytes": 20106
+    },
+    "decodedSamples": 56737,
+    "firstCrossingsSamples": {
+      "-60": 203,
+      "-50": 379,
+      "-40": 665
+    }
+  },
+  {
+    "key": "defeat",
+    "driveId": "105N2bk3PVJ8UEsa0K0rI_E9LuQ31yBUh",
+    "file": "audio/se/jingle_defeat.mp3",
+    "sha256": "d5e979c3024b9dd523e60f82d289cecf1ec12d8ece37774320ddb4a56306b595",
+    "bytes": 84471,
+    "codec": "mp3",
+    "source": {
+      "sha256": "d5e979c3024b9dd523e60f82d289cecf1ec12d8ece37774320ddb4a56306b595",
+      "bytes": 84471
+    },
+    "decodedSamples": 249600,
+    "firstCrossingsSamples": {
+      "-60": 8,
+      "-50": 13,
+      "-40": 38
+    }
+  },
+  {
+    "key": "statusPoison",
+    "driveId": "1icFP4W2S1ENclBut4vC1npjgk9E-4iL6",
+    "file": "audio/se/se_status_poison.mp3",
+    "sha256": "bd9c137a23a2bac5d936fc80bb7e8180959ed7c5aa93ab5dcabbb49ff0300c11",
+    "bytes": 14254,
+    "codec": "mp3",
+    "source": {
+      "sha256": "bd9c137a23a2bac5d936fc80bb7e8180959ed7c5aa93ab5dcabbb49ff0300c11",
+      "bytes": 14254
+    },
+    "decodedSamples": 38976,
+    "firstCrossingsSamples": {
+      "-60": 29,
+      "-50": 72,
+      "-40": 661
+    }
+  },
+  {
+    "key": "statusSleep",
+    "driveId": "1_v4iACOpxtjnzwSR3NyUDAh8LhRnmb4W",
+    "file": "audio/se/se_status_sleep.mp3",
+    "sha256": "f5fe489efc161236db20fa4a37e0e8dc328d2bd43c6ad663a5691908a091af37",
+    "bytes": 22195,
+    "codec": "mp3",
+    "source": {
+      "sha256": "f5fe489efc161236db20fa4a37e0e8dc328d2bd43c6ad663a5691908a091af37",
+      "bytes": 22195
+    },
+    "decodedSamples": 62785,
+    "firstCrossingsSamples": {
+      "-60": 1214,
+      "-50": 1224,
+      "-40": 1301
+    }
+  },
+  {
+    "key": "statusFreeze",
+    "driveId": "1PpN5xsRtKV472DZ5YDj6nZsK-kL0wskh",
+    "file": "audio/se/se_status_freeze.mp3",
+    "sha256": "01abd505182996b866d423706e745a99c4edc70eb8eab2d358db93951de43b3e",
+    "bytes": 18852,
+    "codec": "mp3",
+    "source": {
+      "sha256": "01abd505182996b866d423706e745a99c4edc70eb8eab2d358db93951de43b3e",
+      "bytes": 18852
+    },
+    "decodedSamples": 52800,
+    "firstCrossingsSamples": {
+      "-60": 0,
+      "-50": 1,
+      "-40": 25
+    }
+  },
+  {
+    "key": "statusParalysis",
+    "driveId": "16o3khE43hAvcLjUneyLo_fQkFSJ07RnX",
+    "file": "audio/se/se_status_paralysis.mp3",
+    "sha256": "49a2741ba953d066c2d6ec650a3a3b43e93525025ae654758e6dddc8c874f3a6",
+    "bytes": 11746,
+    "codec": "mp3",
+    "source": {
+      "sha256": "49a2741ba953d066c2d6ec650a3a3b43e93525025ae654758e6dddc8c874f3a6",
+      "bytes": 11746
+    },
+    "decodedSamples": 31777,
+    "firstCrossingsSamples": {
+      "-60": 60,
+      "-50": 131,
+      "-40": 763
+    }
+  },
+  {
+    "key": "buff",
+    "driveId": "19a9F3d-wCjXe3CXttGwZtS0OVqx9r0kC",
+    "file": "audio/se/se_battle_buff.mp3",
+    "sha256": "4cb2f0776f085a8d69a31941e58f09a71615a9c9c06328b238bbb1659041a4b0",
+    "bytes": 10075,
+    "codec": "mp3",
+    "source": {
+      "sha256": "4cb2f0776f085a8d69a31941e58f09a71615a9c9c06328b238bbb1659041a4b0",
+      "bytes": 10075
+    },
+    "decodedSamples": 26640,
+    "firstCrossingsSamples": {
+      "-60": 191,
+      "-50": 337,
+      "-40": 706
+    }
+  },
+  {
+    "key": "debuff",
+    "driveId": "1X8bOwUcDdT1LdmoqsJGofF5782mroOrD",
+    "file": "audio/se/se_battle_debuff.mp3",
+    "sha256": "b564d808f914da1d69daa3bc5ef607bf91aa181f598b4111b1e10452622f4cf4",
+    "bytes": 16762,
+    "codec": "mp3",
+    "source": {
+      "sha256": "b564d808f914da1d69daa3bc5ef607bf91aa181f598b4111b1e10452622f4cf4",
+      "bytes": 16762
+    },
+    "decodedSamples": 47040,
+    "firstCrossingsSamples": {
+      "-60": 9,
+      "-50": 21,
+      "-40": 44
+    }
+  },
+  {
+    "key": "water",
+    "driveId": "1X-4XLcBcT9a0mimiwM_bQEqO6QoPR9nk",
+    "file": "audio/se/se_battle_water.mp3",
+    "sha256": "b9f75552d977039617bc5020eb17f40f541b77af4fe4d7d13380eee461e3f761",
+    "bytes": 16762,
+    "codec": "mp3",
+    "source": {
+      "sha256": "b9f75552d977039617bc5020eb17f40f541b77af4fe4d7d13380eee461e3f761",
+      "bytes": 16762
+    },
+    "decodedSamples": 46560,
+    "firstCrossingsSamples": {
+      "-60": 1,
+      "-50": 1,
+      "-40": 3
+    }
+  },
+  {
+    "key": "grass",
+    "driveId": "1tm_YetH10oi1omf8zefRfodWZypdWo2W",
+    "file": "audio/se/se_battle_grass.mp3",
+    "sha256": "40e2ad94c9de31e80d551137845307a431bd9f82495855dd279d8c7cf94cc303",
+    "bytes": 17180,
+    "codec": "mp3",
+    "source": {
+      "sha256": "40e2ad94c9de31e80d551137845307a431bd9f82495855dd279d8c7cf94cc303",
+      "bytes": 17180
+    },
+    "decodedSamples": 47857,
+    "firstCrossingsSamples": {
+      "-60": 30,
+      "-50": 140,
+      "-40": 2100
+    }
+  },
+  {
+    "key": "thunder",
+    "driveId": "1qmath_xv_6aUnYnAZM7jre8gLjBKRdpK",
+    "file": "audio/se/se_battle_thunder.mp3",
+    "sha256": "91cd9b01a25d77d44f53d7ad1d66a298d173859e535e393787768396ef08f76f",
+    "bytes": 19688,
+    "codec": "mp3",
+    "source": {
+      "sha256": "91cd9b01a25d77d44f53d7ad1d66a298d173859e535e393787768396ef08f76f",
+      "bytes": 19688
+    },
+    "decodedSamples": 55440,
+    "firstCrossingsSamples": {
+      "-60": 0,
+      "-50": 0,
+      "-40": 14
+    }
+  },
+  {
+    "key": "ice",
+    "driveId": "1aDZJraQN5qwchu5dBT8OwA-4YJq0yJxg",
+    "file": "audio/se/se_battle_ice.mp3",
+    "sha256": "2737b1fc5015138b8105208b9cc6a95b526a7fc00a78f780c3a82d8fc633e07a",
+    "bytes": 12582,
+    "codec": "mp3",
+    "source": {
+      "sha256": "2737b1fc5015138b8105208b9cc6a95b526a7fc00a78f780c3a82d8fc633e07a",
+      "bytes": 12582
+    },
+    "decodedSamples": 34657,
+    "firstCrossingsSamples": {
+      "-60": 3,
+      "-50": 96,
+      "-40": 140
+    }
+  },
+  {
+    "key": "wind",
+    "driveId": "1uGgmcvsnBHyb-0KHAYSmsDr1xnO2UAXM",
+    "file": "audio/se/se_battle_wind.mp3",
+    "sha256": "6dbf697d37446d6c660dd7f4b91c8641af480fd2e0bb9901ec8b2eac30189520",
+    "bytes": 15508,
+    "codec": "mp3",
+    "source": {
+      "sha256": "6dbf697d37446d6c660dd7f4b91c8641af480fd2e0bb9901ec8b2eac30189520",
+      "bytes": 15508
+    },
+    "decodedSamples": 43297,
+    "firstCrossingsSamples": {
+      "-60": 35,
+      "-50": 84,
+      "-40": 387
+    }
+  },
+  {
+    "key": "earth",
+    "driveId": "1TOT5eT7Be4dQwDwzMpomeb_n-J7f8xuv",
+    "file": "audio/se/se_battle_earth.mp3",
+    "sha256": "00d15b5efba4ca45f042666c19f5180193ea4cfc502da30ed63ac4f5bdbf3946",
+    "bytes": 18852,
+    "codec": "mp3",
+    "source": {
+      "sha256": "00d15b5efba4ca45f042666c19f5180193ea4cfc502da30ed63ac4f5bdbf3946",
+      "bytes": 18852
+    },
+    "decodedSamples": 53760,
+    "firstCrossingsSamples": {
+      "-60": 0,
+      "-50": 0,
+      "-40": 5
+    }
+  },
+  {
+    "key": "dark",
+    "driveId": "143kyzXdaRlFSjVV1OJ9Od5GRhQnZqAy3",
+    "file": "audio/se/se_battle_dark.mp3",
+    "sha256": "a0faf9c2585471575fc282d9b07418315fdac70ced06d94d5eb334751c480637",
+    "bytes": 17180,
+    "codec": "mp3",
+    "source": {
+      "sha256": "a0faf9c2585471575fc282d9b07418315fdac70ced06d94d5eb334751c480637",
+      "bytes": 17180
+    },
+    "decodedSamples": 48817,
+    "firstCrossingsSamples": {
+      "-60": 48,
+      "-50": 132,
+      "-40": 550
+    }
+  },
+  {
+    "key": "light",
+    "driveId": "1F42vmHt4TMEWEaZ6w09Uqogm2Qjyi-qg",
+    "file": "audio/se/se_battle_light.mp3",
+    "sha256": "83374730e9811821fcfa3bfbf2e59a7bebea5c9c49912f18984b13cde7d9aa62",
+    "bytes": 20106,
+    "codec": "mp3",
+    "source": {
+      "sha256": "83374730e9811821fcfa3bfbf2e59a7bebea5c9c49912f18984b13cde7d9aa62",
+      "bytes": 20106
+    },
+    "decodedSamples": 57120,
+    "firstCrossingsSamples": {
+      "-60": 0,
+      "-50": 1,
+      "-40": 25
+    }
+  }
+]

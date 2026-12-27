@@ -1,7 +1,7 @@
 {
-  "version": "sound-pack-03",
-  "date": "2026-12-20",
-  "note": "第1弾・第2弾の sound-manifest.json に足す内容。source は同じフォルダ（サウンド第3弾 採用案）にある採用ファイル（名前とファイルID）。BGMは Ogg Opus なので AAC-LC（48kHz・ステレオ・192kbps）の .m4a に変換して file の名前で置く。効果音はMP3のまま。se.hit は今の hit（通常命中・audio/se/hit_v1.wav）を置き換える。",
+  "version": "sound-pack-04",
+  "date": "2026-12-27",
+  "note": "今の sound-manifest.json（sound-pack-03）に足す内容。source は同じフォルダ（サウンド第4弾 採用案）にある採用ファイル。BGMは AAC-LC（48kHz・ステレオ・192kbps）の .m4a に変換して file の名前で置く。効果音はMP3のまま。",
   "defaults": { "bgmVolume": 0.5, "seVolume": 0.8 },
   "bgm": {
     "title": {
@@ -85,6 +85,50 @@
       "loop": true,
       "loopStartSec": 64.761,
       "loopEndSec": 187.863
+    },
+    "battle_light_plain": {
+      "label": "ルクシア平原の戦闘",
+      "source": {
+        "name": "bgm_battle_light_plain.ogg",
+        "driveId": "15g3la8vG4oAFP-4VcndDjhxWm5G8-Akz"
+      },
+      "file": "audio/bgm/bgm_battle_light_plain.m4a",
+      "loop": true,
+      "loopStartSec": 67.594,
+      "loopEndSec": 140.188
+    },
+    "battle_starry_plain": {
+      "label": "アステラ平原・遥かなる星の海の戦闘",
+      "source": {
+        "name": "bgm_battle_starry_plain.ogg",
+        "driveId": "130YkbLeUAY40UeAo0ZSuT4RmNKMCDFDp"
+      },
+      "file": "audio/bgm/bgm_battle_starry_plain.m4a",
+      "loop": true,
+      "loopStartSec": 135.199,
+      "loopEndSec": 199.955
+    },
+    "battle_goddess": {
+      "label": "女神の降臨（女神たちの共通曲）",
+      "source": {
+        "name": "bgm_battle_goddess.ogg",
+        "driveId": "1AOQGRO4pBabaRQUzOI1LofAxtex8eRyY"
+      },
+      "file": "audio/bgm/bgm_battle_goddess.m4a",
+      "loop": true,
+      "loopStartSec": 160.394,
+      "loopEndSec": 255.032
+    },
+    "battle_doom_nemesion": {
+      "label": "滅亡の星 ネメシオン（世界の危機）",
+      "source": {
+        "name": "bgm_battle_doom_nemesion.ogg",
+        "driveId": "1fZWdPUxyLU4k8O47diuN1DOg6VRmGXPU"
+      },
+      "file": "audio/bgm/bgm_battle_doom_nemesion.m4a",
+      "loop": true,
+      "loopStartSec": 77.515,
+      "loopEndSec": 170.661
     }
   },
   "screenBgm": {
@@ -100,7 +144,12 @@
     "battle:snow_mountain": "battle_snow",
     "battle:seikai_irie": "battle_cove",
     "battle:kaiyu_kaiiki": "battle_migration",
-    "battle:deep_sea_end": "battle_abyss"
+    "battle:deep_sea_end": "battle_abyss",
+    "battle:light_plain": "battle_light_plain",
+    "battle:starry_plain": "battle_starry_plain",
+    "battle:starsea": "battle_starry_plain",
+    "battle:goddess": "battle_goddess",
+    "battle:doom_nemesion": "battle_doom_nemesion"
   },
   "se": {
     "tap":        { "label": "タップ",             "file": "audio/se/se_ui_tap.mp3",             "source": { "name": "Soft,_clean_UI_tap_s_#2-1793954426846.mp3",   "driveId": "18csMTpeKwCtTtSW0xgHS_vtah8295Umz" } },
@@ -138,6 +187,23 @@
     "charge": {"label": "溜め", "file": "audio/se/se_battle_charge.mp3", "source": {"name": "se_battle_charge.mp3", "driveId": "1crFV7oeeCoGV72iPi8zY24_UjT6fKpcr"}},
     "special": {"label": "必殺技", "file": "audio/se/se_battle_special.mp3", "source": {"name": "se_battle_special.mp3", "driveId": "1epgg1fG0A0Ah9P9mJVCr0P7UoGzWVQ9c"}},
     "faint": {"label": "戦闘不能", "file": "audio/se/se_battle_faint.mp3", "source": {"name": "se_battle_faint.mp3", "driveId": "1BIZS5oNEoAO4wSwbGH4wNzE60EEAz4XM"}},
-    "enemyDefeat": {"label": "敵を倒した", "file": "audio/se/se_battle_enemy_defeat.mp3", "source": {"name": "se_battle_enemy_defeat.mp3", "driveId": "1YvJCVdEKgbCmUPCEqqmBIHER1s9X0XTa"}}
+    "enemyDefeat": {"label": "敵を倒した", "file": "audio/se/se_battle_enemy_defeat.mp3", "source": {"name": "se_battle_enemy_defeat.mp3", "driveId": "1YvJCVdEKgbCmUPCEqqmBIHER1s9X0XTa"}},
+    "claw": {"label": "爪", "file": "audio/se/se_battle_claw.mp3", "source": {"name": "se_battle_claw.mp3", "driveId": "1tp576QuXWuwJm9oMbbWj3C1fO96dW3f5"}},
+    "escape": {"label": "逃走", "file": "audio/se/se_battle_escape.mp3", "source": {"name": "se_battle_escape.mp3", "driveId": "1QWXi9UIttjCzbf8DXfXsbhlnPA7vNkqa"}},
+    "defeat": {"label": "敗北", "file": "audio/se/jingle_defeat.mp3", "source": {"name": "jingle_defeat.mp3", "driveId": "105N2bk3PVJ8UEsa0K0rI_E9LuQ31yBUh"}},
+    "statusPoison": {"label": "毒", "file": "audio/se/se_status_poison.mp3", "source": {"name": "se_status_poison.mp3", "driveId": "1icFP4W2S1ENclBut4vC1npjgk9E-4iL6"}},
+    "statusSleep": {"label": "眠り", "file": "audio/se/se_status_sleep.mp3", "source": {"name": "se_status_sleep.mp3", "driveId": "1_v4iACOpxtjnzwSR3NyUDAh8LhRnmb4W"}},
+    "statusFreeze": {"label": "凍結", "file": "audio/se/se_status_freeze.mp3", "source": {"name": "se_status_freeze.mp3", "driveId": "1PpN5xsRtKV472DZ5YDj6nZsK-kL0wskh"}},
+    "statusParalysis": {"label": "麻痺", "file": "audio/se/se_status_paralysis.mp3", "source": {"name": "se_status_paralysis.mp3", "driveId": "16o3khE43hAvcLjUneyLo_fQkFSJ07RnX"}},
+    "buff": {"label": "能力アップ", "file": "audio/se/se_battle_buff.mp3", "source": {"name": "se_battle_buff.mp3", "driveId": "19a9F3d-wCjXe3CXttGwZtS0OVqx9r0kC"}},
+    "debuff": {"label": "能力ダウン", "file": "audio/se/se_battle_debuff.mp3", "source": {"name": "se_battle_debuff.mp3", "driveId": "1X8bOwUcDdT1LdmoqsJGofF5782mroOrD"}},
+    "water": {"label": "水属性", "file": "audio/se/se_battle_water.mp3", "source": {"name": "se_battle_water.mp3", "driveId": "1X-4XLcBcT9a0mimiwM_bQEqO6QoPR9nk"}},
+    "grass": {"label": "森属性", "file": "audio/se/se_battle_grass.mp3", "source": {"name": "se_battle_grass.mp3", "driveId": "1tm_YetH10oi1omf8zefRfodWZypdWo2W"}},
+    "thunder": {"label": "雷属性", "file": "audio/se/se_battle_thunder.mp3", "source": {"name": "se_battle_thunder.mp3", "driveId": "1qmath_xv_6aUnYnAZM7jre8gLjBKRdpK"}},
+    "ice": {"label": "氷属性", "file": "audio/se/se_battle_ice.mp3", "source": {"name": "se_battle_ice.mp3", "driveId": "1aDZJraQN5qwchu5dBT8OwA-4YJq0yJxg"}},
+    "wind": {"label": "風属性", "file": "audio/se/se_battle_wind.mp3", "source": {"name": "se_battle_wind.mp3", "driveId": "1uGgmcvsnBHyb-0KHAYSmsDr1xnO2UAXM"}},
+    "earth": {"label": "岩・大地", "file": "audio/se/se_battle_earth.mp3", "source": {"name": "se_battle_earth.mp3", "driveId": "1TOT5eT7Be4dQwDwzMpomeb_n-J7f8xuv"}},
+    "dark": {"label": "闇属性", "file": "audio/se/se_battle_dark.mp3", "source": {"name": "se_battle_dark.mp3", "driveId": "143kyzXdaRlFSjVV1OJ9Od5GRhQnZqAy3"}},
+    "light": {"label": "光属性", "file": "audio/se/se_battle_light.mp3", "source": {"name": "se_battle_light.mp3", "driveId": "1F42vmHt4TMEWEaZ6w09Uqogm2Qjyi-qg"}}
   }
 }

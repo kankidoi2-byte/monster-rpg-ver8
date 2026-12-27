@@ -349,11 +349,15 @@ function resolveMultiSupport(actor,target,move,sourceId,a,d){
     if(typeof battleHpResult==='function')battleHpResult(sourceId,before,actorIsPlayer?pHp:actor.hp,{label:'回復'});
     appendMultiLog(`${a.name}はHPを${healed}回復した！`);
   }else if(effect==='buff'&&power<=0){
+    const before=actorIsPlayer?pAtk:actor.attack;
     if(actorIsPlayer)pAtk=Math.min(1.6,pAtk+.25);else actor.attack=Math.min(1.6,actor.attack+.25);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,actorIsPlayer?pAtk:actor.attack,false);
     appendMultiLog(`${a.name}の攻撃力が上がった！`);
     return true;
   }else if(effect==='debuff'&&power<=0){
+    const before=defenderIsPlayer?pAtk:target.attack;
     if(defenderIsPlayer)pAtk=Math.max(.65,pAtk-.2);else target.attack=Math.max(.65,target.attack-.2);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,defenderIsPlayer?pAtk:target.attack,false);
     appendMultiLog(`${d.name}の攻撃力が下がった！`);
     return true;
   }else if(effect==='aqua_shield'){
@@ -445,11 +449,15 @@ async function performMultiAttackBase(actor,target,move) {
   }
   // Apply legacy attack modifiers once, after the normal damage path.
   if(effect==='buff'){
+    const before=actorIsPlayer?pAtk:actor.attack;
     if(actorIsPlayer)pAtk=Math.min(1.6,pAtk+.25);else actor.attack=Math.min(1.6,actor.attack+.25);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,actorIsPlayer?pAtk:actor.attack,true);
     msg+=`<br>${a.name}の攻撃力が上がった！`;
   }
   if(effect==='debuff'){
+    const before=defenderIsPlayer?pAtk:targetEntry.attack;
     if(defenderIsPlayer)pAtk=Math.max(.65,pAtk-.2);else targetEntry.attack=Math.max(.65,targetEntry.attack-.2);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,defenderIsPlayer?pAtk:targetEntry.attack,true);
     msg+=`<br>${d.name}の攻撃力が下がった！`;
   }
   if(effect==='recoil'||effect==='alchemy_recoil'){
