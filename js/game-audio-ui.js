@@ -8,6 +8,10 @@ function gameAudioBattleInput(processing,finished){
   if(gameAudioBattleBlocked!==false&&!processing&&!finished)gameAudioPlay('turn');
   gameAudioBattleBlocked=processing;
 }
+const GAME_AUDIO_EVENT_TRACKS=new Map([
+  ['hikari','battle:goddess'],
+  ['doom_nemesion','battle:doom_nemesion']
+]);
 function gameAudioScreenChanged(id){
   if(typeof GameAudio==='undefined')return;
   if(id==='battle'){
@@ -15,33 +19,41 @@ function gameAudioScreenChanged(id){
     gameAudioBattleStarted=true;
     // Story/tutorial encounters intentionally keep their existing (silent) score.
     const ordinary=typeof activeHuntRequest!=='undefined'&&activeHuntRequest&&!['map_story','prologue_part2','tutorial'].includes(activeHuntRequest.source)&&!(typeof tutorialBattleSession!=='undefined'&&tutorialBattleSession.active);
+    const eventTrack=ordinary&&GAME_AUDIO_EVENT_TRACKS.get(activeHuntRequest.worldMapEventMonsterId);
     const tier=ordinary&&activeHuntRequest.overtier;
     const special=tier==='nushi'?'battle:nushi':tier==='stronger'?'battle:strong':null;
     const map=typeof selectedMap==='undefined'?null:selectedMap?.id;
-    const hasTrack=['grassland','volcano','lake','forest','snow_mountain','seikai_irie','kaiyu_kaiiki','deep_sea_end'].includes(map);
-    const track=ordinary?(special||(hasTrack?'battle:'+map:'otherBattle')):'otherBattle';
+    const hasTrack=['grassland','volcano','lake','forest','snow_mountain','seikai_irie','kaiyu_kaiiki','deep_sea_end','light_plain','starry_plain','starsea'].includes(map);
+    const track=ordinary?(eventTrack||special||(hasTrack?'battle:'+map:'otherBattle')):'otherBattle';
     GameAudio.beginBattle(track);
-    if(ordinary)gameAudioPlay(special?'encounterStrong':'encounter');
+    if(ordinary)gameAudioPlay(eventTrack||special?'encounterStrong':'encounter');
   }else if(id==='home'||id==='battleChoices')GameAudio.setScene(id==='home'?'home':'mapSelect');
   if(id==='audioSettings')renderGameAudioSettings();
 }
+function gameAudioAttackChanged(before,after,attacking=false){
+  if(after===before)return;
+  gameAudioPlay(after>before?'buff':'debuff',attacking?0.33:0);
+}
+const GAME_AUDIO_ELEMENTS=new Set(['fire','water','grass','thunder','ice','wind','dark','light']);
 function gameAudioMoveKeys(move,{hits,charged=false}={}){
   if(!(Number(move?.[1])>0))return [];
   const motion=typeof skillBattleMotionForMove==='function'?skillBattleMotionForMove(move):null;
   const form=motion?.form,name=String(move?.[0]||'');
   const types=motion?.types||(typeof moveTypes==='function'?moveTypes(move):[]);
+  const element=types.find(type=>GAME_AUDIO_ELEMENTS.has(type));
   const keys=[];
   if(charged)keys.push('special');
   else if(form==='fang')keys.push('bite');
-  else if(form==='tail'||(form==='claw'&&name!=='フレイムクロー'))keys.push('swing');
-  else if(form==='claw')keys.push('slashLight');
+  else if(form==='tail')keys.push('swing');
+  else if(form==='claw')keys.push('claw');
   else if(['sword','blade','dagger'].includes(form)){
     if((hits??move[9]?.hits)>1)keys.push('slashDouble');
-    else if(types.includes('water'))keys.push('slashWater');
-    else if(types.includes('fire'))keys.push('slashFlame');
+    else if(element==='water')keys.push('slashWater');
+    else if(element==='fire')keys.push('slashFlame');
     else keys.push(/大剣|重斬|重い斬|渾身斬り|呪鉄斬/.test(name)?'slashHeavy':'slashLight');
   }
-  if(types.includes('fire'))keys.push('fire');
+  if(element&&!keys.includes('slashWater'))keys.push(element);
+  else if(types.length===1&&types[0]==='normal'&&/岩|石造|大地/.test(name))keys.push('earth');
   return keys;
 }
 function gameAudioMoveImpact(move,actualLoss,effectiveness,options={}){

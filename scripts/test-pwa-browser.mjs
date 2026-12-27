@@ -71,7 +71,8 @@ let browser;try{
  assert.equal(await page.evaluate(()=>GameAudio.debugState().unlocked),false);
  assert.deepEqual(soundRequests,[],'no manifest or audio from the page or worker before the first gesture');
  await page.locator('#titleScreen').tap({position:{x:12,y:12}});
- const activeSE=Object.entries(sounds.se).filter(([key])=>key!=='critical').map(([,s])=>s.file);
+ const deferred=new Set(JSON.parse(fs.readFileSync('scripts/sound-pack-04-assets.json','utf8')).map(asset=>asset.key));
+ const activeSE=Object.entries(sounds.se).filter(([key])=>key!=='critical'&&!deferred.has(key)).map(([,s])=>s.file);
  await page.waitForFunction(count=>{
    const state=GameAudio.debugState();
    return state.currentTrack==='title'&&state.seBuffers.length===count;

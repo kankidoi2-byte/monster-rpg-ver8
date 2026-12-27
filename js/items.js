@@ -409,7 +409,12 @@ function applyBattleItemEffect(id,index){
   const entry=partyBattle[index],active=index===activePartyIdx;
   const cures=BATTLE_ITEM_CURES[id];
   if(cures){const actor=tacticalCombatant(true);for(const k of cures){actor[k]=0;if(k==='poison'&&actor.status==='poison')actor.status=null;}return;}
-  if(id==='attack_potion'){if(active)pAtk=1.6;else entry.itemAttack=1.6;return;}
+  if(id==='attack_potion'){
+    const before=active?pAtk:(entry.itemAttack||1);
+    if(active)pAtk=1.6;else entry.itemAttack=1.6;
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,active?pAtk:entry.itemAttack);
+    return;
+  }
   if(id==='defense_potion'||id==='speed_potion'){
     const key=id==='defense_potion'?'itemDefense':'itemSpeed';
     if(active)entry.mon[key]=1.6;else entry[key]=1.6;

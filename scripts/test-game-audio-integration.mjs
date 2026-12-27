@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
 const manifest=JSON.parse(fs.readFileSync('sound-manifest.json','utf8'));
-assert.equal(Object.keys(manifest.bgm).length,12);assert.equal(Object.keys(manifest.se).length,36);
+assert.equal(Object.keys(manifest.bgm).length,16);assert.equal(Object.keys(manifest.se).length,53);
 const assets=JSON.parse(fs.readFileSync('scripts/sound-pack-01-assets.json','utf8'));
 for(const item of assets){const entry=manifest.bgm[item.key]||manifest.se[item.key];assert.equal(entry.source.driveId,item.driveId);assert.equal(entry.file,item.file);const bytes=fs.readFileSync(item.file);assert.equal(bytes.length,item.bytes);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),item.sha256);}
 // BGM is an explicitly recorded AAC derivative, while all ten SE remain original bytes.
@@ -38,26 +38,35 @@ assert.equal(new Set(pack3.map(asset=>asset.driveId)).size,18);
 assert.equal(manifest.se.hit.file,'audio/se/se_battle_hit.mp3');
 assert.ok(fs.existsSync('audio/se/hit_v1.wav'));
 assert.ok(!Object.values(manifest.se).some(entry=>entry.file==='audio/se/hit_v1.wav'));
+const pack4=JSON.parse(fs.readFileSync('scripts/sound-pack-04-assets.json','utf8'));
+assert.equal(pack4.length,21);
+assert.equal(new Set(pack4.map(asset=>asset.driveId)).size,21);
 const newMaps={
+  light_plain:['battle_light_plain',67.594,140.188,2976477],
+  starry_plain:['battle_starry_plain',135.199,199.955,3812889],
+  starsea:['battle_starry_plain',135.199,199.955,3812889],
   forest:['battle_forest',74.629,177.609,3626665],
   snow_mountain:['battle_snow',19.586,141.175,2947549],
   seikai_irie:['battle_cove',60.418,130.938,2735476],
   kaiyu_kaiiki:['battle_migration',103.911,162.949,3491359],
   deep_sea_end:['battle_abyss',64.761,187.863,3939641]
 };
-for(const [map,[key,start,end,size]] of Object.entries(newMaps)){
+for(const [map,[key,start,end,size]] of Object.entries({...newMaps,
+  goddess:['battle_goddess',160.394,255.032,5300195],
+  doom_nemesion:['battle_doom_nemesion',77.515,170.661,3269012]
+})){
   assert.equal(manifest.screenBgm['battle:'+map],key);
-  assert.equal(pack3.find(asset=>asset.key===key).source.bytes,size);
+  assert.equal([...pack3,...pack4].find(asset=>asset.key===key).source.bytes,size);
   adoptedLoops[key]=[start,end];
 }
-for (const asset of [...added,...pack3]) {
+for (const asset of [...added,...pack3,...pack4]) {
   const entry=manifest.bgm[asset.key]||manifest.se[asset.key],bytes=fs.readFileSync(asset.file);
   assert.equal(entry.source.driveId,asset.driveId); assert.equal(entry.file,asset.file);
   assert.equal(bytes.length,asset.bytes);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),asset.sha256);
   if (Object.hasOwn(adoptedLoops,asset.key)) {
     assert.deepEqual([entry.loopStartSec,entry.loopEndSec],adoptedLoops[asset.key]);assert.equal(entry.loop,true);
     assert.deepEqual([asset.codec,asset.profile,asset.sampleRate,asset.channels,asset.startTime,asset.conversion.targetBitrate],['aac','LC',48000,2,0,192000]);
-    assert.equal(asset.source.codec,'opus');assert.notEqual(asset.source.sha256,asset.sha256);
+    assert.equal(asset.source.codec,['battle_starry_plain','battle_doom_nemesion'].includes(asset.key)?'vorbis':'opus');assert.notEqual(asset.source.sha256,asset.sha256);
     assert.ok(bytes.includes(Buffer.from('mp4a')));assert.ok(!bytes.includes(Buffer.from('Opus')));
     assert.equal(Object.keys(asset.alignment).length,4);
     assert.ok(Object.values(asset.alignment).every(channels=>channels.length===2&&channels.every(([lag,corr])=>lag===0&&corr>.98)));
@@ -90,6 +99,16 @@ for(const map of Object.keys(newMaps)){
     assert.deepEqual(calls,[['battle','otherBattle']]);
   }
 }
+for(const [id,map,scene] of [['hikari','light_plain','goddess'],['doom_nemesion','starsea','doom_nemesion'],['nemesion','starsea',null]]){
+  for(const [tier,standard] of [['','starsea'],['stronger','strong'],['nushi','nushi']]){
+    for(const source of ['hunt','map_story','prologue_part2','tutorial']){
+      Object.assign(ctx,{selectedMap:{id:map},activeHuntRequest:{source,overtier:tier,worldMapEventMonsterId:id}});
+      calls.length=0;
+      vm.runInContext("gameAudioResetBattle();gameAudioScreenChanged('battle');gameAudioScreenChanged('battle');",ctx);
+      assert.deepEqual(calls,source==='hunt'?[['battle','battle:'+(scene||standard)],[scene||tier?'encounterStrong':'encounter',undefined]]:[['battle','otherBattle']]);
+    }
+  }
+}
 for(const [map,tier,scene,effect] of [['volcano','','battle:volcano','encounter'],['lake','','battle:lake','encounter'],['forest','stronger','battle:strong','encounterStrong'],['lake','nushi','battle:nushi','encounterStrong']]){
   Object.assign(ctx,{selectedMap:{id:map},activeHuntRequest:{source:'hunt',overtier:tier}});
   calls.length=0;
@@ -107,14 +126,14 @@ for(const [name,form,type,loss,ratio] of [
   Object.assign(ctx,{move:[name,30,form,type],loss,ratio});
   vm.runInContext('gameAudioMoveImpact(move,loss,ratio)',ctx);
 }
-assert.deepEqual(calls,[[['slashLight','fire'],false],[['swing'],false],[['hit'],false],[['slashHeavy'],false],[['weakHit'],true]]);
+assert.deepEqual(calls,[[['claw','fire'],false],[['swing'],false],[['water'],false],[['slashHeavy'],false],[['weakHit'],true]]);
 // Check actual motion tags across the current catalog and legacy cards.
 const catalog=vm.createContext({GameAudio:ctx.GameAudio});
 for(const path of ['js/data.js','js/core.js','js/game-audio-ui.js'])vm.runInContext(fs.readFileSync(path,'utf8'),catalog);
 for(const [id,expected] of [
   ['s110_041',['slashDouble']],['s110_085',['slashLight']],['skill_elna_water_01',['slashWater']],
-  ['skill_elna_kaen_01',['slashFlame','fire']],['s110_043',['slashLight','fire']],
-  ['s110_046',['bite','fire']],['s110_047',['bite']],['s110_010',[]]
+  ['skill_elna_kaen_01',['slashFlame','fire']],['s110_043',['claw','fire']],
+  ['s110_046',['bite','fire']],['s110_047',['bite','dark']],['s110_010',[]]
 ])assert.deepEqual(Array.from(catalog.gameAudioMoveKeys(catalog.skillToMove(id))),expected);
 calls.length=0;
 for(const [power,options] of [[49,{}],[50,{}],[50,{guarded:true}],[50,{evaded:true}],[49,{charged:true}]]){
@@ -124,6 +143,19 @@ assert.deepEqual(calls,[[['hit'],false],[['hitHeavy'],false],[['guard'],false],[
 for(const [text,expected] of [['戻る','cancel'],['閉じる','menuClose'],['メニュー','menuOpen'],['決定','confirm']]){ctx.el={disabled:false,dataset:{},textContent:text,getAttribute:()=>'',matches:()=>false};assert.equal(vm.runInContext('gameAudioUiKey(el)',ctx),expected);}
 // Resolve attacks through the same combat functions used by single and multi battles.
 // Only rendering, the random inputs and audio output are substituted.
+const elements=['fire','water','grass','thunder','ice','wind','earth','dark','light'];
+const used=new Set();
+for(const skill of vm.runInContext('MOVE_CARDS',catalog)){
+  const move=catalog.skillToMove(skill.id),keys=catalog.gameAudioMoveKeys(move);
+  const {types,form}=catalog.skillBattleMotionForMove(move);
+  if(move[1]<=0){assert.equal(keys.length,0);continue;}
+  if(form==='claw')assert.equal(keys[0],'claw');
+  if(form==='tail')assert.equal(keys[0],'swing');
+  const expected=types[0]==='normal'&&types.length===1&&/岩|石造|大地/.test(move[0])?'earth':types.find(t=>elements.includes(t));
+  assert.deepEqual(Array.from(keys).filter(k=>elements.includes(k)),expected&&!keys.includes('slashWater')?[expected]:[],skill.id);
+  for(const key of keys)used.add(key);
+}
+for(const key of ['claw',...elements])assert.ok(used.has(key),key);
 const cues=[];
 const battle=vm.createContext({
   structuredClone,
@@ -133,7 +165,7 @@ const battle=vm.createContext({
   }
 });
 const run=code=>vm.runInContext(code,battle);
-for(const file of ['data','core','state','game-audio-ui','battle-feedback','battle-rules','multi-battle']){
+for(const file of ['data','core','state','game-audio-ui','battle-feedback','battle-rules','multi-battle','items']){
   run(fs.readFileSync('js/'+file+'.js','utf8'));
 }
 run(`
@@ -156,7 +188,7 @@ run(`
   player={...by('slime'),types:['normal']};
   enemy={...player};
   function setup(multi){
-    pHp=eHp=500;
+    pHp=eHp=500;pAtk=eAtk=1;
     pGuard=eGuard=pFlareCharge=eFlareCharge=false;
     link=null;accuracy=1;
     multiBattle=multi?{active:true,enemies:[createMultiEnemy(enemy,'enemy_a'),createMultiEnemy(enemy,'enemy_b')]}:null;
@@ -180,8 +212,8 @@ for(const multi of [false,true]){
   for(const [id,keys] of [
     ['s110_001',['hit']],['s110_041',['slashDouble']],['s110_042',['slashHeavy','hitHeavy']],
     ['skill_elna_water_01',['slashWater','hitHeavy']],['skill_elna_kaen_01',['slashFlame','fire','hitHeavy']],
-    ['s110_046',['bite','fire']],['s110_047',['bite']],['s110_043',['slashLight','fire']],
-    ['s110_027',['hit','charge']],['s110_109',['charge']],['skill_freigal_04',['fire','charge']]
+    ['s110_046',['bite','fire']],['s110_047',['bite','dark']],['s110_043',['claw','fire']],
+    ['s110_027',['wind','charge']],['s110_109',['buff','charge']],['skill_freigal_04',['fire','charge']]
   ]){
     reset();
     await check(id,true,keys);
@@ -192,7 +224,7 @@ for(const multi of [false,true]){
   await check('s110_001',true,['hit']);
   for(const id of ['s110_001','skill_aquaron_01']){
     reset();run('pGuard=true');
-    await check(id,false,['guard']);
+    await check(id,false,id==='skill_aquaron_01'?['water','guard']:['guard']);
     assert.equal(run('pGuard'),false);
     reset();run('accuracy=0');
     await check(id,false,['miss']);
@@ -204,11 +236,47 @@ for(const multi of [false,true]){
   await check('s110_042',false,['slashHeavy','guard']);
   reset();run("link={powerAbility:{id:'evasion',charges:1,chance:1}}");
   await check('s110_041',false,['miss']);
+  for(const ally of [true,false]){
+    reset();
+    await check('s110_008',ally,['buff']);
+    await check('s110_009',ally,['debuff']);
+    const foe=multi?'multiBattle.enemies[0].attack':'eAtk';
+    run(ally?'pAtk=1.6;'+foe+'=.65':'pAtk=.65;'+foe+'=1.6');
+    await check('s110_008',ally,[]);
+    await check('s110_009',ally,[]);
+  }
+  reset();
+  await check('s110_033',true,['dark','debuff']);
+  await check('s110_039',true,['hit','buff']);
+  reset();
+  cues.length=0;
+  run("partyBattle=[{},{}];activePartyIdx=0;for(const i of [0,0,1,1])applyBattleItemEffect('attack_potion',i)");
+  assert.deepEqual(cues,['buff','buff']);
+  reset();
+  await check('skill_freiwolf_03',true,['buff']);
+  await check('skill_shenhairon_02',false,['hit','buff']);
+  await check('skill_nightmare_02',false,['dark','debuff']);
+  run('pAtk=.65;'+(multi?'multiBattle.enemies[0].attack':'eAtk')+'=1.6');
+  await check('skill_shenhairon_02',false,['hit']);
+  await check('skill_nightmare_02',false,['dark']);
   reset();run('pHp=1');
   await check('s110_001',false,['hit','faint']);
   reset();run(multi?'multiBattle.enemies[0].hp=1':'eHp=1');
   await check('s110_001',true,['hit','enemyDefeat']);
   assert.equal(cues.includes('critical'),false);
 }
+run(fs.readFileSync('js/battle-renewal.js','utf8'));
+run("const BATTLE_STATUS_CHIP_NAMES={poison:'毒',sleep:'眠り',freeze:'凍結',paralysis:'麻痺',confusion:'混乱'}");
+for(const name of ['味方','敵']){
+  cues.length=0;
+  run(`{
+    const prior=new Map(), applied=new Map(['poison','sleep','freeze','paralysis','burn','confusion'].map(k=>[k,3]));
+    renewalStatusFeedback(applied,prior,'${name}');
+    renewalStatusFeedback(new Map(Array.from(applied.keys(),k=>[k,2])),applied,'${name}');
+    renewalStatusFeedback(prior,applied,'${name}');
+    renewalStatusFeedback(new Map([['poison',3]]),prior,'${name}');
+  }`);
+  assert.deepEqual(cues,['statusPoison','statusSleep','statusFreeze','statusParalysis','statusPoison']);
+}
 const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('js/game-audio.js')<html.indexOf('js/game-audio-ui.js'));assert.ok(html.indexOf('js/game-audio-ui.js')<html.indexOf('js/init.js'));assert.ok(!/<audio[^>]*loop/i.test(html));assert.ok(!/src=["'][^"']*sound\.js/.test(html));
-console.log('Sound integration: 12 recorded AAC-LC derivatives and 36 SE including reserved critical; scene latching, adopted effects, fire layering, UI keys and script order PASS');
+console.log('Sound integration: 16 recorded AAC-LC derivatives and 53 SE including reserved critical; scene latching, adopted effects, fire layering, UI keys and script order PASS');

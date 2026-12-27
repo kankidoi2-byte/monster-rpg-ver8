@@ -267,9 +267,12 @@ function renewalAutoBetween(outcome,pause){
   renewalEl('battle').classList.add('br-auto-between');
   renewalEl('battleOutcomeNote').textContent=pause?'契約のチャンス！':`EXP +${outcome.exp} · 契約は見送り · 次の戦闘へ`;
 }
+const RENEWAL_STATUS_SOUNDS=Object.freeze({poison:'statusPoison',sleep:'statusSleep',freeze:'statusFreeze',paralysis:'statusParalysis'});
 function renewalStatusFeedback(statuses,prior,name){
   for(const kind of statuses.keys()){
     if(prior.has(kind))continue;
+    const sound=RENEWAL_STATUS_SOUNDS[kind];
+    if(sound&&typeof gameAudioPlay==='function')gameAudioPlay(sound);
     const label=kind==='burn'?'やけど':BATTLE_STATUS_CHIP_NAMES[kind];
     renewalBanner(label+'になった','status',name);
   }

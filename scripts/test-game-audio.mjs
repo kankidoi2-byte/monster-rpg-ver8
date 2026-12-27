@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../js/game-audio.js', import.meta.url), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(new URL('../sound-manifest.json', import.meta.url), 'utf8'));
+const battleOnly = new Set(JSON.parse(fs.readFileSync('scripts/sound-pack-04-assets.json','utf8')).map(a=>a.key));
 const settingsKey = 'monster_game_audio_v1';
 const clone = value => JSON.parse(JSON.stringify(value));
 const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
@@ -121,7 +122,7 @@ function makeHarness(options = {}) {
   await flush();
   assert.equal(h.fetches.filter(path => path.startsWith('audio/se/')).length, 35);
   assert.deepEqual(h.fetches.filter(path => path.startsWith('audio/bgm/')), [manifest.bgm.title.file]);
-  assert.deepEqual(clone(h.api.debugState().seBuffers).sort(), Object.keys(manifest.se).filter(key=>key!=='critical').sort());
+  assert.deepEqual(clone(h.api.debugState().seBuffers).sort(), Object.keys(manifest.se).filter(key=>key!=='critical'&&!battleOnly.has(key)).sort());
   assert.equal(h.music()[0].loop, false);
   assert.equal(h.music()[0].offset, 0);
   h.ctx.advance(5);
@@ -158,7 +159,7 @@ function makeHarness(options = {}) {
     assert.equal(music.loop,true); assert.equal(music.loopStart,manifest.bgm[key].loopStartSec); assert.equal(music.loopEnd,manifest.bgm[key].loopEndSec);
     h.ctx.advance(1);
     const at=h.ctx.currentTime;
-    assert.equal(await h.api.endBattle(false),true);
+    assert.equal(await h.api.endBattle('retreat'),true);
     near(music.stopAt,at+.6,'all adopted battle tracks fade out');
   }
 }
@@ -192,13 +193,13 @@ function makeHarness(options = {}) {
   near(grass.loopEnd, 41.425, 'grass loop end');
   h.ctx.advance(2);
   const endAt = h.ctx.currentTime;
-  await h.api.endBattle(true);
+  await h.api.endBattle('victory');
   near(grass.stopAt, endAt + 0.6, 'battle fades out for 0.6 seconds');
   near(h.se('victory')[0].startAt, endAt + 0.6, 'victory starts after the battle fade');
   const endedMusicCount = h.music().length;
   await h.api.setScene('battle:grassland');
   assert.equal(h.music().length, endedMusicCount, 'result-screen refresh does not restart ended battle music');
-  assert.equal(await h.api.endBattle(true), false, 'duplicate result does not replay victory');
+  assert.equal(await h.api.endBattle('victory'), false, 'duplicate result does not replay victory');
   h.ctx.advance(2);
   await h.api.setScene('home');
   const returnedHome = h.music().at(-1);
@@ -211,7 +212,7 @@ function makeHarness(options = {}) {
   assert.equal(h.api.debugState().currentTrack, null, 'other battles do not invent replacement music');
   assert.ok(returnedHome.stopAt > h.ctx.currentTime);
   const victoryCount = h.se('victory').length;
-  await h.api.endBattle(true);
+  await h.api.endBattle('victory');
   assert.equal(h.se('victory').length, victoryCount + 1, 'other battles still use the victory fanfare');
 }
 
@@ -222,7 +223,7 @@ for (const silence of ['mute', 'zero volume']) {
   else h.api.setVolume('bgm', 0);
   await h.api.beginBattle('battle:grassland');
   h.ctx.advance(2);
-  await h.api.endBattle(true);
+  await h.api.endBattle('victory');
   assert.equal(h.se('victory').length, 0, `BGM ${silence} suppresses the victory fanfare`);
   assert.equal(await h.api.playSe('tap'), true);
   assert.equal(h.se('tap')[0].connected.gain.value, 0.8, 'ordinary effects keep their own volume');
@@ -236,7 +237,7 @@ for (const silence of ['mute', 'zero volume']) {
   await h.api.beginBattle('battle:grassland');
   h.ctx.advance(2);
   assert.equal(await h.api.playSe('tap'), false);
-  assert.equal(await h.api.endBattle(true), true, 'SE mute leaves the fanfare audible');
+  assert.equal(await h.api.endBattle('victory'), true, 'SE mute leaves the fanfare audible');
   const [cue] = h.se('victory');
   assert.equal(cue.loop, false);
   assert.equal(cue.connected.gain.value, 0.35);
@@ -360,13 +361,13 @@ for (const silence of ['mute', 'zero volume']) {
   near(queuedHome.stopAt, h.ctx.currentTime, 'rapid navigation stops a scheduled but unstarted intro immediately');
   assert.equal(h.api.debugState().currentTrack, 'battle_grassland');
   h.ctx.advance(2);
-  await h.api.endBattle(true);
+  await h.api.endBattle('victory');
   const queuedVictory = h.se('victory').at(-1);
   await h.api.setScene('home');
   near(queuedVictory.stopAt, h.ctx.currentTime, 'returning home cancels a queued old victory fanfare');
   h.ctx.advance(3);
   await h.api.beginBattle('battle:grassland');
-  await h.api.endBattle(false);
+  await h.api.endBattle('retreat');
   const victoryCount = h.se('victory').length;
   await h.api.beginBattle('battle:grassland');
   assert.equal(h.api.debugState().currentTrack, 'battle_grassland', 'explicit fresh battle can restart the same map');
@@ -396,7 +397,7 @@ for (const silence of ['mute', 'zero volume']) {
   await flush();
   await h.api.beginBattle('battle:grassland');
   const fire = h.api.playSe('fire');
-  const victory = h.api.endBattle(true);
+  const victory = h.api.endBattle('victory');
   await h.api.setScene('home');
   h.release(manifest.se.fire.file);
   h.release(manifest.se.victory.file);
@@ -484,9 +485,35 @@ for (const silence of ['mute', 'zero volume']) {
   await h.api.playImpactGroup(['slashFlame','fire','hitHeavy']);
   await h.api.playSe('enemyDefeat');
   near(h.se('enemyDefeat')[0].startAt-h.se('hitHeavy').at(-1).startAt,.11,'final impact precedes defeat');
-  await h.api.endBattle(true);
+  await h.api.endBattle('victory');
   near(h.se('victory')[0].startAt-h.se('enemyDefeat')[0].startAt,.27,'defeat cue precedes fanfare');
   assert.ok(!(h.se('enemyDefeat')[0].stopAt < h.se('enemyDefeat')[0].startAt));
+}
+
+for (const kind of ['retreat','defeat']) {
+  for (const muted of ['bgm','se',null]) {
+    const h=makeHarness();
+    await h.api.unlock();
+    await h.api.beginBattle('battle:goddess');
+    await flush();
+    h.ctx.advance(2);
+    if (muted) h.api.setMuted(muted,true);
+    const now=h.ctx.currentTime;
+    if (kind==='defeat') {
+      await h.api.playImpactGroup(['claw','water','hitHeavy']);
+      await h.api.playSe('faint');
+    }
+    await h.api.endBattle(kind);
+    const key=kind==='defeat'?'defeat':'escape';
+    const bus=key==='defeat'?'bgm':'se';
+    assert.equal(h.se(key).length, muted===bus?0:1);
+    assert.equal(h.se('victory').length,0);
+    assert.equal(await h.api.endBattle(kind),false);
+    if (muted===bus) continue;
+    const cue=h.se(key)[0];
+    assert.equal(cue.connected,h.gains[bus==='bgm'?0:1]);
+    near(cue.startAt,key==='escape'?now:Math.max(now+.6,h.se('faint')[0]?.endAt||0),kind);
+  }
 }
 
 assert.ok(!/createOscillator|new\s+Audio\s*\(/.test(source), 'audio engine uses neither synthetic oscillators nor HTML audio');

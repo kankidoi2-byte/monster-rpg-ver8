@@ -503,7 +503,12 @@ function resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry=null,targetEn
     }
     if(cleared.length)messages.push(`${actor.name}の${cleared.join('・')}を解除！`);
   }
-  if(config.buff){actor.attack=Math.min(1.6,actor.attack+config.buff);messages.push(`${actor.name}の攻撃力が上がった！`);}
+  if(config.buff){
+    const before=actor.attack;
+    actor.attack=Math.min(1.6,actor.attack+config.buff);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,actor.attack,move[1]>0);
+    messages.push(`${actor.name}の攻撃力が上がった！`);
+  }
   if(config.restoreAttack&&actor.attack<1)actor.attack=1;
   if(config.guard){actor.guard=typeof config.guard==='number'?Math.max(skillGuardReduction(actor.guard),config.guard):true;messages.push(`${actor.name}は次の攻撃に備えた！`);}
   if(config.charge&&typeof gameAudioPlay==='function')gameAudioPlay('charge',move[1]>0 ? 0.11 : 0,actor.visualId);
@@ -517,7 +522,12 @@ function resolveTacticalSkillEffects(move,actorIsPlayer,actorEntry=null,targetEn
       }
       messages.push(`${target.name}の${config.dispel==='attack'?'攻撃強化':'攻撃強化・防御・水の盾・障壁・集中'}を解除！`);
     }
-    if(config.debuff){target.attack=Math.max(.65,target.attack-config.debuff);messages.push(`${target.name}の攻撃力が下がった！`);}
+    if(config.debuff){
+      const before=target.attack;
+      target.attack=Math.max(.65,target.attack-config.debuff);
+      if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,target.attack,move[1]>0);
+      messages.push(`${target.name}の攻撃力が下がった！`);
+    }
     if(config.status){
       const {kind,chance:baseChance}=config.status;
       const chance=actorIsPlayer?playerKokoroLinkChance(baseChance):{chance:baseChance,boosted:false};
@@ -720,11 +730,15 @@ function resolveSingleSupport(attacker,defender,mv,isPlayer,sourceId){
     return `${attacker.name}はHPを${healed}回復した！`;
   }
   if(effect==='buff'&&power<=0){
+    const before=isPlayer?pAtk:eAtk;
     if(isPlayer)pAtk=Math.min(1.6,pAtk+.25);else eAtk=Math.min(1.6,eAtk+.25);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,isPlayer?pAtk:eAtk,false);
     return `${attacker.name}の攻撃力が上がった！`;
   }
   if(effect==='debuff'&&power<=0){
+    const before=isPlayer?eAtk:pAtk;
     if(isPlayer)eAtk=Math.max(.65,eAtk-.2);else pAtk=Math.max(.65,pAtk-.2);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,isPlayer?eAtk:pAtk,false);
     return `${defender.name}の攻撃力が下がった！`;
   }
   if(effect==='aqua_shield'){
@@ -838,11 +852,15 @@ async function doAttackBase(attacker, defender, mv, isPlayer) {
   // Powered legacy buffs/debuffs resolve after damage, like tactical attacks.
   // They remain unconditional on a resolved hit (no new chance or HP gate).
   if (effect === 'buff') {
+    const before=isPlayer?pAtk:eAtk;
     isPlayer ? pAtk=Math.min(1.6,pAtk+.25) : eAtk=Math.min(1.6,eAtk+.25);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,isPlayer?pAtk:eAtk,true);
     msg += `<br>${attacker.name}の攻撃力が上がった！`;
   }
   if (effect === 'debuff') {
+    const before=isPlayer?eAtk:pAtk;
     isPlayer ? eAtk=Math.max(.65,eAtk-.2) : pAtk=Math.max(.65,pAtk-.2);
+    if(typeof gameAudioAttackChanged==='function')gameAudioAttackChanged(before,isPlayer?eAtk:pAtk,true);
     msg += `<br>${defender.name}の攻撃力が下がった！`;
   }
   if (effect === 'recoil') {

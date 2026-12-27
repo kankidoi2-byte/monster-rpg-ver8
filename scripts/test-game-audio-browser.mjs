@@ -119,14 +119,14 @@ try {
     const {loopStartSec,loopEndSec}=manifest.bgm[key];
     const track=await page.evaluate(start=>soundTestStarts.find(node=>node.loop&&node.loopStart===start),loopStartSec);
     assert.ok(track); assert.equal(track.offset,0); assert.equal(track.loopEnd,loopEndSec); assert.ok(track.duration>=loopEndSec);
-    await page.evaluate(()=>GameAudio.endBattle(false));
+    await page.evaluate(()=>GameAudio.endBattle('retreat'));
   }
   await page.evaluate(()=>GameAudio.beginBattle('battle:grassland'));
   await page.waitForFunction(() => GameAudio.debugState().currentTrack === 'battle_grassland', null, { timeout: 60000 });
-  assert.deepEqual([...new Set(requests.filter(path => path.startsWith('/audio/')))].sort(), expectedFiles.sort(), 'all 47 active assets were fetched and decoded across the relevant scenes');
+  assert.deepEqual([...new Set(requests.filter(path => path.startsWith('/audio/')))].sort(), expectedFiles.sort(), 'all 68 active assets were fetched and decoded across the relevant scenes');
   assert.deepEqual(failedAudio, []);
   assert.equal(await page.evaluate(() => GameAudio.playSe('fire')), true);
-  assert.equal(await page.evaluate(() => GameAudio.endBattle(true)), true);
+  assert.equal(await page.evaluate(() => GameAudio.endBattle('victory')), true);
   assert.equal(await page.evaluate(() => GameAudio.debugState().currentTrack), null);
   await page.evaluate(() => GameAudio.setScene('battle:grassland'));
   assert.equal(await page.evaluate(() => GameAudio.debugState().currentTrack), null, 'repeated result-screen notification stays silent');
@@ -136,7 +136,7 @@ try {
 
   // Identify every started native buffer by its original response, including when
   // throttling discards another request or another scene has a pending sound.
-  const resultFiles=Object.fromEntries(['hit','weakHit','heal','swing','victory'].map(key=>['/'+manifest.se[key].file,key]));
+  const resultFiles=Object.fromEntries(['hit','water','weakHit','heal','swing','victory'].map(key=>['/'+manifest.se[key].file,key]));
   const battleChecks=await page.evaluate(async files=>{
     const events=window.soundTestStarts;
     const cues=()=>events.map(event=>files[event.file]).filter(Boolean);
@@ -173,9 +173,48 @@ try {
     return outcomes;
   },resultFiles);
   assert.deepEqual(battleChecks,{
-    normal:{cues:['hit'],delta:-1},weak:{cues:['weakHit'],delta:-1},tail:{cues:['swing'],delta:-1},
+    normal:{cues:['water'],delta:-1},weak:{cues:['weakHit'],delta:-1},tail:{cues:['swing'],delta:-1},
     heal:{cues:['heal'],delta:1},full:{cues:[],delta:0},wave:{continued:true,win:false},final:1
   });
+
+  // Exercise world-map requests and status transitions through the actual battle UI.
+  const soundFiles=Object.fromEntries(Object.entries(manifest.se).map(([key,se])=>['/'+se.file,key]));
+  const results=await page.evaluate(async files=>{
+    const started=window.soundTestStarts;
+    const keys=()=>started.map(event=>files[event.file]).filter(Boolean);
+    const delay=()=>new Promise(resolve=>setTimeout(resolve,60));
+    const results=[];
+    for(const [mapId,id,tier] of [['light_plain','hikari','stronger'],['starsea','doom_nemesion','nushi'],['starsea','nemesion',null]]){
+      await delay();
+      const map=MAPS.find(m=>m.id===mapId);
+      const request=createHuntRequest(map,by(id),'normal',[],{enemyLevel:10,allowOvertier:false});
+      Object.assign(request,{worldMapEventMonsterId:id,overtier:tier,battleMode:'single'});
+      prepareBattleParty();started.length=0;
+      beginChosenBattle(mapId,id,'normal',request);
+      await delay();
+      results.push([GameAudio.debugState().desiredTrack,keys().filter(k=>k.startsWith('encounter'))]);
+    }
+    started.length=0;
+    pStatus='poison';pPoisonTurns=3;eSleepTurns=2;
+    refreshBattleFeedback();
+    await delay();
+    pHp--;pPoisonTurns--;eSleepTurns--;pConfusionTurns=2;
+    refreshBattleFeedback('毒');
+    await delay();
+    eFreezeTurns=2;pParalysisTurns=2;
+    refreshBattleFeedback();
+    await delay();
+    results.push(keys().filter(k=>k.startsWith('status')));
+    started.length=0;
+    renderBattleOutcome({kind:'retreat',title:'撤退'});
+    await delay();
+    results.push(keys().filter(k=>['escape','defeat','victory'].includes(k)));
+    return results;
+  },soundFiles);
+  assert.deepEqual(results,[
+    ['battle_goddess',['encounterStrong']],['battle_doom_nemesion',['encounterStrong']],
+    ['battle_starry_plain',['encounter']],['statusPoison','statusSleep','statusParalysis','statusFreeze'],['escape']
+  ]);
 
   const saveBeforeSettings = await page.evaluate(() => localStorage.getItem(MonsterProfiles.key(SAVE_KEY)));
   await page.evaluate(() => show('moreMenu'));
@@ -196,7 +235,7 @@ try {
   assert.deepEqual(await page.evaluate(() => GameAudio.getSettings()), expectedSettings, 'independent volumes and mutes survive reload');
   assert.deepEqual(errors, [], 'no uncaught browser errors');
   await context.close();
-  console.log('Game audio browser checks passed: fresh gesture unlock, 47 real asset decodes, title/home and ten battle scenes, map continuity, battle end, settings and save isolation.');
+  console.log('Game audio browser checks passed: fresh gesture unlock, 68 real asset decodes, title/home and all battle scenes, map continuity, battle end, settings and save isolation.');
 } finally {
   await browser?.close();
   server.kill();
