@@ -1,5 +1,5 @@
 /* Water home presentation. Full-body cutouts use the shared battle geometry. */
-let waterHomeRecord=null,waterHomeFrame=null,waterHomePageHidden=false;
+let waterHomeRecord=null,waterHomeFrame=null,waterHomePageHidden=false,waterHomeRebuiltAt=-Infinity;
 const waterHomeReduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 function openHomeMonsters(){
   const step=typeof tutorialCurrentStepId==='function'?tutorialCurrentStepId():null;
@@ -77,7 +77,11 @@ function syncWaterHomeMedia(){
     r.failed=true;clearTimeout(r.timer);r.timer=null;r.art.classList.remove('is-playing');
     r.video.pause();r.video.removeAttribute('src');r.video.load();
   };
-  r.video.onerror=fail;
+  r.video.onerror=()=>{
+    // Android can drop the GPU context in the background. Draw the favorite again, at most every 30s.
+    if(waterHomeRecord===r&&r.video.contextLost&&performance.now()-waterHomeRebuiltAt>30000){waterHomeRebuiltAt=performance.now();renderHomeFavorite();return;}
+    fail();
+  };
   r.video.onplaying=()=>{
     if(waterHomeRecord!==r||r.video.paused)return;
     clearTimeout(r.timer);r.timer=null;r.art.classList.add('is-playing');
@@ -102,7 +106,7 @@ function renderWaterHomeFavorite(stage,mon){
     const poster=document.createElement('img');poster.fetchPriority='high';poster.src=config.poster;poster.alt=mon.name;poster.draggable=false;
     r.poster=poster;art.append(poster);
     if(config.src&&waterHomeCanAnimate()){
-      const video=document.createElement('video');video.className='home-water-video';video.muted=true;video.defaultMuted=true;
+      const video=config.puppet?IdlePuppet.element():document.createElement('video');video.className='home-water-video';video.muted=true;video.defaultMuted=true;
       video.loop=true;video.playsInline=true;video.preload='none';video.poster=config.poster;video.setAttribute('aria-hidden','true');
       if(video.canPlayType(config.type)){
         r.video=video;art.append(video);

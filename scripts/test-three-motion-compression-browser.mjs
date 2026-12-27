@@ -21,6 +21,8 @@ let browser;
 async function openPage({width=390,height=844,reducedMotion='no-preference',fail=false}={}){
  const context=await browser.newContext({viewport:{width,height},reducedMotion});
  const page=await context.newPage();
+ // Video and still path. WebGL idle motion has its own test: test-idle-puppet-browser.mjs
+ await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...rest){return /webgl/.test(type)?null:get.call(this,type,...rest);};});
  const pending=new Map(),failed=[];
  const requestPath=r=>{const url=new URL(r.url());return `${url.origin}${url.pathname}`;};
  page.on('request',r=>pending.set(r,requestPath(r)));

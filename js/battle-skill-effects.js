@@ -38,7 +38,11 @@ function startBattleSkillEffect({stage,source,target,profile,rate=1,short=false,
     const host=el.querySelector('.visual-wrap img, .visual-wrap video, img, video')||el;
     const base=stage.getBoundingClientRect(),r=host.getBoundingClientRect();
     const xScale=base.width/CW||1,yScale=base.height/CH||1;
-    return {el:host,x:0,y:0,sx:1,sy:1,flash:0,alpha:1,glow:0,baseline:{
+    // While idle motion plays the still is hidden. Move the visible video/canvas with it.
+    const motion=[...(el.querySelectorAll?.('.battle-idle-video')||[])].map(node=>[node,Object.fromEntries(['translate','scale','filter','opacity'].map(k=>[k,node.style[k]]))]);
+    // A mirrored fighter (scaleX(-1) on .battle-facing) must still step toward its target.
+    const side=/scaleX\(-1\)/.test(host.closest?.('.battle-facing')?.style.transform||'')?-1:1;
+    return {el:host,motion,side,x:0,y:0,sx:1,sy:1,flash:0,alpha:1,glow:0,baseline:{
       x:(r.left+r.width/2-base.left)/xScale,y:(r.top-base.top)/yScale,h:r.height/yScale,
     },styles:Object.fromEntries(['translate','scale','filter','opacity'].map(k=>[k,host.style[k]]))};
   };
@@ -276,13 +280,14 @@ async function playSupport(mv,e1){
     wait(960);
   }
   function renderActor(e){
-    e.el.style.translate=`${e.x}px ${e.y}px`;
+    e.el.style.translate=`${e.x*e.side}px ${e.y}px`;
     e.el.style.scale=`${e.sx} ${e.sy}`;
     if(e.alpha!==1||e.styles.opacity)e.el.style.opacity=e.alpha===1?e.styles.opacity:String(e.alpha);
     const filters=[e.styles.filter];
     if(e.flash>.01)filters.push(`brightness(${1+2.4*e.flash}) saturate(${1-.75*e.flash})`);
     if(e.glow>.01)filters.push(`drop-shadow(0 0 ${14*e.glow}px rgba(255,240,170,${e.glow}))`);
     e.el.style.filter=filters.filter(Boolean).join(' ');
+    for(const [node] of e.motion)for(const k of ['translate','scale','filter','opacity'])node.style[k]=e.el.style[k];
   }
   function paint(){
     renderActor(P); if(EN!==P)renderActor(EN);
@@ -297,7 +302,7 @@ async function playSupport(mv,e1){
     active=false;gTime=Infinity;
     cancelAnimationFrame(frame);
     canvas.remove();
-    for(const e of new Set([P,EN]))Object.assign(e.el.style,e.styles);
+    for(const e of new Set([P,EN])){Object.assign(e.el.style,e.styles);for(const [node,styles] of e.motion)Object.assign(node.style,styles);}
     cleanupRegistry?.delete(cleanup);
     settleContact(false);settleTail();
     for(const cue of cues.values())cue.resolve(false);

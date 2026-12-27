@@ -97,14 +97,14 @@ try{
    const profile=battleSkillEffectProfile(skillToMove(skillId));
    const fx=startBattleSkillEffect({stage,source,target:profile.effectKind==='support'?source:target,profile,rate:snapshots?1:14,cleanupRegistry:battleVisuals});
    window.fxDone=fx.contact.then(async hit=>({hit,tail:await fx.tail}));
-   const canvas=stage.querySelector('canvas');
+   const canvas=stage.querySelector(':scope>canvas');
    return {ratio:canvas.width/stage.clientWidth,pointer:getComputedStyle(canvas).pointerEvents};
   },{skillId:p.skillId,snapshots});
   assert(capture.ratio<=2.01,p.skillId+' caps pixel ratio');
   assert.equal(capture.pointer,'none');
   if(snapshots){await page.waitForTimeout(time);await page.screenshot({path:path.join(evidence,`game-${n}.png`)});}
   assert.equal((await page.evaluate(()=>window.fxDone)).hit,true,p.skillId+' reaches contact');
-  assert.equal(await page.locator('#battle .battle-arena canvas').count(),0,p.skillId+' cleans up');
+  assert.equal(await page.locator('#battle .battle-arena>canvas').count(),0,p.skillId+' cleans up');
  }
  const wrapper=()=>page.evaluate(()=>playBattleSkillMotion('pVis','eVis',skillToMove('s110_104'),{untilImpact:true}));
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -116,7 +116,7 @@ try{
   finally{autoRun=prior;}
  }),false,'fast-forward suppresses the wrapper');
  const lifecycle=await page.evaluate(async ()=>{
-  const selector='#battle .battle-arena canvas';
+  const selector='#battle .battle-arena>canvas';
   const motion=playBattleSkillMotion('pVis','eVis',skillToMove('s110_104'),{untilImpact:true});
   const started=Boolean(document.querySelector(selector));
   clearBattleVisuals();
