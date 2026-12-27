@@ -10,6 +10,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'image-size-budgets-'));
 const video = 'images/monsters/motion/fixture_alpha.webm';
 const poster = 'images/monsters/motion/fixture_static.webp';
 const unused = 'images/monsters/motion/unused_original.webm';
+const atlas = 'images/monsters/puppet/fixture_v1.webp';
 const unusedBytes = 8 * 1024 * 1024 + 1;
 let cases = 0;
 
@@ -31,6 +32,7 @@ const example = "poster: 'images/monsters/motion/string_only.webp'";
 const BATTLE_IDLE_MEDIA = Object.freeze({
   fixture: Object.freeze({ src: '${video}', poster: '${poster}' })${extra}
 });
+const IDLE_PUPPET_DATA = Object.freeze({ fixture: '${atlas.replace('.webp', '.json')}' });
 // 5s of eligible foreground waiting, not wall time spent on another screen.
 throw new Error('The image checker must not execute battle runtime code');
 `);
@@ -65,7 +67,8 @@ try {
     ['battle videos', video, 4194304],
     ['battle posters', poster, 614400],
     ['tutorial PNG', 'images/tutorial/characters/fixture.png', 716800],
-    ['tutorial WebP', 'images/tutorial/characters/fixture.webp', 716800]
+    ['tutorial WebP', 'images/tutorial/characters/fixture.webp', 716800],
+    ['puppet atlases', atlas, 614400]
   ];
   for (const [, relativePath] of boundaries) writeSizedFile(relativePath, 1);
   writeRegistry();
@@ -86,7 +89,7 @@ try {
     writeSizedFile(relativePath, 1);
   }
 
-  for (const relativePath of [video, poster]) {
+  for (const relativePath of [video, poster, atlas]) {
     fs.unlinkSync(path.join(root, relativePath));
     runCheck(1, `missing registered file fails: ${relativePath}`, `Registered media file is missing: ${relativePath}`);
     writeSizedFile(relativePath, 1);

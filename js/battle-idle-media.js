@@ -361,7 +361,21 @@ const BATTLE_STATIC_MEDIA=Object.freeze(Object.fromEntries([
   layout:Object.freeze({x:0.5,y:1,scale:0.75}),
   sourceBounds:Object.freeze({width,height,x,y,right,bottom})
 })])));
-function battleDisplayMedia(id){return BATTLE_STATIC_MEDIA[id]||BATTLE_IDLE_MEDIA[id];}
+// Puppet idle motion (one JSON + one atlas per unit, see js/idle-puppet.js). Adding a unit
+// takes two files and one line here. Without GPU WebGL the video or still above is used.
+const IDLE_PUPPET_DATA=Object.freeze({
+  elna_beginner:'images/monsters/puppet/elna_beginner_v1.json',
+  elna_middle:'images/monsters/puppet/elna_middle_v1.json',
+  freigal:'images/monsters/puppet/freigal_v1.json',
+  kimeragna:'images/monsters/puppet/kimeragna_v1.json'
+});
+const idlePuppetConfigs=new Map();
+function battleDisplayMedia(id){
+  const base=BATTLE_STATIC_MEDIA[id]||BATTLE_IDLE_MEDIA[id];
+  if(!base||!Object.hasOwn(IDLE_PUPPET_DATA,id)||typeof idlePuppetSupported!=='function'||!idlePuppetSupported())return base;
+  if(!idlePuppetConfigs.has(id))idlePuppetConfigs.set(id,Object.freeze({...base,src:IDLE_PUPPET_DATA[id],type:IDLE_PUPPET_TYPE,puppet:true}));
+  return idlePuppetConfigs.get(id);
+}
 // 5s of eligible foreground waiting, not wall time spent on another screen.
 // Phase4A measured ~275ms locally; no slow-device evidence justifies a new value yet.
 const BATTLE_IDLE_WAIT_MS=5000;
@@ -541,7 +555,7 @@ function playBattleIdleMedia(r){
   },rejected);}catch{rejected();}
 }
 function createBattleIdleVideo(r){
-  const video=document.createElement('video');r.video=video;
+  const video=r.config.puppet?IdlePuppet.element():document.createElement('video');r.video=video;
   const attempt=++r.attempt;
   video.className='battle-idle-video';video.muted=true;video.defaultMuted=true;
   video.loop=true;video.playsInline=true;video.preload='auto';video.setAttribute('aria-hidden','true');
@@ -556,7 +570,15 @@ function createBattleIdleVideo(r){
     r.media.classList.add('idle-playing');r.img.style.visibility='hidden';
     setBattleIdleStatus(r,'待機モーション');
   };
-  video.onerror=()=>{if(valid())failBattleIdleMedia(r,'静止表示：動画を読み込めません');};
+  video.onerror=()=>{
+    if(!valid())return;
+    // Android can drop the GPU context in the background. Rebuild the canvas once.
+    if(video.contextLost&&!r.rebuilt){
+      r.rebuilt=true;releaseBattleIdleVideo(r);staticBattleIdle(r);r.state='paused';
+      r.remaining=BATTLE_IDLE_WAIT_MS;createBattleIdleVideo(r);syncBattleIdleMedia();return;
+    }
+    failBattleIdleMedia(r,'静止表示：動画を読み込めません');
+  };
   r.media.append(video);
   if(!video.canPlayType(r.config.type)){
     r.failed=true;r.state='static';r.failureText='この環境では静止表示';r.retried=true;
@@ -645,7 +667,7 @@ function syncBattleIdleMedia(){
   if(battleIdlePageHidden){disposeBattleIdleMedia();return;}
   const candidates=battleIdleCandidates();
   // Stable incumbents first; new slots follow battleCombatants (ally, enemy A, B).
-  const animated=candidates.filter(u=>BATTLE_IDLE_MEDIA[u.mon.id]);
+  const animated=candidates.filter(u=>battleDisplayMedia(u.mon.id).src);
   const ordered=[...animated.filter(u=>battleIdleRecords.has(u.key)),
     ...animated.filter(u=>!battleIdleRecords.has(u.key))];
   const selected=ordered.slice(0,battleIdleLimit);
@@ -664,7 +686,7 @@ function syncBattleIdleCandidate(chosen){
   const hud=chosen.vis==='pVis'?document.getElementById('singlePlayerBox'):chosen.vis==='eVis'?document.getElementById('singleEnemyBox'):document.getElementById(chosen.vis)?.closest('.multi-enemy-card')?.querySelector('.multi-enemy-copy');
   if(!battleIdleRecords.has(chosen.key)){
     const img=media.querySelector('img');if(!img)return;
-    const config=BATTLE_IDLE_MEDIA[chosen.mon.id];
+    const config=battleDisplayMedia(chosen.mon.id);
     const details=document.createElement('details'),summary=document.createElement('summary'),label=document.createElement('span'),button=document.createElement('button');
     details.className='battle-idle-details';summary.textContent='表示設定';button.type='button';button.textContent='再生を試す';button.hidden=true;details.append(summary,label,button);
     const r={key:chosen.key,config,media,img,details,label,button,facing:media.parentElement,

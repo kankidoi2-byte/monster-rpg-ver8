@@ -60,7 +60,8 @@ const motionDirectory = 'images/monsters/motion';
 const additionalCategories = [
   { name: 'battle videos', field: 'src', extension: '.webm', budget: 4 * 1024 * kib, files: new Set() },
   { name: 'battle posters', field: 'poster', extension: '.webp', budget: 600 * kib, files: new Set() },
-  { name: 'tutorial characters', budget: 700 * kib, files: new Set() }
+  { name: 'tutorial characters', budget: 700 * kib, files: new Set() },
+  { name: 'puppet atlases', budget: 600 * kib, files: new Set() }
 ];
 
 function readDirectory(relativePath) {
@@ -78,7 +79,8 @@ try {
   // Use the same data-only boundary as test-motion-720-compression.mjs; never run the DOM code.
   const boundary = source.indexOf('// 5s');
   if (boundary === -1) throw new Error('battle idle registry boundary was not found');
-  const media = vm.runInNewContext(`${source.slice(0, boundary)};BATTLE_IDLE_MEDIA`, {}, { timeout: 1000 });
+  const { media, puppets } = vm.runInNewContext(`${source.slice(0, boundary)};({media:BATTLE_IDLE_MEDIA,puppets:IDLE_PUPPET_DATA})`, {}, { timeout: 1000 });
+  for (const file of Object.values(puppets)) additionalCategories[3].files.add(file.replace('.json', '.webp'));
   for (const entry of Object.values(media)) {
     for (const category of additionalCategories.filter(category => category.field)) {
       const relativePath = entry[category.field];

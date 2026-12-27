@@ -100,7 +100,7 @@ try{
       await shot('02-hp');
     }
     await page.waitForFunction(()=>window.elapsed>0);
-    const result=await page.evaluate(()=>({ms:Math.round(window.elapsed),hits,tails,busy,canvases:document.querySelectorAll('#battle canvas').length,
+    const result=await page.evaluate(()=>({ms:Math.round(window.elapsed),hits,tails,busy,canvases:document.querySelectorAll('#battle canvas:not(.battle-idle-video)').length,
       hp:parseInt(eHpText.textContent),eHp,trail:eHpTrail.style.width,bar:eHpBar.style.width}));
     console.log(page.viewportSize(),speed,result);
     assert.deepEqual(result.hits.map(r=>r.slice(0,2)),first?[['pVis',true],['eVis',true]]:[['eVis',true],['pVis',true]]);
@@ -171,7 +171,7 @@ try{
   await page.waitForFunction(()=>strips.length===2&&!document.querySelector('#renewalBanner.on'));
   await page.evaluate(()=>{busy=true;startBattleTurn();void performAction(player,enemy,skillToMove('s110_055'),true).then(()=>finishTurnWithPoison());});
   await page.waitForSelector('#renewalBanner.on.ally');
-  assert.equal(await page.locator('#battle canvas').count(),0);
+  assert.equal(await page.locator('#battle canvas:not(.battle-idle-video)').count(),0);
   await page.waitForFunction(()=>!busy);
   const states=await page.evaluate(()=>({strips,number:parseInt(eHpText.textContent),hp:eHp}));
   console.log('PASS status sequence, turn damage and reduced motion',states);

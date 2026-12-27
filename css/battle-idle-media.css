@@ -26,6 +26,12 @@
   max-width:none!important;max-height:none!important;
   transform:none;object-fit:contain!important;
 }
+/* Puppet motion draws a little wider than the source canvas (wings, hair).
+   --puppet-* are ratios of that canvas, set from the unit's data. */
+#battle.is-battle-stage .battle-arena :is(#pVis,#eVis,#enemy_aVis,#enemy_bVis) .battle-facing .battle-static-media:is(.has-idle-media,.has-idle-size)[data-idle-fit="bounds"] canvas.battle-idle-video{
+  left:calc(var(--idle-canvas-left) + var(--idle-canvas-width)*var(--puppet-x))!important;top:calc(var(--idle-canvas-top) + var(--idle-canvas-height)*var(--puppet-y))!important;
+  width:calc(var(--idle-canvas-width)*var(--puppet-w))!important;height:calc(var(--idle-canvas-height)*var(--puppet-h))!important;
+}
 
 /* Reserve artwork rows independently from HUDs. Single actors share full-width
    slots; two enemy tracks follow planned widths without squeezing the artwork. */

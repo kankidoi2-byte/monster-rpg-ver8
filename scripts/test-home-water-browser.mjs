@@ -11,6 +11,8 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.PL
 const errors=[],report={layouts:[],checks:[],errors};
 try{
  const page=await browser.newPage({viewport:{width:412,height:650},isMobile:true,hasTouch:true});
+ // Video and still path. WebGL idle motion has its own test: test-idle-puppet-browser.mjs
+ await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...rest){return /webgl/.test(type)?null:get.call(this,type,...rest);};});
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(origin).origin?route.continue():route.abort());
  await page.goto(origin,{waitUntil:'networkidle'});await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
