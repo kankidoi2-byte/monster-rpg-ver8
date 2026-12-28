@@ -48,6 +48,7 @@ jobs:
           INPUT_SHA: ${{ inputs.sha }}
         run: |
           sha="${RUN_SHA:-$INPUT_SHA}"
+          [[ -z "$sha" || "$sha" =~ ^[0-9a-f]{40}$ ]]
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Check out source history
@@ -75,6 +76,7 @@ jobs:
           SHA=$(git rev-parse --verify "$SHA^{commit}")
           git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
           deployed=$(tr -d '\r\n' < ../deployment/source-ref.txt)
+          [[ "$deployed" =~ ^[0-9a-f]{40}$ ]]
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "deployed=$deployed" >> "$GITHUB_OUTPUT"
           if [ "$SHA" = "$deployed" ]; then
@@ -85,33 +87,22 @@ jobs:
             echo "::error::Published $deployed is not an ancestor of $SHA; refusing to propose."; exit 1
           fi
           # Only files copied to the public site matter (see the deployment workflow).
-          changed=$(git diff --name-only "$deployed" "$SHA" -- index.html url-transfer.html js css images english life-quest audio sound-manifest.json)
-          if [ -z "$changed" ]; then
-            echo "No runtime changes since $deployed"; echo "needed=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
+          status=0
+          git diff --quiet "$deployed" "$SHA" -- index.html url-transfer.html js css images english life-quest audio sound-manifest.json || status=$?
+          case "$status" in
+            0) echo "No runtime changes"; echo "needed=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            1) ;;
+            *) echo "::error::Cannot compare releases"; exit 1 ;;
+          esac
           echo "needed=true" >> "$GITHUB_OUTPUT"
+          # Public metadata is allowlisted. Do not forward log messages, paths or identities.
           {
             echo "## 公開候補"
             echo
-            echo "ソース \`kankidoi2-byte/monster-rpg-ver8\` の検証済みコミットを公開候補として固定します。"
+            echo "- 現在の公開版: $deployed"
+            echo "- 候補: $SHA"
             echo
-            echo "- 現在の公開版: \`$deployed\`"
-            echo "- 候補: \`$SHA\`"
-            echo
-            echo "### 含まれる変更"
-            git log --first-parent --format='- %s (%h)' "$deployed..$SHA"
-            echo
-            echo "### 公開されるファイルの変更数"
-            echo "$(echo "$changed" | wc -l) files (index.html / js / css / images / english / life-quest / audio / sound-manifest.json)"
-            audio_changed=$(git diff --name-status "$deployed" "$SHA" -- audio sound-manifest.json)
-            if [ -n "$audio_changed" ]; then
-              echo
-              echo "### 公開成果物に反映される音声差分"
-              echo "公開リポジトリに実体は二重登録せず、以下のソース差分を Pages が組み立てます。"
-              printf '\n```text\n%s\n```\n' "$audio_changed"
-            fi
-            echo
-            echo "このPRは自動作成です。**マージは手動**で行ってください。マージすると公開と公開後テストが走ります。"
+            echo "検査後に本人の承認を受けて統合してください。統合すると両サイトへの配信が始まります。"
           } > ../pr-body.md
 
       - name: Push candidate branch and open or refresh pull request
@@ -126,7 +117,8 @@ jobs:
           git switch -C "$DEPLOY_BRANCH" origin/main
           printf '%s\n' "$SHA" > source-ref.txt
           git commit -am "deploy: pin source ${SHA:0:7}"
-          git push --force origin "$DEPLOY_BRANCH"
+          expected=$(git rev-parse --verify --quiet "refs/remotes/origin/$DEPLOY_BRANCH" || true)
+          git push --force-with-lease="refs/heads/$DEPLOY_BRANCH:$expected" origin "$DEPLOY_BRANCH"
           title="deploy: 公開候補 ${SHA:0:7}"
           pr=$(gh pr list -R "$DEPLOY_REPO" --head "$DEPLOY_BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
