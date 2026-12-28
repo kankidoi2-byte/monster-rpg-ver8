@@ -20,6 +20,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check new commit identities and public metadata rules
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          base="$BASE"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=$(git merge-base "$BASE" "$TIP")
+          fi
+          python3 tools/check-commit-privacy.py --range "$base" "$TIP"
+          python3 tools/test-commit-privacy.py
+          python3 tools/test-proposal-privacy.py
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
