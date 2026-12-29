@@ -398,7 +398,9 @@ function positionTutorialUi(){
   const overlay=document.getElementById('tutorialOverlay');
   if(!bubble)return;
   const step=tutorialUiState.steps[tutorialUiState.index];
-  const companion=step?.keepVisible&&document.querySelector(step.keepVisible);
+  // The single enemy's image and HUD are two views of the same target.
+  const companionSelector=step?.id==='battle_target'?'#singleEnemyBox':step?.keepVisible;
+  const companion=companionSelector&&document.querySelector(companionSelector);
   if(!companion)ensureTutorialTargetVisible(tutorialUiState.target);
   const viewport={width:window.innerWidth,height:window.innerHeight};
   bubble.style.visibility='hidden';
@@ -870,7 +872,7 @@ function renderTutorialStep(){
   clearTutorialTarget();
   tutorialUiState.target=resolveTutorialTarget(step,partyGuide);
   tutorialUiState.target?.classList.add('tutorial-target-active');
-  if(!step.keepVisible)ensureTutorialTargetVisible(tutorialUiState.target);
+  if(!step.keepVisible&&step.id!=='battle_target')ensureTutorialTargetVisible(tutorialUiState.target);
   document.getElementById('tutorialProgressLabel').textContent=step.progressLabel;
   document.getElementById('tutorialProgressBar').style.width=`${(tutorialUiState.index+1)/tutorialUiState.steps.length*100}%`;
   document.getElementById('tutorialTitle').textContent=tutorialResolvedText({text:view.speaker||partyGuide?.title||step.title});
@@ -2238,7 +2240,7 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'battle_enemy',screenId:'battle',target:'#singleEnemyBox',persistAs:'elna_rescue_start',title:'敵・味方・HP',text:'奥が敵、手前が味方だ。名前の横が残りHPで、緑のバーが減って0になると倒れるぞ。状態の印を押すと詳しく確認できる。技と通常の交代で1ターン進み、リンクと道具はターンを消費しない！',progressLabel:'BATTLE'},
   {id:'battle_actor_open',screenId:'battle',target:'#battleSwitchButton',externalAdvance:true,persistAs:'elna_rescue_start',title:'行動者を選ぼう',text:'ここを押すと、戦う仲間を選べるぞ！',progressLabel:'BATTLE'},
   {id:'battle_actor_select',screenId:'battle',target:'[data-tutorial-actor-select]',externalAdvance:true,persistAs:'elna_rescue_start',title:'仲間を交代',text:'交代する仲間を1人選んでみよう！',progressLabel:'BATTLE'},
-  {id:'battle_target',screenId:'battle',target:'#eVis',keepVisible:'#singleEnemyBox',advanceOnTarget:true,persistAs:'elna_rescue_start',title:'対象を選ぼう',text:'このスライムをタップして、相手を確認しよう！ 敵が1体の戦闘では、攻撃技はこの相手に向かうぞ。',progressLabel:'BATTLE'},
+  {id:'battle_target',screenId:'battle',target:'#eVis',advanceOnTarget:true,persistAs:'elna_rescue_start',title:'対象を選ぼう',text:'このスライムをタップして、相手を確認しよう！ 敵が1体の戦闘では、攻撃技はこの相手に向かうぞ。',progressLabel:'BATTLE'},
   {id:'battle_attack_open',screenId:'battle',target:'#battleSkillButton',externalAdvance:true,persistAs:'elna_rescue_start',title:'攻撃を開こう',text:'下の「技」を押すと、この操作欄に攻撃が並ぶぞ。戦場を見ながら選べる！',progressLabel:'BATTLE'},
   {id:'battle_normal_attack',screenId:'battle',target:'[data-tutorial-normal-attack]',externalAdvance:true,persistAs:'elna_rescue_start',title:'通常攻撃',text:'まずはCOST 0の通常攻撃を押してみよう！',progressLabel:'BATTLE'},
   {id:'battle_skill',screenId:'battle',target:'#battleSkillButton',externalAdvance:true,persistAs:'elna_rescue_start',title:'技を開こう',text:'もう一度「技」を押して、下の操作欄から技を選ぶぞ！',progressLabel:'BATTLE'},

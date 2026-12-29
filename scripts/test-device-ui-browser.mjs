@@ -44,7 +44,12 @@ try {
     await page.tap('[data-banner-id="faq"]:not([aria-hidden="true"])');
     assert.match(await page.innerText('#homeFaq[open]'),/G-BLESSとは？/);
     assert.match(await page.innerText('#homeFaq'),/コインが2倍、経験値が1\.5倍/);
+    assert.equal(await page.evaluate(()=>contractorRankUpCanPresent()),false);
     await page.tap('#homeFaq button');
+    await page.evaluate(()=>openGBless());
+    assert(await page.isVisible('#gBlessDialog[open]'));
+    assert.equal(await page.evaluate(()=>contractorRankUpCanPresent()),false);
+    await page.evaluate(()=>closeGBless());
     for(const [screen,expected] of [['diagnosticsScreen','more'],['battleChoices','battle'],['expedition','battle'],['moreMenu','more'],['expedition','more'],['party','monsters']]){
       await page.evaluate(id=>show(id),screen);
       assert.equal(await page.locator('.app-bottom-nav .is-current').getAttribute('data-nav'),expected,screen);
