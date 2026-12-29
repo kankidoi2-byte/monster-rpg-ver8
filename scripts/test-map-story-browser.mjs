@@ -15,7 +15,7 @@ try{
  // Map encyclopedia registration can legitimately schedule a rank notice after entry.
  // Dismiss it through the visible player control, including timer races during clicks.
  await page.addLocatorHandler(page.locator('#contractorRankUpOverlay:not(.hidden)'),async()=>{await page.locator('#contractorRankUpOverlay button').first().click();});
- await page.route('https://monster-battle-records.kanki-doi-2.chatgpt.site/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
+ await page.route('https://fools-code.pages.dev/api/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
  await page.goto(publicUrl||'http://127.0.0.1:4199/?legacy=1',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>typeof openMapStory==='function'&&typeof save!=='undefined');
  await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
