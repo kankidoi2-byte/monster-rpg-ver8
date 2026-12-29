@@ -201,7 +201,7 @@ function worldMapDetailHTML(map,eventKey=null) {
   const available=worldMapCanEnter(map,eventKey);
   const difficulties=available?worldMapDifficultiesForUI(map,eventKey):[];
   const rescue=typeof tutorialCurrentStepId==='function'&&['rescue_world_map_grassland','rescue_world_map_depart'].includes(tutorialCurrentStepId())&&map.id==='grassland';
-  const difficulty=difficulties.find(value=>value.id===(rescue?'d1':worldMapSelectedDifficulty))||difficulties.find(value=>value.id==='d2')||difficulties[0];
+  const difficulty=difficulties.find(value=>value.id===(rescue?'d1':worldMapSelectedDifficulty))||difficulties.find(value=>value.id==='d1')||difficulties[0];
   worldMapSelectedDifficulty=difficulty?.id||null;
   const hasCandidates=difficulty&&worldMapCandidatesForUI(map,difficulty.id,eventKey).length>0;
   const entries=[...(worldMapCanEnter(map)?[{key:null,title:map.goldenLand?'地図で入る':'通常探索'}]:[]),...events];

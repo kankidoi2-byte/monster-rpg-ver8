@@ -51,6 +51,10 @@ function clearBattleSwitchSheet(){
   document.getElementById('battleSwitchButton')?.setAttribute('aria-expanded','false');
   if(wasManual)refreshBattleSwitchTutorialTarget();
 }
+function rescueGuestLabel(inst){
+  return inst?.guest===true&&inst.sourceId==='elna_beginner'&&isTutorialRescueBattleActive()
+    ?'<span class="br-guest">ゲスト（共闘中）</span>':'';
+}
 function renderBattleSwitchSheet(){
   const cards=document.getElementById('battleSwitchCards');
   if(!cards||!battleSwitchMode)return;
@@ -61,7 +65,7 @@ function renderBattleSwitchSheet(){
     const img=IMG[entry.mon.imgKey],esc=battleUiEscape;
     const types=normalizeMoveTypes(entry.mon.types).map(t=>`<span class="br-switch-type" data-type="${esc(t)}">${esc(TN[t]||t)}</span>`).join('');
     const disabled=!canAct||active||down;
-    return `<button type="button" class="br-switch-card${active?' active':''}${down?' down':''}" data-switch-index="${index}" ${disabled?'disabled':manual?'data-tutorial-actor-select':''} onclick="${manual?'selectBattleSwitchTarget':'selectKokoroLinkFreeSwitch'}(${index})">${active?'<span class="br-switch-now">出撃中</span>':''}${img?`<img src="${esc(img)}" alt="">`:'<span class="br-switch-thumb" aria-hidden="true"></span>'}<span class="br-switch-main"><b>${esc(entry.mon.name)}</b><small>Lv.${entry.inst.level} ${types}</small><span class="br-switch-hpbar" aria-hidden="true"><i style="width:${max>0?Math.min(100,hp/max*100):0}%"></i></span></span><span class="br-switch-hp">${hp}<small>/ ${max}</small></span></button>`;
+    return `<button type="button" class="br-switch-card${active?' active':''}${down?' down':''}" data-switch-index="${index}" ${disabled?'disabled':manual?'data-tutorial-actor-select':''} onclick="${manual?'selectBattleSwitchTarget':'selectKokoroLinkFreeSwitch'}(${index})">${active?'<span class="br-switch-now">出撃中</span>':''}${img?`<img src="${esc(img)}" alt="">`:'<span class="br-switch-thumb" aria-hidden="true"></span>'}<span class="br-switch-main"><b>${esc(entry.mon.name)}</b>${rescueGuestLabel(entry.inst)}<small>Lv.${entry.inst.level} ${types}</small><span class="br-switch-hpbar" aria-hidden="true"><i style="width:${max>0?Math.min(100,hp/max*100):0}%"></i></span></span><span class="br-switch-hp">${hp}<small>/ ${max}</small></span></button>`;
   }).join('');
   if(battleSwitchCardsMarkup!==html){
     battleSwitchCardsMarkup=html;
@@ -137,7 +141,7 @@ function syncBattleUi(){
       document.getElementById('battleActionStatus').textContent='攻撃する敵をタップ';document.getElementById('battleInputLabel').textContent='対象を選択';
     }
     panel.setAttribute('role','region');
-    if(!panel.querySelector('[data-battle-panel-back]')){
+    if(panel.id!=='kokoroLinkPanel'&&!panel.querySelector('[data-battle-panel-back]')){
       const back=document.createElement('button');back.type='button';back.dataset.battlePanelBack='';back.className='battle-panel-back';back.textContent=enemyTarget?'← 技に戻る':'← 戻る';back.onclick=battleUiBack;panel.prepend(back);
     }
     const back=panel.querySelector('[data-battle-panel-back]');if(back)back.textContent=enemyTarget?'‹ 技に戻る':'‹ 戻る';
@@ -148,7 +152,7 @@ function syncBattleUi(){
   if(active&&processing&&battleUi.awaitingReturn){const status=document.getElementById('battleActionStatus');status?.setAttribute('tabindex','-1');status?.focus({preventScroll:true});}
   if(active&&!processing&&battleUi.awaitingReturn){battleUi.awaitingReturn=false;battleUiFocus(document.getElementById(battleUi.origin));}
   if(active&&changed&&!processing){
-    if(panel)battleUiFocus(panel.querySelector('[data-battle-panel-back]'));
+    if(panel)battleUiFocus(panel.querySelector('[data-battle-panel-back], .kokoro-link-panel-head button'));
     else if(battleUi.panel)battleUiFocus(document.getElementById(battleUi.origin));
   }
   battleUi.panel=panel?.id||null;

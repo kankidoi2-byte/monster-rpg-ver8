@@ -398,7 +398,9 @@ function positionTutorialUi(){
   const overlay=document.getElementById('tutorialOverlay');
   if(!bubble)return;
   const step=tutorialUiState.steps[tutorialUiState.index];
-  const companion=step?.keepVisible&&document.querySelector(step.keepVisible);
+  // The single enemy's image and HUD are two views of the same target.
+  const companionSelector=step?.id==='battle_target'?'#singleEnemyBox':step?.keepVisible;
+  const companion=companionSelector&&document.querySelector(companionSelector);
   if(!companion)ensureTutorialTargetVisible(tutorialUiState.target);
   const viewport={width:window.innerWidth,height:window.innerHeight};
   bubble.style.visibility='hidden';
@@ -870,7 +872,7 @@ function renderTutorialStep(){
   clearTutorialTarget();
   tutorialUiState.target=resolveTutorialTarget(step,partyGuide);
   tutorialUiState.target?.classList.add('tutorial-target-active');
-  if(!step.keepVisible)ensureTutorialTargetVisible(tutorialUiState.target);
+  if(!step.keepVisible&&step.id!=='battle_target')ensureTutorialTargetVisible(tutorialUiState.target);
   document.getElementById('tutorialProgressLabel').textContent=step.progressLabel;
   document.getElementById('tutorialProgressBar').style.width=`${(tutorialUiState.index+1)/tutorialUiState.steps.length*100}%`;
   document.getElementById('tutorialTitle').textContent=tutorialResolvedText({text:view.speaker||partyGuide?.title||step.title});
@@ -2391,7 +2393,14 @@ globalThis.GameDiagnostics?.registerTutorialProvider?.(tutorialDiagnosticsSnapsh
 document.addEventListener('click',event=>{
   if(!tutorialUiState.active)return;
   const step=tutorialUiState.steps[tutorialUiState.index];
-  if(tutorialStepAcceptsTargetAction(step)&&event.target.closest?.(step.target))queueTutorialActionAdvance(step.id);
+  if(tutorialStepAcceptsTargetAction(step)&&event.target.closest?.(step.target)){
+    queueTutorialActionAdvance(step.id);
+  }else if(step?.id==='battle_target'&&tutorialStepAcceptsTargetAction(step)&&event.target.closest?.('#singleEnemyBox')){
+    // The guide consumes this tap before the HUD or its info button opens a modal.
+    event.preventDefault();
+    event.stopPropagation();
+    queueTutorialActionAdvance(step.id);
+  }
 },true);
 document.addEventListener('keydown',event=>{
   if(!tutorialUiState.active)return;

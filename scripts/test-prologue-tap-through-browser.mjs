@@ -250,7 +250,7 @@ try{
      assert.equal(await chapter7.locator('p').innerText(),'第6話クリアで第7話を解放');
      assert.equal(await chapter7.getByRole('button').count(),0);
      assert.equal(await page.locator('#storyEpisodeList [data-prologue-episode]').count(),1);
-     assert.equal(await page.locator('#storyChapterProgress').innerText(),'続き：第6話 ・ 5/6 完了');
+     assert.equal(await page.locator('#storyChapterProgress').innerText(),'続き：第6話 ・ 前半 5/6 完了（全23話）');
      assert(!((await page.locator('#storyPanel-main').innerText()).includes('今後追加されます')));
      report.chapter7Card.push('locked');
      console.log(`PASS Chapter 7 card ${width}x${height}: one locked card at chapter 6 (5/6), with unlock criterion`);

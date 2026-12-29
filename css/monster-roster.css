@@ -176,3 +176,16 @@ body>.ui-notice.is-error{background:#ffe8eb;color:#8d2030}
 #partyPresetDialog button{min-height:44px}
 @media(max-width:359px){#partySet #partySelectList{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .roster-more{grid-column:1/-1;min-height:44px;margin:6px 0 12px;padding:10px;border-radius:12px;font-size:13px;font-weight:700}
+
+/* Two complete rows, with a separate column for the sort control. */
+@media(min-width:360px) and (min-height:560px){
+  #rosterControls .roster-chips{display:grid;grid-template-columns:repeat(2,minmax(20px,1fr)) repeat(10,minmax(0,1fr));gap:4px}
+  #party#party#party #rosterControls .roster-chips button{grid-column:span 3;padding:4px 0;min-width:0}
+  #party#party#party #rosterControls .roster-chips button:nth-child(2),
+  #party#party#party #rosterControls .roster-chips button:nth-child(3){grid-column:span 5}
+  #party#party#party #rosterControls .roster-chips button:first-child{grid-column:span 2}
+}
+#rosterControls .roster-sort select{box-sizing:border-box;min-width:0}
+#party#party#party.active:not(.is-selecting){bottom:calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px) + 12px)}
+#partySet.active{box-sizing:border-box;width:100%;max-width:480px;margin-inline:auto;padding-bottom:calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px) + 24px)}
+#partySet #partySelectList{min-width:0}

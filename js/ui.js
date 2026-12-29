@@ -113,6 +113,9 @@ function show(id,{readOnlyStoryReplay=false}={}) {
   const replayNavigation=readOnlyStoryReplay&&(id==='prologuePart2'||id==='storyMode');
   const feedbackPreviousScreen=prepareScreenChange(id);
   const {screenId,gachaTarget}=resolveScreenRoute(id);
+  if(screenId==='expedition'&&feedbackPreviousScreen!=='expedition'){
+    expeditionNavSection=appNavigationSection(feedbackPreviousScreen)==='battle'?'battle':'more';
+  }
   if(!activateGameScreen(screenId,feedbackPreviousScreen))return;
   // Replay switches between two story screens without refreshing lazy save state
   // (including G-BLESS's weekly reset) or presenting a pending rank reward.
@@ -452,10 +455,15 @@ function setContractorTitle(titleId){
   });
   return true;
 }
+// A native modal makes the rank overlay behind it impossible to dismiss.
+document.addEventListener('close',event=>{
+  if(event.target?.classList?.contains('gb-dialog'))scheduleContractorRankUpPresentation();
+},true);
 function contractorRankUpCanPresent(){
   if(typeof saveHoldActive==='function'&&saveHoldActive())return false;
   if(document.body?.dataset?.storyPractice)return false;
   if(document.getElementById('driftDialog')?.open)return false;
+  if(['homeFaq','gBlessDialog','gBlessIchorDialog'].some(id=>document.getElementById(id)?.open))return false;
   const active=document.querySelector('.screen.active')?.id;
   return !(typeof monsterStatusUi!=='undefined'&&monsterStatusUi)&&!(typeof tutorialDefersRankUpPresentation==='function'&&tutorialDefersRankUpPresentation())&&!(typeof rosterUi!=='undefined'&&(rosterUi.selecting||rosterUi.detailUid||rosterUi.confirmation))&&!(typeof gachaResultBlocksRank==='function'&&gachaResultBlocksRank())&&!(typeof isCharacterGachaPresenting==='function'&&isCharacterGachaPresenting())&&!document.body.classList.contains('title-mode')&&!['battle','battleItemSelect','contractConfirm'].includes(active||'')&&document.getElementById('contractorRankUpOverlay')?.classList.contains('hidden');
 }
@@ -502,12 +510,14 @@ function refreshContractorRankUi(){
   scheduleContractorRankUpPresentation();
 }
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.getElementById('contractorRankUpOverlay')?.classList.contains('hidden'))closeContractorRankUp();});
+let expeditionNavSection='more';
 function appNavigationSection(screenId){
+  if(screenId==='expedition')return expeditionNavSection;
   if(['gachaHub','itemGacha','skillGacha','characterGacha'].includes(screenId)) return 'gacha';
   if(['party','partySet','skillEdit'].includes(screenId)) return 'monsters';
   if(['battleChoices','battleItemSelect','contractConfirm','battle'].includes(screenId)) return 'battle';
   if(['growthHub','fusion','alchemy','alchemyConfirm','alchemyResult','evolution','skillSynthesis'].includes(screenId)) return 'monsters';
-  if(['roadmap','feedbackBox','moreMenu','contractorRank','contractorRankRewards','contractorTitles','notices','expedition','shop','typeChart','dexHub','dex','characterDex','mapDex','itemDex','skillDex'].includes(screenId)) return 'more';
+  if(['roadmap','feedbackBox','moreMenu','contractorRank','contractorRankRewards','contractorTitles','notices','diagnosticsScreen','shop','typeChart','dexHub','dex','characterDex','mapDex','itemDex','skillDex'].includes(screenId)) return 'more';
   return 'home';
 }
 function updateAppNavigation(screenId){

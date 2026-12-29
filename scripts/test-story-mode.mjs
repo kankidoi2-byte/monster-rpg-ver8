@@ -75,7 +75,7 @@ context.tutorialFlowSteps=()=>plainSteps;
 context.TUTORIAL_MAIN_FLOW_ID='prologue';
 const laterIds=vm.runInContext('prologuePart2Episodes().map(e=>e.id)',context);
 for(const [status,complete,cardClass,note,count,progress] of [
- ['in_progress',[],'locked','第6話クリアで第7話を解放',7,'続き：第6話 ・ 5/6 完了'],
+ ['in_progress',[],'locked','第6話クリアで第7話を解放',7,'続き：第6話 ・ 前半 5/6 完了（全23話）'],
  ['completed',[],'current','つづきから',23,'続き：第7話 ・ 6/23 完了'],
  ['completed',['pb_07'],'completed','読み返す',23,'続き：第8話 ・ 7/23 完了'],
  ['completed',laterIds.slice(0,-1),'completed','読み返す',23,'続き：終幕 ・ 22/23 完了']
