@@ -59,12 +59,13 @@ function renewalRender(){
   if(!renewalEl('battle')?.classList.contains('active')||!player||!enemy)return;
   renewalMount();const target=renewalTarget(),canAct=renewalCanAct(),auto=renewalAuto();
   const rescue=typeof isTutorialRescueBattleActive==='function'&&isTutorialRescueBattleActive();
+  const guest=rescue&&partyBattle.some(entry=>rescueGuestLabel(entry.inst))?'<small>エルナ：ゲスト（共闘中）</small>':'';
   const wave=rescue?`<span class="br-wave">Wave ${TUTORIAL_RESCUE_ENEMY_IDS.length-tutorialBattleSession.enemyQueue.length}/${TUTORIAL_RESCUE_ENEMY_IDS.length}</span>`:'';
   const kind=multiBattle?.invasion?'乱入戦':multiBattle?.active?'三つ巴':'';
   renewal.turns=Math.max(renewal.turns,battleTurnCount+(battleTurnInProgress?1:0));
   const r=autoRun,participating=r?.phase==='fight'&&r.request===activeHuntRequest;
   const autoVisible=!renewalEl('autoControls').hidden;
-  renewalMarkup('renewalHeader',`<div class="br-location"><b>${renewalHtml(selectedMap?.name||'バトル')}</b>${wave}<span>${renewalHtml(activeHuntRequest?.difficultyLabel||'')}</span>${kind?`<span class="br-kind">${kind}</span>`:''}<small>ターン <b>${battleFeedback.finished?Math.max(1,renewal.turns):battleTurnCount+1}</b></small>${save.gBless?.on?'<small>G-BLESS</small>':''}</div><div class="br-tools">${autoVisible?`<button onclick="autoControl('manual')" aria-pressed="${auto}">${auto?'AUTO':'オート'}</button><button onclick="autoControl('speed')" ${participating?'':'disabled'}>×${r?.settings?.speed||1}</button>`:''}<button onclick="renewalHistory()" aria-label="戦闘の履歴">履歴</button></div>`);
+  renewalMarkup('renewalHeader',`<div class="br-location"><b>${renewalHtml(selectedMap?.name||'バトル')}</b>${wave}<span>${renewalHtml(activeHuntRequest?.difficultyLabel||'')}</span>${kind?`<span class="br-kind">${kind}</span>`:''}<small>ターン <b>${battleFeedback.finished?Math.max(1,renewal.turns):battleTurnCount+1}</b></small>${guest}${save.gBless?.on?'<small>G-BLESS</small>':''}</div><div class="br-tools">${autoVisible?`<button onclick="autoControl('manual')" aria-pressed="${auto}">${auto?'AUTO':'オート'}</button><button onclick="autoControl('speed')" ${participating?'':'disabled'}>×${r?.settings?.speed||1}</button>`:''}<button onclick="renewalHistory()" aria-label="戦闘の履歴">履歴</button></div>`);
   const loop=renewalEl('renewalLoop');loop.hidden=!participating;
   if(participating)renewalMarkup('renewalLoop',`<span>オート周回 <b>${Math.min(r.times,r.battles.length+1)}/${r.times}戦目</b></span><div class="ab-bars">${autoBars(r)}</div><button onclick="autoControl('end')">${r.stop?'この戦闘で終了':'周回を終える'}</button>`);
   renewalEl('battle').classList.toggle('br-auto',auto);

@@ -43,6 +43,7 @@ try {
     });
     await page.tap('[data-banner-id="faq"]:not([aria-hidden="true"])');
     assert.match(await page.innerText('#homeFaq[open]'),/G-BLESSとは？/);
+    assert.match(await page.innerText('#homeFaq'),/コインが2倍、経験値が1\.5倍/);
     await page.tap('#homeFaq button');
     for(const [screen,expected] of [['diagnosticsScreen','more'],['battleChoices','battle'],['expedition','battle'],['moreMenu','more'],['expedition','more'],['party','monsters']]){
       await page.evaluate(id=>show(id),screen);
@@ -62,6 +63,7 @@ try {
       show('home');save=initSave();clearTutorialUi();save.contractor.exp=CONTRACTOR_MAX_EXP;
       save.contractor.pendingRankUps=[];startTutorialRescueBattle();openBattleSwitchPicker();
     });
+    assert.match(await page.innerText('#renewalHeader'),/エルナ：ゲスト（共闘中）/);
     assert.equal(await page.innerText('.br-switch-card .br-guest'),'ゲスト（共闘中）');
     await page.evaluate(()=>{cancelBattleSwitchPicker();toggleKokoroLinkPanel();});
     assert.equal(await page.locator('#kokoroLinkPanel [data-battle-panel-back]').count(),0);
@@ -85,8 +87,10 @@ try {
     await page.evaluate(()=>{tutorialBattleSession.active=false;enemy=structuredClone(by('grassbeat'));setupBattle();});
     assert.equal(await page.locator('#singleEnemyBox .br-info').getAttribute('aria-label'),'グラスビートの詳細');
     assert.equal(await page.locator('.br-wave,.br-guest:visible').count(),0);
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await page.evaluate(()=>showBattleOutcome({kind:'victory',title:'勝利！',coins:100,exp:12}));
     assert.equal(await page.locator('#battleOutcome').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(11, 21, 38)');
+    assert.equal(await page.locator('#battleOutcome').evaluate(el=>getComputedStyle(el).animationName),'none');
     assert.deepEqual(errors,[]);
     console.log('PASS device UI',width,height);
     await page.close();
