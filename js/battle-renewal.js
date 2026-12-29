@@ -58,11 +58,13 @@ function renewalClose(){
 function renewalRender(){
   if(!renewalEl('battle')?.classList.contains('active')||!player||!enemy)return;
   renewalMount();const target=renewalTarget(),canAct=renewalCanAct(),auto=renewalAuto();
+  const rescue=typeof isTutorialRescueBattleActive==='function'&&isTutorialRescueBattleActive();
+  const wave=rescue?`<span class="br-wave">Wave ${TUTORIAL_RESCUE_ENEMY_IDS.length-tutorialBattleSession.enemyQueue.length}/${TUTORIAL_RESCUE_ENEMY_IDS.length}</span>`:'';
   const kind=multiBattle?.invasion?'乱入戦':multiBattle?.active?'三つ巴':'';
   renewal.turns=Math.max(renewal.turns,battleTurnCount+(battleTurnInProgress?1:0));
   const r=autoRun,participating=r?.phase==='fight'&&r.request===activeHuntRequest;
   const autoVisible=!renewalEl('autoControls').hidden;
-  renewalMarkup('renewalHeader',`<div class="br-location"><b>${renewalHtml(selectedMap?.name||'バトル')}</b><span>${renewalHtml(activeHuntRequest?.difficultyLabel||'')}</span>${kind?`<span class="br-kind">${kind}</span>`:''}<small>ターン <b>${battleFeedback.finished?Math.max(1,renewal.turns):battleTurnCount+1}</b></small>${save.gBless?.on?'<small>G-BLESS</small>':''}</div><div class="br-tools">${autoVisible?`<button onclick="autoControl('manual')" aria-pressed="${auto}">${auto?'AUTO':'オート'}</button><button onclick="autoControl('speed')" ${participating?'':'disabled'}>×${r?.settings?.speed||1}</button>`:''}<button onclick="renewalHistory()" aria-label="戦闘の履歴">履歴</button></div>`);
+  renewalMarkup('renewalHeader',`<div class="br-location"><b>${renewalHtml(selectedMap?.name||'バトル')}</b>${wave}<span>${renewalHtml(activeHuntRequest?.difficultyLabel||'')}</span>${kind?`<span class="br-kind">${kind}</span>`:''}<small>ターン <b>${battleFeedback.finished?Math.max(1,renewal.turns):battleTurnCount+1}</b></small>${save.gBless?.on?'<small>G-BLESS</small>':''}</div><div class="br-tools">${autoVisible?`<button onclick="autoControl('manual')" aria-pressed="${auto}">${auto?'AUTO':'オート'}</button><button onclick="autoControl('speed')" ${participating?'':'disabled'}>×${r?.settings?.speed||1}</button>`:''}<button onclick="renewalHistory()" aria-label="戦闘の履歴">履歴</button></div>`);
   const loop=renewalEl('renewalLoop');loop.hidden=!participating;
   if(participating)renewalMarkup('renewalLoop',`<span>オート周回 <b>${Math.min(r.times,r.battles.length+1)}/${r.times}戦目</b></span><div class="ab-bars">${autoBars(r)}</div><button onclick="autoControl('end')">${r.stop?'この戦闘で終了':'周回を終える'}</button>`);
   renewalEl('battle').classList.toggle('br-auto',auto);
@@ -93,10 +95,11 @@ function renewalNameplates(target){
     if(!meta){meta=document.createElement('div');meta.className='br-plate-meta';hud.querySelector('h2')?.insertAdjacentElement('afterend',meta);}
     const selected=!!entry&&!!target&&entry.id===target.id&&multiBattle?.active;
     const overtier=entry?.id==='enemy_a'&&typeof battleOvertierLabel==='function'?battleOvertierLabel():'';
-    meta.innerHTML=`${overtier?`<span class="br-overtier-label">${renewalHtml(overtier)}</span>`:''}<span>Lv.${level}</span>${!playerBox?`<span class="br-stars">${renewalHtml(mon.rarity)}</span>`:''}<span>${skillTypeChips(mon.types)}</span>${selected?'<span class="br-target-label">狙う</span>':''}`;
+    meta.innerHTML=`${playerBox?rescueGuestLabel(activeInstance):''}${overtier?`<span class="br-overtier-label">${renewalHtml(overtier)}</span>`:''}<span>Lv.${level}</span>${!playerBox?`<span class="br-stars">${renewalHtml(mon.rarity)}</span>`:''}<span>${skillTypeChips(mon.types)}</span>${selected?'<span class="br-target-label">狙う</span>':''}`;
     hud.classList.toggle('br-target',!!selected);
     if(!playerBox){
-      let info=hud.querySelector('.br-info');if(!info){info=document.createElement('button');info.className='br-info';info.type='button';info.textContent='i';info.setAttribute('aria-label',`${mon.name}の詳細`);hud.append(info);}
+      let info=hud.querySelector('.br-info');if(!info){info=document.createElement('button');info.className='br-info';info.type='button';info.textContent='i';hud.append(info);}
+      info.setAttribute('aria-label',`${mon.name}の詳細`);
       info.onclick=e=>{e.stopPropagation();renewalEnemyInfo(entry?.id);};info.disabled=false;
       if(!entry){hud.onclick=e=>{if(!e.target.closest('button'))renewalEnemyInfo();};hud.setAttribute('role','button');hud.tabIndex=0;hud.onkeydown=e=>{if(e.target===hud&&(e.key==='Enter'||e.key===' ')){e.preventDefault();renewalEnemyInfo();}};}
     }
@@ -121,13 +124,17 @@ function renewalDecorateSkills(){
   for(const button of commands.querySelectorAll('.skill-button')){
     const index=Number(button.getAttribute('onclick')?.match(/turn\((-?\d+)\)/)?.[1]);
     const move=index===-1?['通常攻撃',24,'normal']:moves[index];if(!move)continue;
+    if(button.hasAttribute('data-tutorial-normal-attack')&&button.querySelector('strong')?.textContent==='通常攻撃'){
+      button.querySelector('strong').textContent='通常攻撃（練習用）';
+      button.setAttribute('aria-label','通常攻撃、練習専用、威力24、COST 0');
+    }
     let badge=button.querySelector('.br-effect');if(!badge){badge=document.createElement('span');badge.className='br-effect';button.append(badge);}
     const stats=button.querySelector('small');if(!Number(move[1])&&stats?.firstChild?.nodeType===3)stats.firstChild.textContent=renewalSupportLabel(move)+' / ';
     const eff=renewalEffect(move);badge.textContent=eff.label;badge.className='br-effect '+eff.kind;
     // Equipped COST is a loadout budget, not a consumable combat resource.
   }
   let head=commands.querySelector('.br-skill-heading');if(!head){head=document.createElement('div');head.className='br-skill-heading';commands.prepend(head);}
-  const heading=`<span>技を選んでください</span>${multiBattle?.active&&target?`<small>対象：${renewalHtml(target.mon.name)}</small>`:''}<button type="button" class="br-skill-help" aria-label="装備中の技の詳細" onclick="renewalSkillHelp()">詳細</button>`;
+  const heading=`<span>${commands.querySelector('[data-tutorial-normal-attack]')?'通常戦では装備技を選択':'技を選んでください'}</span>${multiBattle?.active&&target?`<small>対象：${renewalHtml(target.mon.name)}</small>`:''}<button type="button" class="br-skill-help" aria-label="装備中の技の詳細" onclick="renewalSkillHelp()">詳細</button>`;
   if(head.innerHTML!==heading)head.innerHTML=heading;
 }
 function renewalSkillHelp(){

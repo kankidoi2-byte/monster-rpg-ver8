@@ -12,6 +12,13 @@ function openHomeBannerTarget(target){
     case 'missions':showHomeMissions();break;
     case 'story':openStoryMode();break;
     case 'notices':showNotices();break;
+    case 'faq':{
+      const faq=document.getElementById('homeFaq');
+      faq.onclose=()=>syncHomeBannerTimer();
+      faq.showModal();
+      syncHomeBannerTimer();
+      break;
+    }
     case 'feedback':show('feedbackBox');break;
   }
 }
@@ -19,7 +26,7 @@ function syncHomeBannerTimer(screenId=document.querySelector('.screen.active')?.
   clearTimeout(homeBannerTimer);
   homeBannerTimer=null;
   if(!homeBannerReady)return;
-  if(screenId!=='home'||document.getElementById('homeMissionsSheet')?.open||document.hidden){
+  if(screenId!=='home'||document.getElementById('homeFaq')?.open||document.getElementById('homeMissionsSheet')?.open||document.hidden){
     cancelHomeBannerGesture();
     finishHomeBannerWrap();
     return;

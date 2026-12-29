@@ -238,8 +238,10 @@ function renderStoryMode(){
   const progress=document.getElementById('storyChapterProgress');
   const late=typeof prologuePart2Available==='function'&&prologuePart2Available();
   const lateCurrent=late?prologuePart2CurrentEpisode():null;
-  const lateEpisodes=late?prologuePart2Episodes():[];
-  if(progress)progress.textContent=late?`${lateCurrent?'続き：'+prologuePart2Label(lateCurrent)+' ・ ':''}${cleared+lateEpisodes.filter(e=>prologuePart2EpisodeState(e.id).completed).length}/${PROLOGUE_STORY_EPISODES.length+lateEpisodes.length} 完了`:snapshot.tutorial.status==='skipped'?'スキップ済み':snapshot.finished?`${cleared}/${PROLOGUE_STORY_EPISODES.length} 完了`:`続き：第${episode.number}話 ・ ${cleared}/${PROLOGUE_STORY_EPISODES.length} 完了`;
+  const lateEpisodes=typeof prologuePart2Episodes==='function'?prologuePart2Episodes():[];
+  const firstCount=PROLOGUE_STORY_EPISODES.length,total=firstCount+lateEpisodes.length;
+  const earlyProgress=lateEpisodes.length?`前半 ${cleared}/${firstCount} 完了（全${total}話）`:`${cleared}/${firstCount} 完了`;
+  if(progress)progress.textContent=late?`${lateCurrent?'続き：'+prologuePart2Label(lateCurrent)+' ・ ':''}${cleared+lateEpisodes.filter(e=>prologuePart2EpisodeState(e.id).completed).length}/${total} 完了`:snapshot.tutorial.status==='skipped'?'スキップ済み':snapshot.finished?earlyProgress:`続き：第${episode.number}話 ・ ${earlyProgress}`;
   const chapter=document.getElementById('storyPrologueChapter');
   if(chapter)chapter.open=!snapshot.finished||Boolean(lateCurrent);
   continueCard.hidden=snapshot.finished;

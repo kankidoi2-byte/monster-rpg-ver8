@@ -386,3 +386,14 @@ body.title-mode>.menu,body.title-mode>.screen{visibility:hidden;pointer-events:n
 }
 
 /* Life Quest inbox sits above the home action buttons. */
+
+/* Keep the logo, floating portrait and start prompt in separate bands. */
+#titleScreen .title-logo{max-height:27svh}
+#titleScreen .title-monster{
+  top:53%;width:min(86vw,42svh,520px);height:min(86vw,42svh,520px);opacity:.88;
+  -webkit-mask-image:radial-gradient(ellipse closest-side,#000 64%,transparent 100%);
+  mask-image:radial-gradient(ellipse closest-side,#000 64%,transparent 100%);
+}
+#titleScreen .title-content{padding-bottom:max(8svh,env(safe-area-inset-bottom) + 32px)}
+#titleScreen .title-touch{max-height:12svh}
+.title-instruction{font:bold clamp(13px,2svh,17px)/1.6 system-ui;color:#fff9e6;text-shadow:0 1px 4px #000;letter-spacing:.04em}

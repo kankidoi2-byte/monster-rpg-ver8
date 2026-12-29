@@ -150,15 +150,17 @@ const battleTempo=(()=>{
   async function fall(scene,u){
     const el=slot(u.vis);
     if(!el)return;
-    await battleMotionDelay(180);
+    const nextWave=u.vis==='eVis'&&isTutorialRescueBattleActive()&&tutorialBattleSession.enemyQueue.length>0;
+    if(nextWave)show('status','Wave 1/2 完了','次のスライムが現れる！');
+    await battleMotionDelay(nextWave?60:180);
     if(!valid(scene))return;
     if(!reduced()&&!fast()){
       sparks(el);
-      el.style.setProperty('--flash',duration(360)+'ms');
-      el.style.setProperty('--sink',duration(620)+'ms');
+      el.style.setProperty('--flash',duration(nextWave?140:360)+'ms');
+      el.style.setProperty('--sink',duration(nextWave?260:620)+'ms');
       el.classList.add('br-falling');
     }
-    await battleMotionDelay(360+620);
+    await battleMotionDelay(nextWave?400:360+620);
     if(!valid(scene))return;
     scene.living.delete(u.vis);
     el.classList.remove('br-hold','br-falling');

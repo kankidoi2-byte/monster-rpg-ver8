@@ -201,3 +201,14 @@ body:has(#battle.active.is-renewed) :is(.app-topbar,.bottom-nav,.app-bottom-nav)
 #battle.is-renewed :is(#singleEnemyBox,.multi-enemy-copy) .bar{grid-row:3}
 #battle.is-renewed :is(#singleEnemyBox,.multi-enemy-copy) .battle-status{grid-row:5}
 #battle.is-renewed #singlePlayerBox h2{padding-right:0}
+
+/* Reserve the HP column, including while link effects are active. */
+#battle.is-renewed #singlePlayerBox{grid-template-columns:minmax(0,1fr) max-content}
+#battle.is-renewed #singlePlayerBox .battle-hp-line{min-width:max-content;white-space:nowrap;padding:0}
+#battle.is-renewed #singlePlayerBox .br-plate-meta{grid-column:1/-1}
+#battle.is-renewed #pBattleStatus:not(:empty){flex-wrap:wrap;overflow:visible;max-height:none}
+#battle.is-renewed #kokoroLinkPanel .kokoro-link-panel-head button{white-space:nowrap;flex:none;min-width:5em}
+#battle.is-renewed #battleOutcome:not(.hidden){background-color:#0b1526;opacity:1}
+#battle.is-renewed .br-guest,#battle.is-renewed .br-location .br-wave{
+  color:#ffedb2;background:#3c362d;border:1px solid #cfac67;border-radius:8px;font-size:11px;white-space:nowrap;padding:1px 5px;
+}

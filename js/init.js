@@ -52,6 +52,8 @@ function initTitleScreen(){
     if(firstInput){
       firstInput=false;
       screen.setAttribute('aria-label','ゲームを開始');
+      const guide=screen.querySelector('.title-instruction');
+      if(guide)guide.textContent='もう一度タップして開始';
       if(event.isTrusted && typeof GameAudio!=='undefined')GameAudio.unlock();
       return;
     }

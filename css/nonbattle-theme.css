@@ -181,3 +181,11 @@ body[data-nonbattle-theme]:not(.title-mode)>.app-bottom-nav{max-width:100%;heigh
 
 /* Keep the guide's anchored chart in its normal position as the backdrop changes. */
 #typeChart > :is(h1,p.small){background:#fff;border-radius:4px}
+
+body[data-nonbattle-theme]:not(.title-mode)>.app-bottom-nav .app-battle-nav{
+  margin-top:-16px;border:2px solid #aa8b46;background:#f7edcf;color:#182941;
+}
+body[data-nonbattle-theme]:not(.title-mode)>.app-bottom-nav .app-battle-nav.is-current{
+  background:#17263f;color:white;border-color:#e3be68;
+}
+html{scroll-padding-bottom:calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px) + 16px)}
