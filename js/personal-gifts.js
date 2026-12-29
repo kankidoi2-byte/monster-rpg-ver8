@@ -2,7 +2,7 @@
  * Receipts remain in giftClaimedIds forever; history retention never permits a second claim. */
 (function(global){
  'use strict';
- const BASE='https://monster-battle-records.kanki-doi-2.chatgpt.site/api/gifts/';
+ const BASE='https://fools-code.pages.dev/api/gifts/';
  let owner=null,identity='',cache=new Map(),versions=new Map(),revision=0,inflight=null,lookupError=null;
  const profile=()=>global.MonsterProfiles?.available?.()===false?null:global.MonsterProfiles?.current();
  const disk=(id,kind)=>'mb_personal_gifts_'+kind+'_v1_'+id;
