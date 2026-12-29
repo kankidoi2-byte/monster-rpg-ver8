@@ -50,7 +50,7 @@ let browser;try{
  const feedback=new Set(),seen=[],acks=new Set();let loseReply=true;
  await ctx.route('**/*',async r=>{
    const u=new URL(r.request().url());if(u.origin===origin)return r.continue();
-   if(!online||u.hostname!=='monster-battle-records.kanki-doi-2.chatgpt.site')return r.abort();
+   if(!online||u.origin!=='https://fools-code.pages.dev'||!u.pathname.startsWith('/api/'))return r.abort();
    if(u.pathname==='/api/feedback'){const b=r.request().postDataJSON();seen.push(b.id);feedback.add(b.id);
      if(loseReply){loseReply=false;return r.abort();}return r.fulfill({json:{accepted:1}});}
    if(u.pathname.endsWith('/claimed')){acks.add(r.request().postDataJSON().requestId);return r.fulfill({json:{ok:true}});}
