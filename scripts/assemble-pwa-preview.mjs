@@ -20,8 +20,8 @@ try{
   run(path.resolve(deployment,'scripts/prune-unreferenced-motion.mjs'),site,source);
   if(mode==='--device-fixture')for(const name of ['feedback','personal-gifts','analytics']){
     const f=path.join(site,'js',name+'.js'),s=fs.readFileSync(f,'utf8');
-    if(!s.includes('https://monster-battle-records.kanki-doi-2.chatgpt.site'))throw Error('receiver URL has changed');
-    fs.writeFileSync(f,s.replace('https://monster-battle-records.kanki-doi-2.chatgpt.site',''));
+    if(!s.includes('https://fools-code.pages.dev'))throw Error('receiver URL has changed');
+    fs.writeFileSync(f,s.replace('https://fools-code.pages.dev',''));
   }
   if(mode==='--device-fixture')fs.copyFileSync(path.join(source,'scripts/pwa-device-media.html'),path.join(site,'js/pwa-device-media.html'));
   run(path.join(source,'scripts/build-pwa.mjs'),site);
