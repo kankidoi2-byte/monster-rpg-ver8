@@ -17,7 +17,7 @@ const battle=batch.events.find(e=>e.type==='battle_result');
 assert.equal(battle.data.party[0].skills[0],'skill_test');assert.equal(battle.data.map,'grassland');assert.equal(batch.device.model,'SCG30');
 assert(!('save' in batch));assert.equal(requests[0].options.credentials,'omit');
 assert(!requests.some(r=>r.options.body.includes('RECORDS_READ_KEY')));
-assert.equal(requests[0].url,'https://monster-battle-records.kanki-doi-2.chatgpt.site/api/events');
+assert.equal(requests[0].url,'https://fools-code.pages.dev/api/events');
 now=20000;ctx.fetch=async()=>{throw Error('offline');};ctx.show('party');tick();await new Promise(r=>setImmediate(r));
 const pending=JSON.parse(store.get(`mb_analytics_queue_${p.id}`));assert(pending.some(e=>e.type==='screen'&&e.data.screen==='party'),'offline queue retains activity');
 ctx.fetch=async(url,options)=>{requests.push({url,options});return {ok:true};};now+=30000;tick();await new Promise(r=>setImmediate(r));

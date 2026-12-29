@@ -13,7 +13,7 @@ try{
   const page=await browser.newPage({viewport,isMobile:true,hasTouch:true,reducedMotion:'no-preference'}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());
   await page.addLocatorHandler(page.locator('#contractorRankUpOverlay:not(.hidden)'),async()=>page.locator('#contractorRankUpOverlay button').first().click());
-  await page.route('https://monster-battle-records.kanki-doi-2.chatgpt.site/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
+  await page.route('https://fools-code.pages.dev/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
   await page.goto(publicUrl||'http://127.0.0.1:4377/?legacy=1');
   await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
   await page.evaluate(()=>{clearTutorialUi();save=initSave();save.contractor.pendingRankUps=[];clearTimeout(contractorRankUpTimer);closeContractorRankUp();show('home');});
@@ -130,7 +130,7 @@ try{
  // Short motion proposal clip. This records the actual renderer, not a mock-up.
  const motionContext=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,reducedMotion:'no-preference',recordVideo:{dir:out+'/video',size:{width:360,height:800}}});
  const motionPage=await motionContext.newPage();
- await motionPage.route('https://monster-battle-records.kanki-doi-2.chatgpt.site/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
+ await motionPage.route('https://fools-code.pages.dev/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
  await motionPage.goto(publicUrl||'http://127.0.0.1:4377/?legacy=1');
  await motionPage.locator('#titleScreen').dblclick();await motionPage.locator('#titleScreen').waitFor({state:'detached'});
  await motionPage.evaluate(()=>{clearTutorialUi();save=initSave();save.contractor.pendingRankUps=[];clearTimeout(contractorRankUpTimer);closeContractorRankUp();show('home');startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:'gnosis_descent',persist:false});tutorialPresentationFinishTyping();});

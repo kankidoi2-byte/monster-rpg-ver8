@@ -1,7 +1,7 @@
 /* Feedback outbox and receipts are profile-local and never part of the game save. */
 (function(global){
  'use strict';
- const ENDPOINT='https://monster-battle-records.kanki-doi-2.chatgpt.site/api/feedback';
+ const ENDPOINT='https://fools-code.pages.dev/api/feedback';
  const VERSION='Ver8.0-pwa-feedback-1';
  const THANKS_MIN_LENGTH=10;
  const KINDS={

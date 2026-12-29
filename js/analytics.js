@@ -1,7 +1,7 @@
 /* Automatic pseudonymous gameplay event reporting. No save payloads or administrator credentials. */
 (function(global){
   'use strict';
-  const ENDPOINT='https://monster-battle-records.kanki-doi-2.chatgpt.site/api/events';
+  const ENDPOINT='https://fools-code.pages.dev/api/events';
   const profile=()=>global.MonsterProfiles?.current();
   let started=false,sending=false,queue=[],sessionId=null,lastInput=Date.now(),lastTick=Date.now(),lastProgress='',timer=null,wasVisible=document.visibilityState==='visible',retryAt=0,retryDelay=30000,lastSendStartedAt=-Infinity,queueWork=Promise.resolve();
   const preferenceKey=()=>`mb_analytics_enabled_${profile()?.id}`;
