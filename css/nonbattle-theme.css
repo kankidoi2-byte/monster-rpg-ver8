@@ -188,4 +188,3 @@ body[data-nonbattle-theme]:not(.title-mode)>.app-bottom-nav .app-battle-nav{
 body[data-nonbattle-theme]:not(.title-mode)>.app-bottom-nav .app-battle-nav.is-current{
   background:#17263f;color:white;border-color:#e3be68;
 }
-html{scroll-padding-bottom:calc(var(--ui-nav-height,78px) + env(safe-area-inset-bottom,0px) + 16px)}
