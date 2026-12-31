@@ -143,6 +143,9 @@ try {
     if(!i)assert.equal(after.coins-prior.coins,300);
     else assert.equal(after.items[ids[i]]-(prior.items[ids[i]]||0),[0,2,3,1,1][i]);
   }
+  // Completing the prologue in this fixture can also queue a rank dialog on reload.
+  const rank=page.locator('#contractorRankUpOverlay:not(.hidden)');
+  await page.addLocatorHandler(rank,()=>rank.getByRole('button',{name:'冒険を続ける',exact:true}).tap());
   await boot();await home.waitFor();
   assert.equal((await state()).used,5);
   assert.equal(await home.getAttribute('data-spent'),'true');assert(await home.locator('b').isHidden());

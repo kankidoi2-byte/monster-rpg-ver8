@@ -126,7 +126,7 @@ try{
   for(const button of await page.locator('.map-story-scene button:visible').all()){
    await button.scrollIntoViewIfNeeded();assert(await button.isVisible());assert((await button.boundingBox()).height>=44);
   }
-  assert((await page.locator('.map-story-dialogue').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'),'common navy panel');
+  assert((await page.locator('.map-story-dialogue').evaluate(el=>getComputedStyle(el,"::before").backgroundImage)).includes('linear-gradient'),'common navy panel');
  }
  await page.setViewportSize({width:390,height:844});await page.locator('#mapStory').evaluate(el=>el.style.fontSize='100%');
  const beforeSkip=await page.evaluate(()=>({coins:save.coins,instances:JSON.stringify(save.instances)}));

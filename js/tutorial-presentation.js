@@ -1,6 +1,7 @@
 // Ephemeral display state only. The tutorial engine remains the sole owner of progress.
 const tutorialPresentation={writer:null,auto:false,timer:null,episode:null,scene:null,log:[],seen:new Set(),key:null};
 function tutorialPresentationStop(){
+  document.getElementById('tutorialOverlay')?.classList?.remove('is-opening');
   tutorialPresentation.titleScene?.remove();tutorialPresentation.titleScene=null;
   tutorialPresentation.openedEpisode=null;
   tutorialPresentation.writer?.cancel();clearTimeout(tutorialPresentation.timer);
@@ -34,17 +35,23 @@ function tutorialPresentationScheduleAuto(){
   const key=tutorialPresentation.key;
   tutorialPresentation.timer=setTimeout(()=>{if(key===tutorialPresentation.key&&tutorialUiState.active&&tutorialPresentation.auto)tutorialNext();},1100+55*tutorialResolvedText(tutorialDialogueView(step)).length);
 }
-function tutorialPresentationLog(){
-  tutorialPresentation.auto=false;clearTimeout(tutorialPresentation.timer);
+function tutorialStopAuto(){
+  tutorialPresentation.auto=false;
+  clearTimeout(tutorialPresentation.timer);
+  tutorialPresentation.timer=null;
   document.getElementById('tutorialAutoButton').setAttribute('aria-pressed','false');
+}
+function tutorialPresentationLog(){
+  tutorialStopAuto();
   const root=document.getElementById('tutorialLog'),list=document.getElementById('tutorialLogLines');
   list.replaceChildren();
   for(const entry of tutorialPresentation.log){const row=document.createElement('p'),name=document.createElement('strong');name.textContent=storySpeakerLabel(entry.speaker);row.append(name,document.createTextNode(entry.text));list.append(row);}
   root.hidden=!root.hidden;
 }
 function tutorialPresentationSkipMenu(){
-  clearTimeout(tutorialPresentation.timer);tutorialPresentation.auto=false;
-  document.getElementById('tutorialAutoButton').setAttribute('aria-pressed','false');
+  tutorialStopAuto();
+  const tools=document.querySelector('#tutorialOverlay .tutorial-tools');
+  document.getElementById('tutorialOverlay').style.setProperty('--skip-top',(tools.getBoundingClientRect().bottom+8)+'px');
   document.getElementById('tutorialSceneTransition').hidden=true;
   document.getElementById('tutorialOverlay').classList.remove('is-descent');
   const root=document.getElementById('tutorialSkipMenu');root.hidden=!root.hidden;
@@ -83,12 +90,14 @@ function tutorialEpisodeOpening(step,view,overlay){
   state.writer?.cancel();state.writer=null;clearTimeout(state.timer);
   clearTutorialTarget();
   const host=document.getElementById('tutorialEpisodeCaption');
+  overlay.classList.add('is-opening');
   host.hidden=false;overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');
   // The party guide opens directly over Home. A void scene deliberately has no image.
   const background=Object.hasOwn(PROLOGUE_REPLAY_BACKGROUNDS,view.scene)
     ?PROLOGUE_REPLAY_BACKGROUNDS[view.scene]
     :step.screenId==='home'?'images/maps/home_water_mirror_v1.webp':episode.image;
   presentEpisodeTitle(host,state,{label:'序章 第'+episode.number+'話',title:episode.title,background},()=>{
+    overlay.classList.remove('is-opening');
     host.hidden=true;
     if(!tutorialUiState.active||tutorialUiState.steps[tutorialUiState.index]!==step)return;
     state.openedEpisode=episode.id;
@@ -100,6 +109,8 @@ function tutorialPresentationRender(step,view){
   const overlay=document.getElementById('tutorialOverlay');if(!overlay||typeof createStoryTypewriter!=='function')return;
   const state=tutorialPresentation,story=Boolean((view.scene||view.portrait)&&!step.target);
   const {episode,label}=tutorialPresentationContext(step);
+  const tools=overlay.querySelector('.tutorial-tools');
+  tools.style.top=tools.style.right='';
   const episodeKey=tutorialUiState.flowId+':'+(episode?.id||'guide');
   if(state.episode!==episodeKey){state.episode=episodeKey;state.log=[];state.seen.clear();state.scene=null;}
   const key=episodeKey+':'+step.id+':'+tutorialDialogueState.page;
@@ -112,7 +123,9 @@ function tutorialPresentationRender(step,view){
   const text=tutorialResolvedText(view),speaker=tutorialResolvedText({text:view.speaker||''});
   if(!state.seen.has(key)){state.seen.add(key);state.log.push({speaker,text});}
   overlay.classList.toggle('story-authored-scene',story);overlay.classList.toggle('is-story-step',story);overlay.classList.toggle('is-ui-guide-step',!story);
-  document.getElementById('tutorialSceneLabel').textContent=label;
+  const sceneLabel=document.getElementById('tutorialSceneLabel');
+  sceneLabel.textContent=label;
+  sceneLabel.hidden=!story&&tutorialUiState.flowId===TUTORIAL_MAIN_FLOW_ID;
   const title=document.getElementById('tutorialTitle'),guideTitle=document.getElementById('tutorialGuideTitle');
   title.textContent=story?speaker:'グノーシス';title.hidden=story&&!speaker;
   guideTitle.textContent=view.title||step.title;guideTitle.hidden=story;
@@ -127,7 +140,9 @@ function tutorialPresentationRender(step,view){
   const hint=document.getElementById('tutorialAdvanceHint');
   hint.textContent=controls.targetTap?'光っている場所をタップ':'';hint.classList.toggle('is-advance-arrow',!controls.targetTap);hint.hidden=!controls.hint;
   const form=document.getElementById('tutorialNameForm'),choices=document.getElementById('tutorialDialogueChoices');
-  overlay.append(form,choices);
+  bubble.classList.toggle('is-compact',!story&&step.screenId==='battle');
+  bubble.classList.toggle('is-hp-guide',step.id==='battle_enemy');
+  document.getElementById('tutorialText').style.maxHeight='';
   document.getElementById('tutorialSkipMenu').append(document.getElementById('tutorialDialogueSkipButton'),document.getElementById('tutorialSkipButton'));
   document.getElementById('tutorialDialogueSkipButton').textContent='この会話をスキップ';
   document.getElementById('tutorialSkipButton').textContent=tutorialUiState.persist?'チュートリアル全体をスキップ':'閉じる';
@@ -140,11 +155,16 @@ function tutorialPresentationRender(step,view){
     const previous=new Map([...cast.querySelectorAll('img:not([data-face-underlay])')].map(img=>[img.alt,img]));
     const card=earlyPrologueStoryCard(step.id,tutorialDialogueState.page+1,view);
     presentStoryCard(overlay,{...card,speaker},STORY_CHARACTERS,text,previous);
-  }else cast.replaceChildren();
+  }else{
+    cast.replaceChildren();
+    title.classList.remove('is-player');
+    storyOrbit(bubble,null,overlay);
+  }
   const guidePortrait=document.getElementById('tutorialGuidePortrait');guidePortrait.hidden=story;
   const autoBlocked=Boolean(step.input||step.choices||!story||tutorialStepRequiresAction(step));
-  document.getElementById('tutorialAutoButton').disabled=autoBlocked;
-  if(autoBlocked){state.auto=false;clearTimeout(state.timer);document.getElementById('tutorialAutoButton').setAttribute('aria-pressed','false');}
+  const auto=document.getElementById('tutorialAutoButton');
+  auto.hidden=auto.disabled=autoBlocked;
+  if(autoBlocked)tutorialStopAuto();
   if(key===state.key&&state.writer&&!state.writer.isComplete())state.writer.finish();
   if(key!==state.key){
     state.writer?.cancel();clearTimeout(state.timer);state.key=key;
@@ -165,7 +185,7 @@ function tutorialPresentationPosition(){
   if(overlay.classList.contains('is-story-step')){overlay.querySelector('.tutorial-tools').style.top='';document.getElementById('tutorialText').style.maxHeight='';bubble.style.left='0';bubble.style.top='auto';bubble.style.bottom='0';bubble.style.maxHeight='55svh';return;}
   bubble.style.bottom='auto';
   // The placement engine may shorten a guide to keep its real target usable.
-  // Constrain the scrollable text too; overflow:visible is needed for the nameplate.
+  // Keep the orbit outside the panel and allow long instructions to scroll.
   const text=document.getElementById('tutorialText'),room=parseFloat(bubble.style.maxHeight);
   if(text&&Number.isFinite(room)){
     const overhead=Math.max(0,bubble.scrollHeight-text.clientHeight);
@@ -176,10 +196,16 @@ function tutorialPresentationPosition(){
   const step=tutorialUiState.steps[tutorialUiState.index];
   const companion=step?.keepVisible&&document.querySelector(step.keepVisible);
   const target=action&&companion?tutorialProtectedRect(action,companion):action?.getBoundingClientRect();
-  const height=Math.min(innerWidth*.30,160),width=height*.75;
-  let x=b.right-width-12,y=b.top-height+10;
+  const height=Math.min(innerWidth*.29,118),width=height*.86;
+  const y=b.top-height+10;
   const overlaps=(x,y)=>target&&x<target.right+8&&x+width>target.left-8&&y<target.bottom+8&&y+height>target.top-8;
-  if(y<55||overlaps(x,y)){x=b.left+12;y=b.bottom-10;}
-  portrait.hidden=y<55||y+height>innerHeight||overlaps(x,y);
-  portrait.style.left=x+'px';portrait.style.top=y+'px';portrait.style.height=height+'px';
+  const tools=overlay.querySelector('.tutorial-tools').getBoundingClientRect();
+  const x=[.18,.82].map(f=>b.left+b.width*f-width/2).find(left=>
+    !overlaps(left,y)&&(y>tools.bottom+8||left+width<tools.left-8));
+  portrait.hidden=step?.screenId==='battle'||x==null||y<8;
+  if(!portrait.hidden){
+    portrait.style.left=x+'px';portrait.style.top=y+'px';
+    portrait.style.width=width+'px';portrait.style.height=height+'px';
+  }
+  storyOrbit(bubble,portrait.hidden?null:100*(x+width/2-b.left)/b.width,overlay);
 }

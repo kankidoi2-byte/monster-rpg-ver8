@@ -59,7 +59,9 @@ try{
       const css=getComputedStyle(copy),heading=copy.querySelector('strong');
       return css.opacity==='1'&&css.animationName==='none'&&getComputedStyle(scene.querySelector('button')).backgroundColor==='rgba(0, 0, 0, 0)'&&
         parseFloat(getComputedStyle(heading).fontSize)>=28&&heading.scrollWidth<=heading.clientWidth+1&&
-        rect.left>=0&&rect.right<=innerWidth&&Math.abs(rect.top+rect.height/2-innerHeight/2)<1;
+        rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight&&
+        Math.abs(scene.querySelector('.story-orbit').getBoundingClientRect().top-innerHeight*.58)<1&&
+        rect.top>=innerHeight*.58+26;
     }),e.id+' reduced motion, contrast and bounds');
     const longest=Array.from(e.title).length===Math.max(...lengths);
     if(longest||Array.from(e.title).length===Math.min(...lengths)){
@@ -122,7 +124,7 @@ try{
     renderProloguePart2();
   });
   assert.equal(await title.locator('small').innerText(),'読み返し');
-  assert.equal(await title.locator('.story-episode-copy').evaluate(el=>getComputedStyle(el).animationDuration),'2.5s');
+  assert.equal(await title.locator('.story-episode-copy').evaluate(el=>getComputedStyle(el).animationName),'orbit-caption');
   await page.waitForTimeout(750);await shot('motion');
   assert(await page.evaluate(()=>!prologuePart2Typewriter&&prologuePart2Ui.seen.length===0));
   await page.locator('#prologuePart2Text').waitFor({state:'visible'});
