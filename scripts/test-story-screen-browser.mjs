@@ -31,7 +31,7 @@ try{
   assert.equal(await page.locator('#tutorialSceneLabel').innerText(),'序章 第1話　異世界での目覚め');
   console.log(`PASS Chapter 1 real story heading ${viewport.width}px: 序章 第1話　異世界での目覚め`);
 
-  assert((await page.locator('#tutorialBubble').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('linear-gradient'),'navy panel not white theme');
+  assert((await page.locator('#tutorialBubble').evaluate(e=>getComputedStyle(e,"::before").backgroundImage)).includes('linear-gradient'),'navy panel not white theme');
   assert(await page.locator('#tutorialOverlay').evaluate(e=>e.classList.contains('is-story-step')));
   await start('gnosis_contract_power');
   await page.locator('#tutorialText').click();assert.equal(await current(),'gnosis_contract_power','first tap completes text only');
@@ -58,6 +58,12 @@ try{
   await page.evaluate(()=>{tutorialPresentation.auto=true;tutorialUiState.index=tutorialStepIndex(tutorialUiState.steps,'rescue_world_map_open');renderTutorialStep();});
   assert.equal(await page.evaluate(()=>tutorialPresentation.auto),false);await finish();await shot('ui-target');
   assert(await page.locator('#tutorialOverlay').evaluate(e=>e.classList.contains('is-ui-guide-step')));
+  assert(await page.locator('#tutorialAutoButton').isHidden());
+  assert(await page.locator('.tutorial-tools button:visible').evaluateAll(buttons=>{
+    const boxes=buttons.map(b=>b.getBoundingClientRect());
+    return boxes.length===3&&boxes.every((b,i)=>b.width>=44&&b.height>=44&&b.right<=innerWidth&&
+      (!i||b.left-boxes[i-1].right>=5));
+  }),'three separated guide controls');
   const longest=await page.evaluate(()=>tutorialFlowSteps(TUTORIAL_MAIN_FLOW_ID).filter(s=>!s.target&&!s.input&&!s.choices).flatMap(s=>(s.dialogue||[s]).map((v,index)=>({id:s.id,index,length:tutorialResolvedText({...s,...v}).length}))).sort((a,b)=>b.length-a.length)[0]);
   await start(longest.id);await page.evaluate(index=>{tutorialDialogueState.page=index;renderTutorialStep();},longest.index);await finish();await shot('longest-dialogue');
   assert(await page.locator('#tutorialBubble').evaluate(e=>{const b=e.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1;}),'dialogue panel within portrait width');
@@ -82,7 +88,10 @@ try{
   await page.locator('#tutorialBackButton').click();assert.equal(await current(),'intro_gnosis','log Back returns to preceding story step');
 
   await resetControls();await start('intro_gnosis',true);await finish();await page.waitForTimeout(300);
+  await page.locator('#tutorialAutoButton').click();
+  assert(await page.evaluate(()=>tutorialPresentation.auto&&tutorialPresentation.timer!=null));
   await page.locator('.tutorial-tools button').filter({hasText:'スキップ'}).click();
+  assert.equal(await page.evaluate(()=>tutorialPresentation.auto||tutorialPresentation.timer!==null),false);
   await page.locator('#tutorialDialogueSkipButton').click();
   assert.equal(await current(),'gnosis_name','conversation skip stops at required name input');
   assert.equal(await page.evaluate(()=>currentTutorialState().status),'in_progress');
@@ -94,6 +103,9 @@ try{
   assert.equal(await page.evaluate(()=>tutorialDialogueState.page),1,'text tap reaches choice-bearing final page');
   assert.equal(await current(),'stella_intro');await finish();await page.waitForTimeout(300);
   assert(await page.locator('#tutorialDialogueChoices').isVisible());
+  assert(await page.locator('#tutorialAutoButton').isHidden());
+  assert(await page.evaluate(()=>document.querySelector('#tutorialCast img').getBoundingClientRect().right<=
+    document.getElementById('tutorialDialogueChoices').getBoundingClientRect().left));
   await page.locator('#tutorialText').click();assert.equal(await current(),'stella_intro','text tap cannot bypass mandatory choice');
   await page.locator('#tutorialDialogueChoices button').filter({hasText:'うん、いいよ'}).click();
   assert.equal(await current(),'stella_road_response','real choice button advances');

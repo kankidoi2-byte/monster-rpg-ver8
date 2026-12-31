@@ -137,3 +137,29 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 }
 @keyframes prologue-bow{from{scale:1 1}to{scale:1 .86}}
 @keyframes prologue-nod{0%{scale:1 1}55%{scale:1 .86}100%{scale:1 .96}}
+
+/* Orbit reader. Use the scene itself as the viewport even without :has(). */
+.map-story-scene{position:fixed;inset:0;z-index:70;height:100vh;height:100dvh;overflow:hidden}
+.story-authored-scene>.map-story-character-stage{margin-bottom:12px}
+.map-story-heading{font-family:inherit;font-weight:700}
+.map-story-heading span{font-size:13px}
+:is(#mapStory,#prologuePart2) .story-authored-scene>.map-story-dialogue{
+  padding:26px 6.5vw max(26px,env(safe-area-inset-bottom));min-height:178px;min-height:max(26dvh,178px);
+  display:flex;flex-direction:column;max-height:60vh;max-height:60dvh;
+}
+:is(#mapStory,#prologuePart2) .story-authored-scene>.map-story-dialogue[hidden]{display:none}
+:is(#mapStory,#prologuePart2) .map-story-dialogue .is-narration{color:#dbe2ec;margin-top:28px}
+.map-story-message{min-height:0}
+.map-story-actions:not(.is-conversation){flex-wrap:wrap;overflow:auto}
+.map-story-actions.is-conversation{right:12px}
+.nonbattle-screen:is(#mapStory,#prologuePart2) :is(#mapStoryContent,#prologuePart2Content) .map-story-scene .map-story-tools button{
+  background:#2c3650cc!important;color:white!important;border:none;font-weight:700;
+}
+.nonbattle-screen:is(#mapStory,#prologuePart2) :is(#mapStoryContent,#prologuePart2Content) .map-story-scene .map-story-tools button[aria-pressed="true"]{
+  background:var(--orbit)!important;color:#08121a!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .prologue-part2-scene *,.prologue-part2-scene *::after,.map-story-time-skip::after{animation:none!important;transition:none!important}
+  .prologue-part2-scene[data-effect="closeRift"] .prologue-part2-effect{transform:scaleX(.09);opacity:.82}
+  .prologue-part2-scene[data-effect="arrival"] .prologue-part2-effect{opacity:0}
+}

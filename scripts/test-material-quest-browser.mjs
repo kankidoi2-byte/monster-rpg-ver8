@@ -76,13 +76,18 @@ try{
   assert.equal(first,0);await returnCorridor();
   await tier('d1');await find('[data-mq-action=depart]').tap();const retreatBefore=await snap();
   await page.evaluate(()=>runAway());await isResult();assert.deepEqual((await snap()).items,retreatBefore.items);await returnCorridor();
+  // The reward fixtures drive each win/loss explicitly. Stop the next real-time
+  // turn on departure and on each restart before it can race the runner.
+  await page.evaluate(()=>document.addEventListener('click',event=>{
+    if(event.target.closest('[data-mq-action=depart]'))autoClearTimer();
+  }));
   await tier('d1');await find('[data-mq-runs="3"]').tap();const beforeAuto=await snap();
   await find('[data-mq-action=depart]').tap();
   assert.equal(await page.evaluate(()=>save.autoBattle.run?.times),3);
   for(let n=0;n<3;n++){
     await page.waitForFunction(i=>autoRun?.phase==='fight'&&autoRun.battles.length===i,n);
     await page.evaluate(()=>{autoClearTimer();eHp=0;win();});
-    if(n<2)await page.evaluate(()=>{autoClearTimer();autoAdvance();});
+    if(n<2)await page.evaluate(()=>{autoClearTimer();autoAdvance();autoClearTimer();});
   }
   await page.evaluate(()=>{autoClearTimer();autoAdvance();});await isResult();
   const auto=await page.evaluate(()=>({result:structuredClone(autoRun.items),wins:autoRun.battles.length}));
@@ -93,7 +98,7 @@ try{
       await tier('d1');await find('[data-mq-runs="'+rounds+'"]').tap();const start=await snap();await find('[data-mq-action=depart]').tap();
       for(let n=0;n<rounds;n++){
         await page.waitForFunction(i=>autoRun?.phase==='fight'&&autoRun.battles.length===i,n);
-        await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();});
+        await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();autoClearTimer();});
       }
       await isResult();assert.match(await find('#battleOutcomeNote').innerText(),new RegExp(rounds+'回周回した合計'));
       const autoCase=await page.evaluate(()=>({total:autoRun.battles.length,items:autoRun.items}));
@@ -101,7 +106,7 @@ try{
       await returnCorridor();
     }
     await tier('d1');await find('[data-mq-runs="3"]').tap();await find('[data-mq-action=depart]').tap();
-    await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();});
+    await page.evaluate(()=>{autoClearTimer();eHp=0;win();autoClearTimer();autoAdvance();autoClearTimer();});
     await page.waitForFunction(()=>autoRun?.phase==='fight'&&autoRun.battles.length===1);
     const beforeLoss=await snap();
     await page.evaluate(()=>{autoClearTimer();losePartyBattle();});

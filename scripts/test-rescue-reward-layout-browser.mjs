@@ -59,6 +59,9 @@ try{
     assert.deepEqual(await inventory(),[256,1,1,1,1]);
     assert.equal(await page.evaluate(()=>currentTutorialState().stepId),'stella_intro');
     assert.equal(await page.evaluate(()=>storyPrologueReplayEpisode('preparations').steps.some(s=>s.sourceId==='request_reward_claim')),false);
+    // The rank earned during rescue may appear after the reward checkpoint.
+    const rank=page.locator('#contractorRankUpOverlay:not(.hidden)');
+    await page.addLocatorHandler(rank,()=>rank.getByRole('button',{name:'冒険を続ける',exact:true}).tap());
     await page.evaluate(()=>{clearTutorialUi();openStoryMode();});
     await page.locator('[data-prologue-replay="preparations"]').click();
     await page.locator("#prologuePart2Content .story-episode-title button").tap();

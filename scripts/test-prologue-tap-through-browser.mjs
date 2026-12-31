@@ -70,7 +70,12 @@ try{
     const step=tutorialUiState.steps[tutorialUiState.index];
     return {active:tutorialUiState.active,id:tutorialCurrentStepId(),page:tutorialDialogueState.page,target:step?.target,action:tutorialStepRequiresAction(step),input:step?.input,typing:Boolean(tutorialPresentation.writer&&!tutorialPresentation.writer.isComplete()),busy:typeof busy!=='undefined'&&busy,screen:activeScreenId(),status:currentTutorialState().status};
    });
-   if(state.active)assert(await page.locator('#tutorialBubble').evaluate(e=>getComputedStyle(e).backgroundImage.includes('rgba(9, 15, 34')),'all guides including battle use navy dialogue surface');
+   if(state.active)assert(await page.locator('#tutorialBubble').evaluate(e=>{
+     const arc=e.querySelector('.story-orbit');
+     const surface=getComputedStyle(e,'::before');
+     return arc&&surface.backgroundImage.includes('rgba(9, 12, 20')&&
+       getComputedStyle(arc,'::before').borderTopColor==='rgb(63, 224, 216)';
+   }),'all guides including battle have a dark surface and a turquoise orbit');
    const key=JSON.stringify(state);
    if(key===last)repeats++;else {last=key;repeats=0;console.log(width,state.id||state.screen,state.page)}
    assert(repeats<35,`Stalled ${key}`);
@@ -173,6 +178,14 @@ try{
      assert.equal(await page.evaluate(()=>tutorialCurrentStepId()),state.id,'tapping the explanation cannot skip a required action');
      await tap('.tutorial-target-active');
     }else{
+     if(state.id==='battle_enemy'){
+      assert(await page.evaluate(()=>{
+       const rect=id=>document.getElementById(id).getBoundingClientRect();
+       const ally=rect('tutorialAllySpotlight'),enemy=rect('tutorialSpotlight');
+       return ally.width>0&&enemy.width>0&&Math.max(ally.bottom,enemy.bottom)+10<=rect('tutorialBubble').top&&
+        document.getElementById('tutorialGuidePortrait').hidden&&document.querySelector('#tutorialBubble .story-orbit i').hidden;
+      }),'both HP frames must be clear of the arc; hide the portrait and speaker star together');
+     }
      assert(await nextButton.isVisible());assert.equal(await nextButton.innerText(),'次へ');
      assert.equal(await hint.isVisible(),false,'a display-only spotlight cannot prompt an action');
      await page.screenshot({path:`${out}/${width}-${state.id}-next.png`});

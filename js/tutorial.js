@@ -414,12 +414,37 @@ function positionTutorialUi(){
   }
 
   const hole=updateTutorialSpotlight(rect,viewport);
+  const allyRing=document.getElementById('tutorialAllySpotlight');
+  const ally=step?.id==='battle_enemy'&&document.getElementById('singlePlayerBox');
+  allyRing?.classList.toggle('is-empty',!ally);
+  if(ally&&allyRing){
+    const a=ally.getBoundingClientRect();
+    setTutorialShadeRect(allyRing,a.top-6,a.left-6,a.width+12,a.height+12);
+    // Punch a second opening in the shade below the enemy, without intercepting taps.
+    if(hole&&a.top>hole.bottom){
+      const shade=document.querySelector('.tutorial-shade-bottom');
+      const left=a.left-6,right=a.right+6,top=a.top-6-hole.bottom,bottom=a.bottom+6-hole.bottom;
+      shade.style.clipPath=`polygon(0 0,100% 0,100% 100%,0 100%,0 ${top}px,${left}px ${top}px,${left}px ${bottom}px,${right}px ${bottom}px,${right}px ${top}px,0 ${top}px)`;
+    }
+  }
   const placement=tutorialBubblePlacement(hole,bubble,viewport,overlay);
   if(protectedGuide)Object.assign(placement,protectedGuide);
   else{
     if(rect)keepTutorialTargetClear(placement,rect,bubble);
     if(overlay?.classList.contains('is-ui-guide-step')){
       reserveTutorialToolbar(placement,rect,bubble,overlay,viewport);
+    }
+  }
+  if(overlay?.classList.contains('is-ui-guide-step')&&viewport.width<=viewport.height){
+    placement.left=0;
+    if(ally&&hole){
+      const top=ally.getBoundingClientRect().bottom+22;
+      placement.maxHeight=Math.max(0,viewport.height-top);
+      placement.top=Math.max(top,viewport.height-naturalBubbleHeight);
+      const tools=overlay.querySelector('.tutorial-tools');
+      const enemyArt=document.getElementById('eVis')?.getBoundingClientRect();
+      const below=Math.max(hole.bottom,enemyArt?.bottom||0)+10;
+      tools.style.top=Math.min(below,top-tools.offsetHeight-40)+'px';
     }
   }
   applyTutorialPlacement(placement,hole,bubble,viewport);
@@ -468,6 +493,7 @@ function updateTutorialSpotlight(rect,viewport){
   const leftShade=document.querySelector('.tutorial-shade-left');
   const rightShade=document.querySelector('.tutorial-shade-right');
   const bottomShade=document.querySelector('.tutorial-shade-bottom');
+  if(bottomShade)bottomShade.style.clipPath='';
   let hole=null;
   if(rect&&rect.width>0&&rect.height>0){
     const pad=8;
@@ -545,6 +571,22 @@ function reserveTutorialToolbar(placement,rect,bubble,overlay,viewport){
   const tools=overlay.querySelector('.tutorial-tools');
   if(!tools)return;
   tools.style.top='';
+  tools.style.right='';
+  if(document.querySelector('#home.active')){
+    const rank=document.querySelector('.app-topbar .contractor-rank')?.getBoundingClientRect();
+    const wallet=document.querySelector('.app-resource-group')?.getBoundingClientRect();
+    if(rank&&wallet&&wallet.left-rank.right>=tools.offsetWidth+12){
+      tools.style.top=Math.max(8,rank.top)+'px';
+      tools.style.right=(viewport.width-wallet.left+6)+'px';
+    }else{
+      const banner=document.getElementById('homeBanner')?.getBoundingClientRect();
+      if(banner&&banner.bottom>0&&banner.bottom<viewport.height*.3){
+        tools.style.top=(banner.bottom+8)+'px';
+        const shortcuts=document.getElementById('homeSideLinks')?.getBoundingClientRect();
+        if(shortcuts?.width&&shortcuts.left>tools.offsetWidth+16)tools.style.right=(viewport.width-shortcuts.left+8)+'px';
+      }
+    }
+  }
   let toolRect=tools.getBoundingClientRect();
   const center=rect?tutorialTargetCenter(rect):null;
   // A guide can point to a tall card. Preserve its actionable center even
@@ -1029,6 +1071,7 @@ function skipTutorialDialogue(){
   if(tutorialElnaContractBusy||!tutorialUiState.active||Date.now()<tutorialDialogueState.lockedUntil)return false;
   const nextIndex=tutorialDialogueSkipTargetIndex();
   if(nextIndex<0)return false;
+  if(typeof tutorialStopAuto==='function')tutorialStopAuto();
   return moveTutorialStep(nextIndex);
 }
 function tutorialStepCanAdvance(step){

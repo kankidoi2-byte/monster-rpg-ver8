@@ -51,5 +51,88 @@
 .story-episode-copy strong{display:block;margin-top:.35em;color:#fffaf0;font-size:clamp(24px,8vw,40px);line-height:1.48;letter-spacing:.035em;overflow-wrap:anywhere;text-wrap:balance}
 .story-episode-copy small{display:block;margin-top:1em;font-size:13px}
 :is(#mapStory,#prologuePart2,#tutorialOverlay) :is(#mapStoryContent,#prologuePart2Content,#tutorialEpisodeCaption) .story-episode-title.map-story-scene>button[type=button]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;cursor:pointer;touch-action:manipulation}
-@media(prefers-reduced-motion:no-preference){.story-episode-copy{animation:story-episode-fade 2.5s ease-in-out both}}
-@keyframes story-episode-fade{0%,100%{opacity:0}20%,80%{opacity:1}}
+
+/* The curve is shared by episode openings, live conversations and guides. */
+.story-orbit{
+  position:absolute;inset:0;pointer-events:none;z-index:-1;
+  --orbit-line:linear-gradient(90deg,transparent 15%,black 38%,black 62%,transparent 85%);
+}
+.story-orbit::before,.story-orbit::after{
+  content:"";box-sizing:border-box;position:absolute;top:0;left:-20%;width:140%;height:90px;
+  border-radius:50% 50% 0 0/64px 64px 0 0;border-top:2px solid var(--orbit);
+  -webkit-mask-image:var(--orbit-line);mask-image:var(--orbit-line);
+}
+.story-orbit::after{top:-9px;opacity:.4;border-top-width:1px}
+.story-orbit i,.tutorial-spotlight::before,.story-scene-panel .is-advance-arrow::after,.story-picture-next .is-advance-arrow::after{
+  width:34px;height:34px;position:absolute;transform:translate(-50%,-50%);
+  background:#ecfffc;border:0;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
+}
+.story-orbit i{left:50%;top:1px}
+.story-orbit i[hidden]{display:none}
+.story-orbit{filter:drop-shadow(0 0 6px #3fe0d8aa)}
+.story-orbit:not([data-rift="0"]){
+  --orbit-line:linear-gradient(90deg,transparent 15%,black 38%,black 55%,transparent 57%,transparent 59%,black 59%,black 63%,transparent 63%,transparent 66%,black 66%,transparent 69%);
+  background:radial-gradient(circle at 82% 3px,#d5ffff 1px,transparent 2px),
+    radial-gradient(circle at 91% 15px,#54d3cb 2px,transparent 3px),
+    radial-gradient(circle at 95% 2px,#74f6ed 1px,transparent 2px);
+}
+.story-orbit[data-rift="2"]{
+  background:radial-gradient(circle at 78% 4px,#b0ffff 1px,transparent 2px),
+    radial-gradient(circle at 83% 13px,#5fd8df 1px,transparent 3px),
+    radial-gradient(circle at 86% 2px,#bef9ff 2px,transparent 3px),
+    radial-gradient(circle at 94% 17px,#79ede5 2px,transparent 4px),
+    radial-gradient(circle at 97% 8px,#86e5da 1px,transparent 2px);
+}
+.story-orbit:not([data-rift="0"]){background-repeat:no-repeat;background-position:right top}
+.story-orbit[data-rift="2"]::after{transform:translate(4px,-3px) rotate(-1deg)}
+.story-scene-panel,.story-episode-title,.tutorial-overlay,.map-story-scene{--orbit:#3fe0d8;--orbit-name:#8ff0ea}
+.story-scene-panel,.story-episode-title,.map-story-scene,.tutorial-overlay{
+  font-family:"Zen Kaku Gothic New","Noto Sans JP",system-ui,sans-serif;
+}
+.story-scene-panel,.story-episode-title{isolation:isolate}
+.story-scene-panel::before,.story-episode-title.map-story-scene::after{
+  content:"";position:absolute;left:-20%;width:140%;top:0;bottom:0;z-index:-1;pointer-events:none;
+  border-radius:50% 50% 0 0/64px 64px 0 0;
+  background:linear-gradient(#090c14b8,#080a11e3 60px,#06080ef5 190px);
+}
+.story-episode-title.map-story-scene::after{top:var(--opening-y)}
+.story-episode-title .story-orbit{z-index:0}
+.story-scene-panel{background:none;border:0;box-shadow:none}
+.story-scene-panel .story-scene-nameplate{
+  position:relative;left:auto;top:auto;transform:none;min-width:0;background:none;border:none;
+  font:700 clamp(16px,4.6vw,23px)/1.45 "Zen Kaku Gothic New",system-ui,sans-serif;
+  padding:0;margin:0 0 8px;letter-spacing:.06em;color:var(--orbit-name);text-shadow:none;
+}
+.story-scene-nameplate.is-player::before{content:"";display:inline-block;width:.68em;height:.85em;vertical-align:-.08em;border:2px solid #ff5248;border-radius:50%;margin-right:.4em}
+.story-scene-panel .story-scene-nameplate.is-player{color:white}
+.story-scene-panel .story-scene-text{font-family:inherit;font-weight:500;text-shadow:none;letter-spacing:.03em}
+.story-scene-panel .story-scene-text.is-narration{color:#dbe2ec}
+.story-scene-panel .is-advance-arrow::after,.story-picture-next .is-advance-arrow::after{width:21px;height:21px;left:50%;top:50%;background:var(--orbit)}
+.story-scene-panel .is-advance-arrow,.story-picture-next .is-advance-arrow{position:relative}
+.story-scene-log{background:#0b0e17;color:#eef2f7}
+.story-scene-log b,#tutorialLogLines strong{color:var(--orbit-name);font-family:inherit}
+.story-scene-log header{border-bottom-color:#ffffff30}
+.story-episode-title.map-story-scene::before{background:linear-gradient(#06091066,transparent 15%,transparent 38%,#06091080 60%)}
+.story-episode-title .story-orbit{top:var(--opening-y)}
+.story-episode-title .story-orbit i{width:52px;height:52px}
+.story-episode-title.map-story-scene{--opening-y:58%;display:block;background-color:#060910}
+.story-episode-title .story-episode-copy{
+  position:absolute;top:calc(var(--opening-y) + 54px);left:5%;width:90%;
+  font:700 clamp(15px,4.2vw,21px)/1.45 "Zen Kaku Gothic New",system-ui,sans-serif;
+  padding:0;color:var(--orbit-name);border:0;text-shadow:none;letter-spacing:.08em;
+}
+.story-episode-title .story-episode-copy strong{margin-top:.3em;font-size:clamp(24px,8.4vw,40px);color:white;letter-spacing:.04em}
+.story-episode-title .story-episode-copy small{margin-top:.5em}
+@media(max-height:540px){.story-episode-title.map-story-scene{--opening-y:34%}.story-episode-title .story-episode-copy strong{font-size:min(6vh,32px)}}
+@media(prefers-reduced-motion:no-preference){
+  .story-orbit:not([data-rift="0"]){animation:orbit-fragments 3s ease-in-out infinite alternate}
+  .story-episode-title .story-orbit i{animation:orbit-arrive .9s ease-out both}
+  .story-episode-title .story-orbit::before,.story-episode-title .story-orbit::after{animation:orbit-trace .9s ease-out both}
+  .story-episode-title .story-episode-copy{animation:orbit-caption .55s .32s ease-out both}
+  .story-scene-panel.orbit-enter{animation:orbit-settle .65s ease-out}
+}
+@keyframes orbit-fragments{to{background-position:8px -3px}}
+@keyframes orbit-arrive{from{left:6%;top:14px;opacity:0;transform:translate(-50%,-50%) rotate(-90deg) scale(.4)}}
+@keyframes orbit-trace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes orbit-caption{from{opacity:0;transform:translateY(10px)}}
+@keyframes orbit-settle{from{transform:translateY(calc(100% - 42vh))}}

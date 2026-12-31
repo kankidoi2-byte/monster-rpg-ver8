@@ -14,7 +14,7 @@ function createStoryTypewriter(element,text,onComplete){
     if(cursor%4===1&&characters.length>1&&typeof gameAudioPlay==='function')gameAudioPlay('text');
     if(cursor>=characters.length)finish();else timer=setTimeout(tick,30);
   };
-  if(!characters.length)timer=setTimeout(finish,0);else timer=setTimeout(tick,30);
+  if(!characters.length||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)timer=setTimeout(finish,0);else timer=setTimeout(tick,30);
   return {finish,cancel(){cancelled=true;clearTimeout(timer);},isComplete:()=>complete};
 }
 
@@ -96,6 +96,73 @@ function renderStoryStage(container,card,characters,previous=new Map()){
   }
 }
 
+// Scene contents are rebuilt on every line. Keep the last drawn point on the
+// persistent reader, including when a tap interrupts a change of speaker.
+const storyOrbitPositions=new WeakMap();
+function storyOrbit(panel,x,reader=panel,rift=0){
+  let arc=panel.querySelector('.story-orbit');
+  if(!arc){
+    arc=document.createElement('div');
+    arc.className='story-orbit';
+    arc.setAttribute('aria-hidden','true');
+    arc.append(document.createElement('i'));
+    panel.prepend(arc);
+  }
+  arc.dataset.rift=String(rift);
+  const star=arc.firstElementChild;
+  const previous=storyOrbitPositions.get(reader);
+  if(previous?.frame)cancelAnimationFrame(previous.frame);
+  star.hidden=x==null;
+  if(star.hidden){storyOrbitPositions.delete(reader);return;}
+  const start=previous?.x??x,point={x:start};
+  storyOrbitPositions.set(reader,point);
+  // Both strokes are the upper edge of a 140% wide ellipse, radius 64px.
+  // Use the same geometry for static and moving stars on every WebView.
+  const draw=value=>{
+    point.x=value;
+    const dx=(value-50)/70;
+    star.style.left=value+'%';
+    star.style.top=(64-63*Math.sqrt(Math.max(0,1-dx*dx)))+'px';
+  };
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  if(start===x||motion.matches){draw(x);return;}
+  draw(start);
+  const then=performance.now();
+  const move=now=>{
+    if(!star.isConnected)return;
+    const t=motion.matches?1:Math.min(1,Math.max(0,(now-then)/500));
+    draw(start+(x-start)*t*t*(3-2*t));
+    if(t<1)point.frame=requestAnimationFrame(move);
+  };
+  point.frame=requestAnimationFrame(move);
+}
+
+function storyRiftLevel(card){
+  if(card.effect==='closeRift')return 0;
+  if(card.scene==='fracture'||card.effect==='fracture')return 2;
+  if(/^pb_18_pre_/.test(card.id))return card.id<'pb_18_pre_06'?2:1;
+  if(/^pb_20_pre_/.test(card.id))return card.id<'pb_20_pre_07'?1:2;
+  return 0;
+}
+
+function storySpeakerOrbit(host,card){
+  const panel=host.querySelector('.story-scene-panel');
+  if(!panel||panel.hidden)return;
+  const reader=panel.closest('#mapStoryContent,#prologuePart2Content,#tutorialOverlay')||panel;
+  const actor=host.querySelector('.story-scene-portrait.is-speaking');
+  // A resumed tutorial can still be hidden until the current render returns.
+  let x=null;
+  if(actor){
+    const slots=actor.dataset.actor==='gnosis'?[18,50,82]:[21,50,79];
+    x=slots[['left','center','right'].indexOf(actor.dataset.slot)];
+    if(actor.offsetParent&&panel.offsetWidth){
+      const origin=actor.offsetParent.getBoundingClientRect().left-panel.getBoundingClientRect().left;
+      x=100*(actor.offsetLeft+origin)/panel.offsetWidth;
+    }
+  }
+  storyOrbit(panel,x,reader,storyRiftLevel(card));
+}
+
 // Shared by main story cards, battle interruptions and the optional reader.
 // Callers own progression and choose whether text is typed or shown immediately.
 function presentStoryCard(host,card,characters,text,previous){
@@ -104,6 +171,8 @@ function presentStoryCard(host,card,characters,text,previous){
   const label=card.nameplate??(card.kind==='dialogue'?card.speaker||'':'');
   name.textContent=storySpeakerLabel(label,card.playerName);
   name.hidden=!name.textContent;
+  name.classList.toggle('is-player',label==='contractor'||label==='契約者');
+  storySpeakerOrbit(host,card);
   const body=host.querySelector('.story-scene-text');
   body.classList.toggle('is-narration',card.kind!=='dialogue');
   body.textContent=text;
@@ -132,6 +201,7 @@ function presentEpisodeTitle(host,owner,{label,title,background,replay},onClose)
   }
   const skip=document.createElement('button');
   skip.type='button';skip.setAttribute('aria-label','タイトルを飛ばして会話へ');
+  storyOrbit(scene,50);
   scene.append(block,skip);
   host.replaceChildren(scene);
   owner.titleScene=scene;
@@ -140,6 +210,12 @@ function presentEpisodeTitle(host,owner,{label,title,background,replay},onClose)
     if(owner.titleScene!==scene||!scene.isConnected)return;
     scene.remove();owner.titleScene=null;
     onClose();
+    const reader=host.closest('#tutorialOverlay')||host;
+    const panel=reader.querySelector('.story-scene-panel');
+    if(panel&&!panel.hidden){
+      panel.classList.add('orbit-enter');
+      setTimeout(()=>panel.classList.remove('orbit-enter'),700);
+    }
   };
   const timer=setTimeout(close,2500);
   skip.onclick=event=>{event.stopPropagation();close();};
