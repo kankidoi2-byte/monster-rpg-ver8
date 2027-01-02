@@ -10,7 +10,14 @@ function battleSwitchCanAct(){
     (typeof renewalCanAct!=='function'||renewalCanAct());
 }
 function battleSwitchCanSelect(mode,index){
-  return battleSwitchMode===mode&&battleSwitchCanAct()&&livingPartySwitchCandidates().some(candidate=>candidate.index===index);
+  // A faint pick happens mid-turn while the battle is busy.
+  const canAct=mode==='faint'?typeof faintSwitchPending!=='undefined'&&!!faintSwitchPending:battleSwitchCanAct();
+  return battleSwitchMode===mode&&canAct&&livingPartySwitchCandidates().some(candidate=>candidate.index===index);
+}
+function selectFaintSwitchTarget(nextIndex){
+  if(!battleSwitchCanSelect('faint',nextIndex))return false;
+  clearBattleSwitchSheet();
+  return resolveFaintSwitchChoice(nextIndex);
 }
 function refreshBattleSwitchTutorialTarget(){
   if(typeof tutorialUiState==='undefined'||!tutorialUiState.active||tutorialCurrentStepId()!=='battle_actor_select')return;
@@ -22,12 +29,26 @@ function refreshBattleSwitchTutorialTarget(){
   }
   scheduleTutorialPosition();
 }
+function battleSwitchSetHeading(show){
+  const sheet=document.getElementById('battleSwitchSheet');
+  let heading=document.getElementById('battleSwitchHeading');
+  if(!show){heading?.remove();return;}
+  if(heading||typeof sheet?.prepend!=='function'||typeof document.createElement!=='function')return;
+  heading=document.createElement('p');
+  heading.id='battleSwitchHeading';heading.className='br-switch-heading';heading.textContent='次に出す仲間を選ぶ';
+  sheet.prepend(heading);
+}
 function showBattleSwitchSheet(mode){
   const layer=document.getElementById('battleSwitchLayer');
   if(!layer)return false;
   battleSwitchMode=mode;
+  const faint=mode==='faint';
+  layer.classList.toggle('is-faint',faint);
+  // The manual sheet stays copy-free; only a forced pick after a KO says what to do.
+  battleSwitchSetHeading(faint);
+  document.getElementById('battleSwitchSheet')?.setAttribute('aria-label',faint?'次に出す仲間を選ぶ':'交代');
   layer.classList.remove('hidden');
-  if(!battleSwitchWatcher&&typeof CloseWatcher==='function'){
+  if(!faint&&!battleSwitchWatcher&&typeof CloseWatcher==='function'){
     battleSwitchWatcher=new CloseWatcher();
     battleSwitchWatcher.addEventListener('close',()=>cancelBattleSwitchPicker());
   }
@@ -46,6 +67,8 @@ function clearBattleSwitchSheet(){
   if(cards)cards.textContent='';
   battleSwitchCardsMarkup='';
   layer?.classList.add('hidden');
+  layer?.classList.remove('is-faint');
+  battleSwitchSetHeading(false);
   battleSwitchWatcher?.destroy();
   battleSwitchWatcher=null;battleSwitchMode=null;
   document.getElementById('battleSwitchButton')?.setAttribute('aria-expanded','false');
@@ -58,14 +81,15 @@ function rescueGuestLabel(inst){
 function renderBattleSwitchSheet(){
   const cards=document.getElementById('battleSwitchCards');
   if(!cards||!battleSwitchMode)return;
-  const manual=battleSwitchMode==='manual',canAct=battleSwitchCanAct();
+  const manual=battleSwitchMode==='manual',faint=battleSwitchMode==='faint';
+  const canAct=faint?typeof faintSwitchPending!=='undefined'&&!!faintSwitchPending:battleSwitchCanAct();
   const html=partyBattle.map((entry,index)=>{
     const active=index===activePartyIdx,hp=Math.max(0,active?pHp:entry.hp);
     const max=instanceMaxHp(entry.inst),down=entry.fainted||hp<=0;
     const img=IMG[entry.mon.imgKey],esc=battleUiEscape;
     const types=normalizeMoveTypes(entry.mon.types).map(t=>`<span class="br-switch-type" data-type="${esc(t)}">${esc(TN[t]||t)}</span>`).join('');
     const disabled=!canAct||active||down;
-    return `<button type="button" class="br-switch-card${active?' active':''}${down?' down':''}" data-switch-index="${index}" ${disabled?'disabled':manual?'data-tutorial-actor-select':''} onclick="${manual?'selectBattleSwitchTarget':'selectKokoroLinkFreeSwitch'}(${index})">${active?'<span class="br-switch-now">出撃中</span>':''}${img?`<img src="${esc(img)}" alt="">`:'<span class="br-switch-thumb" aria-hidden="true"></span>'}<span class="br-switch-main"><b>${esc(entry.mon.name)}</b>${rescueGuestLabel(entry.inst)}<small>Lv.${entry.inst.level} ${types}</small><span class="br-switch-hpbar" aria-hidden="true"><i style="width:${max>0?Math.min(100,hp/max*100):0}%"></i></span></span><span class="br-switch-hp">${hp}<small>/ ${max}</small></span></button>`;
+    return `<button type="button" class="br-switch-card${active?' active':''}${down?' down':''}" data-switch-index="${index}" ${disabled?'disabled':manual?'data-tutorial-actor-select':''} onclick="${manual?'selectBattleSwitchTarget':faint?'selectFaintSwitchTarget':'selectKokoroLinkFreeSwitch'}(${index})">${active?'<span class="br-switch-now">出撃中</span>':''}${img?`<img src="${esc(img)}" alt="">`:'<span class="br-switch-thumb" aria-hidden="true"></span>'}<span class="br-switch-main"><b>${esc(entry.mon.name)}</b>${rescueGuestLabel(entry.inst)}<small>Lv.${entry.inst.level} ${types}</small><span class="br-switch-hpbar" aria-hidden="true"><i style="width:${max>0?Math.min(100,hp/max*100):0}%"></i></span></span><span class="br-switch-hp">${hp}<small>/ ${max}</small></span></button>`;
   }).join('');
   if(battleSwitchCardsMarkup!==html){
     battleSwitchCardsMarkup=html;
@@ -84,7 +108,7 @@ function battleUiClear(){
     if(panel?.contains(document.activeElement)){document.activeElement.blur();if(busy)battleUi.awaitingReturn=true;}
     panel?.classList.add('hidden');
   }
-  clearBattleSwitchSheet();
+  if(battleSwitchMode!=='faint')clearBattleSwitchSheet();
   if(multiBattle)multiBattle.pendingMoveIndex=null;
   pendingKokoroLinkStatusSourceUid=null;pendingKokoroLinkTacticsMode=null;
   const skillButton=document.getElementById('battleSkillButton');
@@ -122,8 +146,11 @@ function syncBattleUi(){
   if(typeof autoSyncBattle==='function')autoSyncBattle();
   const active=screen.classList.contains('active');
   const processing=busy||battleFeedback.finished||screen.classList.contains('is-finished');
-  if(battleFeedback.finished||screen.classList.contains('is-finished'))battleUiClear();
-  if(battleSwitchMode&&!battleSwitchCanAct()){
+  if(battleFeedback.finished||screen.classList.contains('is-finished')){
+    if(battleSwitchMode==='faint'){if(typeof resolveFaintSwitchChoice==='function')resolveFaintSwitchChoice(null);clearBattleSwitchSheet();}
+    battleUiClear();
+  }
+  if(battleSwitchMode&&battleSwitchMode!=='faint'&&!battleSwitchCanAct()){
     if(battleSwitchMode==='free-switch')pendingKokoroLinkTacticsMode=null;
     clearBattleSwitchSheet();
   }

@@ -155,7 +155,7 @@ try {
   }
   for(const total of (['all','roster'].includes(section)?[5000,10000]:[])){
     for(let trial=0;trial<2;trial++){
-      const {ctx,p}=await isolated();await home(p);
+      const {ctx,p}=await isolated();await home(p,true);
       const times=await p.evaluate(async total=>{
         clearTutorialUi();save=initSave();save.progress.tutorial=tutorialSaveDefaults({legacy:true});
         const base=addInstance('freigal',12);save.instances=Array.from({length:total},(_,i)=>({...base,id:i===0?'elna_beginner':i%2?'aquaron':'freigal',uid:'qa-'+i}));

@@ -14,6 +14,7 @@ try{
  for(const [width,height,fontSize] of [[360,640,13],[360,640,14],[412,780,13]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/js/prologue-v2*',r=>r.fulfill({contentType:'text/javascript',body:''})); // 借りている側の手順（tutorial.js・prologue-part2.js）だけを確かめる
   await page.goto('http://127.0.0.1:4199/?legacy=1',{waitUntil:'networkidle'});
   await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
   await page.addStyleTag({content:`#tutorialBubble p{font-size:${fontSize}px}`});

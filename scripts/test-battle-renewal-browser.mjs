@@ -1,3 +1,4 @@
+import {enterTitle} from './prologue-e2e/evidence.mjs';
 // Real browser acceptance coverage. Disposable save; no production/player data.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +12,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
  const page=await browser.newPage({viewport:{width:360,height:640},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
- await page.goto('http://127.0.0.1:4327/?legacy=1');await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
+ await page.goto('http://127.0.0.1:4327/?legacy=1');await enterTitle(page);
  async function start(mode='single',unitIds=['freigal','aquaron','volteck'],enemyId=null){
   await page.evaluate(({mode,unitIds,enemyId})=>{
    clearTutorialUi();save=initSave();completeTutorial();Object.keys(save.progress.tutorial.guides).forEach(k=>save.progress.tutorial.guides[k]=true);
@@ -71,7 +72,12 @@ try{
   await visibility(true);await pageTransition('pagehide');await checkBoth();
   await visibility(false);assert.equal(await page.locator('#battle video.battle-idle-video').count(),2);
   assert.equal(await page.evaluate(()=>battleIdlePageHidden),false);await checkBoth();
-  await page.evaluate(()=>{pHp=0;if(!switchPartyMember())throw Error('KO swap fixture failed');});
+  // The faint pick sheet shows card thumbnails like the manual switch sheet.
+  // Those are sheet images, not field art, so stop recording while it is open.
+  page.off('request',recordFieldRequest);
+  await page.evaluate(async()=>{pHp=0;const swap=switchPartyMember();if(faintSwitchPending)selectFaintSwitchTarget(livingPartySwitchCandidates()[0].index);if(!(await swap))throw Error('KO swap fixture failed');});
+  await page.waitForTimeout(300);
+  page.on('request',recordFieldRequest);
   // Rejoin the currently living first reserve, then remove that reserve to
   // assert the explicit no-standee fallback via the same KO switch path.
   await checkFieldImage('#pVis',media.stella_sorcerer.poster);noCardRequests();
@@ -81,7 +87,7 @@ try{
    battleDisplayMedia=id=>id==='character_vera_4'?undefined:window.qaOriginalDisplayMedia(id);
   });
   try{
-   await page.evaluate(()=>{pHp=0;if(!switchPartyMember())throw Error('fallback swap fixture failed');});
+   await page.evaluate(async()=>{pHp=0;const swap=switchPartyMember();if(faintSwitchPending)selectFaintSwitchTarget(livingPartySwitchCandidates()[0].index);if(!(await swap))throw Error('fallback swap fixture failed');});
    await checkFieldImage('#pVis',media.character_vera_4.card);noCardRequests();
   }finally{
    await page.evaluate(()=>{battleDisplayMedia=window.qaOriginalDisplayMedia;delete window.qaOriginalDisplayMedia;});
@@ -268,7 +274,13 @@ try{
  await page.evaluate(()=>{pHp=partyBattle[0].hp=10;partyBattle[1].hp=20;update();});
  const before=await page.evaluate(()=>save.items.potion);
  await page.locator('#battleItemButton').click();await page.locator('[data-item="potion"]').click();await page.locator('[data-item-target="1"]').click();await page.locator('#renewalSheet .br-go').click();
- await page.waitForFunction(()=>!busy||battleFeedback.finished);
+ // The active unit has 10 HP, so the enemy reply can KO it. With two reserves
+ // alive the player now picks the next unit; take the first, as before.
+ await page.waitForFunction(()=>!busy||battleFeedback.finished||faintSwitchPending);
+ if(await page.evaluate(()=>!!faintSwitchPending)){
+  await page.evaluate(()=>selectFaintSwitchTarget(livingPartySwitchCandidates()[0].index));
+  await page.waitForFunction(()=>!busy||battleFeedback.finished);
+ }
  assert.equal(await page.evaluate(()=>save.items.potion),before-1);assert.equal(await page.evaluate(()=>partyBattle[1].hp),58);assert.equal(await page.evaluate(()=>battleTurnCount),1);
  await page.locator('#battleEscapeButton').click();assert((await page.locator('#renewalSheetBody').innerText()).includes('報酬はもらえません'));
  await page.getByRole('button',{name:'戦いを続ける',exact:true}).click();assert.equal(await page.locator('#renewalSheet').evaluate(e=>e.open),false);

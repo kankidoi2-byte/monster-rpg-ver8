@@ -31,7 +31,7 @@ function startBattleFromParty() {
   if(worldMapBattleSavePending()){show('battle');return;}
   if(normalVictoryPending())return;
   const party = getPartyInstances();
-  if (!party.length) { showUiNotice('パーティーにモンスターを入れてください。','warning'); return; }
+  if (!party.length) { showUiNotice('パーティーにアニマを入れてください。','warning'); return; }
   prepareBattleParty();
   showBattleChoices();
 }
@@ -116,7 +116,7 @@ function showBattleChoices() {
         <details class="hunt-card-details"><summary>依頼の詳細を見る</summary>
           <p class="hunt-danger">${difficulty.danger}</p>
           <div class="hunt-stats"><span>攻撃 ×${difficulty.attackText}</span></div>
-          ${map.rareOnly?'<p>特殊マップ</p>':''}${map.goldenLand?'<p>ゴールド系モンスター限定</p>':''}
+          ${map.rareOnly?'<p>特殊マップ</p>':''}${map.goldenLand?'<p>ゴールド系アニマ限定</p>':''}
           ${huntConditionsHtml(request)}
         </details>
         <button class="hunt-accept-button" onclick="startChosenBattle('${map.id}','${request.enemyId}','${difficulty.id}','${request.requestId}')">この依頼へ出発 ›</button>
@@ -281,11 +281,50 @@ function changeActivePartyMember(nextIndex, {faintCurrent=false, message=''}={})
   update();
   return true;
 }
-function switchPartyMember() {
+// When the front member faints, the player picks the next one (auto runs keep the first candidate).
+let faintSwitchPending=null,faintSwitchSerial=0;
+function faintSwitchShouldAsk(){
+  if(typeof document==='undefined'||!document.getElementById('battleSwitchLayer'))return false;
+  if(!document.getElementById('battle')?.classList?.contains?.('active'))return false;
+  if(typeof autoRun!=='undefined'&&autoRun?.phase==='fight'&&!autoRun.manual)return false;
+  if(typeof tutorialUiState!=='undefined'&&tutorialUiState.active)return false;
+  return typeof showBattleSwitchSheet==='function';
+}
+function requestFaintSwitchChoice(){
+  resolveFaintSwitchChoice(null);
+  const serial=++faintSwitchSerial;
+  return new Promise(resolve=>{
+    faintSwitchPending={serial,resolve};
+    if(!showBattleSwitchSheet('faint')){faintSwitchPending=null;resolve(null);return;}
+    if(typeof renderBattleSwitchSheet==='function')renderBattleSwitchSheet();
+  });
+}
+function resolveFaintSwitchChoice(index){
+  const pending=faintSwitchPending;
+  if(!pending)return false;
+  faintSwitchPending=null;
+  pending.resolve(index);
+  return true;
+}
+async function switchPartyMember() {
   const current = partyBattle[activePartyIdx];
   if (current) { current.hp = 0; current.fainted = true; }
-  const next = livingPartySwitchCandidates(partyBattle, activePartyIdx)[0];
-  if (!next) { losePartyBattle(); return false; }
+  const candidates = livingPartySwitchCandidates(partyBattle, activePartyIdx);
+  if (!candidates.length) { losePartyBattle(); return false; }
+  let next = candidates[0];
+  if (candidates.length > 1 && faintSwitchShouldAsk()) {
+    const storyToken=typeof mapStoryBattleToken==='function'?mapStoryBattleToken():null;
+    const party=partyBattle,faintedIndex=activePartyIdx;
+    const chosen=await requestFaintSwitchChoice();
+    if(typeof clearBattleSwitchSheet==='function'&&battleSwitchMode==='faint')clearBattleSwitchSheet();
+    // The battle may have ended or been replaced while the sheet was open.
+    if(party!==partyBattle||activePartyIdx!==faintedIndex)return false;
+    if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return false;
+    if(!document.getElementById('battle')?.classList?.contains?.('active'))return false;
+    const live=livingPartySwitchCandidates(partyBattle, activePartyIdx);
+    if(!live.length){losePartyBattle();return false;}
+    next=live.find(candidate=>candidate.index===chosen)||live[0];
+  }
   return changeActivePartyMember(next.index, {faintCurrent:true, message:`<b>${next.entry.mon.name}</b>に交代した！`});
 }
 function performManualPartySwitch(nextIndex) {
@@ -317,7 +356,8 @@ function performManualPartySwitch(nextIndex) {
     if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(storyToken))return;
     if (eHp <= 0) { win(); return; }
     if (pHp <= 0) {
-      if (!switchPartyMember()) return;
+      if (!(await switchPartyMember())) return;
+      if(typeof mapStoryTokenValid==="function"&&!mapStoryTokenValid(storyToken))return;
       completeBattleTurn();
       if (triggerInvasionIfDue()) return;
       busy = false;if(typeof renderBattleInputState==='function')renderBattleInputState();
@@ -522,9 +562,9 @@ function prepareNormalVictory(receipt){
     normalVictoryPreparing=false;
   }
 }
-function showNormalVictoryRetry(stale=false){
+function showNormalVictoryRetry(stale=false,retryStory=null){
   busy=true;
-  const message=stale?'別の保存や戦闘の変更を検出したため、報酬の確定を停止しました。再読み込み前にセーブを書き出して保管してください。'
+  const message=retryStory?'勝利を保存できませんでした。再読み込みや終了をせず、保存を再試行してください。':stale?'別の保存や戦闘の変更を検出したため、報酬の確定を停止しました。再読み込み前にセーブを書き出して保管してください。'
     :'獲得はまだ確定していません。再読み込みや終了をせず、保存を再試行してください。';
   const log=document.getElementById('log');if(log)log.textContent=message;
   // The legacy log is hidden in the current UI. Use the visible result surface,
@@ -533,11 +573,13 @@ function showNormalVictoryRetry(stale=false){
   const outcome=document.getElementById('battleOutcome');if(outcome)outcome.className='battle-outcome is-save-pending';
   document.getElementById('battleOutcomeIcon').textContent='';
   document.getElementById('battleOutcomeEyebrow').textContent='SAVE PENDING';
-  document.getElementById('battleOutcomeTitle').textContent=stale?'報酬の確定を停止しました':'勝利報酬の保存待ち';
+  document.getElementById('battleOutcomeTitle').textContent=retryStory?'勝利の保存待ち':stale?'報酬の確定を停止しました':'勝利報酬の保存待ち';
   document.getElementById('battleOutcomeRewards').innerHTML='';
   document.getElementById('battleOutcomeNote').textContent=message;
   if(typeof dismissUiNotice==='function')dismissUiNotice();
-  document.getElementById('battleOutcomeActions').innerHTML=stale?'':'<button onclick="retryNormalVictorySave()">保存を再試行</button>';
+  const actions=document.getElementById('battleOutcomeActions');
+  actions.innerHTML=stale?'':'<button onclick="retryNormalVictorySave()">保存を再試行</button>';
+  if(retryStory)actions.querySelector('button').onclick=retryStory;
   document.getElementById('next')?.classList.add('hidden');
   document.getElementById('singleContractPanel')?.classList.add('hidden');
   document.getElementById('multiContractPanel')?.classList.add('hidden');
@@ -589,13 +631,11 @@ function settleNormalVictory(multi){
         if(pv){pv.classList.remove('levelup-anim');void pv.offsetWidth;pv.classList.add('levelup-anim');}
       }
       document.getElementById('battleOutcomeActions').innerHTML='';
-      showBattleOutcome(candidate.outcome);
-      if(multi)renderMultiContractPanel();
-      else{
-        const tutorialOutcomeHandled=typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory',candidate.outcome,{victorySaved:true});
-        if(activeHuntRequest?.source!=='material_quest'){
-          if(!tutorialOutcomeHandled)renderSingleBattleContractPanel();
-        }
+      const tutorialOutcomeHandled=!multi&&typeof handleTutorialBattleOutcome==='function'&&handleTutorialBattleOutcome('victory',candidate.outcome,{victorySaved:true});
+      if(!tutorialOutcomeHandled){
+        showBattleOutcome(candidate.outcome);
+        if(multi)renderMultiContractPanel();
+        else if(activeHuntRequest?.source!=='material_quest')renderSingleBattleContractPanel();
       }
       if(typeof autoVictoryCommitted==='function')autoVictoryCommitted(candidate.outcome,candidate.autoResult);
       if(typeof refreshContractorRankUi==='function')refreshContractorRankUi();

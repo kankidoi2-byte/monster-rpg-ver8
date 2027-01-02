@@ -48,7 +48,7 @@ assert.ok(!tutorial.includes('registerTutorialFlow(TUTORIAL_GOLDEN_LAND_FLOW_ID'
 assert.ok(tutorial.includes("const TUTORIAL_GOLDEN_LAND_FLOW_ID='guide_golden_land'")&&tutorial.includes('if(!steps.length||tutorialUiState.active'), 'retired guide calls must safely stop before saving or starting a flow');
 assert.ok(flows.TUTORIAL_DEX_FLOW_ID.includes('図鑑を選ぶと')&&flows.TUTORIAL_DEX_FLOW_ID.includes('図鑑に記録される'),'dex guidance must retain its entry and record steps');
 assert.ok(flows.TUTORIAL_SHOP_ITEMS_FLOW_ID.includes('回復薬・強化薬・契約書')&&flows.TUTORIAL_BATTLE_ITEMS_FLOW_ID.includes('勝利後の契約'),'shop and item guidance must distinguish item use locations');
-assert.ok(flows.TUTORIAL_CONTRACTOR_RANK_FLOW_ID.includes('モンスターのレベルとは別')&&flows.TUTORIAL_CONTRACTOR_TITLES_FLOW_ID.includes('達成した称号を1つ飾れる'),'Rank and title guidance must explain progression and cosmetic-only titles');
+assert.ok(flows.TUTORIAL_CONTRACTOR_RANK_FLOW_ID.includes('アニマのレベルとは別')&&flows.TUTORIAL_CONTRACTOR_TITLES_FLOW_ID.includes('達成した称号を1つ飾れる'),'Rank and title guidance must explain progression and cosmetic-only titles');
 
 const screenGuideSlice=tutorial.slice(tutorial.indexOf('function tutorialFeatureGuideForScreen'),tutorial.indexOf('function tutorialFirstHuntIsPending'));
 [

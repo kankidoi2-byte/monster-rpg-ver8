@@ -1,3 +1,4 @@
+import {enterTitle} from './prologue-e2e/evidence.mjs';
 // Exercise the mobile hit targets with touch input and an isolated finale save.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -17,8 +18,7 @@ try {
       ? route.continue() : route.abort());
     const page = await context.newPage();
     await page.goto(origin + '/?legacy=1');
-    await page.locator('#titleScreen').dblclick();
-    await page.locator('#titleScreen').waitFor({state: 'detached'});
+    await enterTitle(page);
     await page.evaluate(() => {
       clearTutorialUi();
       save = initSave();
@@ -33,7 +33,7 @@ try {
       save.worldMap.guides.map_intro = true;
       show('home');
     });
-    for (const title of ['キャラクターガチャ', '地上との往復']) {
+    for (const title of ['アニマガチャ', '地上との往復']) {
       const button = page.getByRole('button', {name: title + 'を詳しく聞く', exact: true});
       const box = await button.boundingBox();
       assert(box.width >= 44 && box.height >= 44);
@@ -87,9 +87,7 @@ try {
     });
     page.on('dialog', dialog => dialog.dismiss());
     await page.reload();
-    const title = page.locator('#titleScreen');
-    await title.dblclick();
-    await title.waitFor({state: 'detached'});
+    await enterTitle(page);
     await page.locator('#saveHoldBanner summary').tap();
     await page.waitForFunction(() => {
       const notice = document.getElementById('saveHoldBanner');

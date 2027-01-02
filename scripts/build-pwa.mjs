@@ -23,7 +23,8 @@ function add(p){
   if(!/\.(?:html|js|css|json|webmanifest|webp|png|jpg|jpeg|gif|svg|ico|avif|woff2?|ttf|mp3|m4a|ogg|wav|webm|mp4)$/i.test(p)||p.startsWith('images/drift/'))return;
   // Installing the worker precedes user input. Keep sound files and their
   // manifest available for on-demand caching and explicit offline downloads.
-  const lazy=p==='sound-manifest.json'||p.startsWith('audio/')||/\.(webm|mp4)$/i.test(p);
+  // 序章の立ち絵と背景は枚数が多いので、読むときに取り込む。
+  const lazy=p==='sound-manifest.json'||p.startsWith('audio/')||p.startsWith('images/story/prologue-v2/')||/\.(webm|mp4)$/i.test(p);
   rows.push({p,n:s.size,h:hash(fs.readFileSync(f)),lazy});
 }
 for(const p of ['index.html','url-transfer.html','sound-manifest.json','manifest.webmanifest','js','css','images','english','life-quest','audio'])add(p);

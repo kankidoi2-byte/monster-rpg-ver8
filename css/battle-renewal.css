@@ -124,6 +124,11 @@ body:has(#battle.active.is-renewed) :is(.app-topbar,.bottom-nav,.app-bottom-nav)
 /* Shared normal/wind switch sheet. No flow height is taken from the battlefield. */
 .br-switch-layer{position:fixed;inset:0;z-index:240}
 .br-switch-layer.hidden{display:none}
+/* Faint pick: no way back until the next member is chosen. */
+.br-switch-layer.is-faint .br-switch-back{display:none}
+.br-switch-layer.is-faint .br-switch-scrim{pointer-events:auto;cursor:default}
+.br-switch-heading{margin:0 0 10px;font-weight:700;font-size:15px;text-align:center;letter-spacing:.04em}
+.br-switch-heading[hidden]{display:none}
 .br-switch-scrim{position:absolute;inset:0;touch-action:none;background:#0006;animation:brSwitchDim .25s both}
 .br-switch-sheet{position:absolute;inset:auto 0 0;margin:auto;width:min(100%,440px);box-sizing:border-box;max-height:calc(100dvh - max(20px,env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain;background:#121b31f7;color:#f4f6fb;border:1.5px solid #3a4762;border-bottom:0;border-radius:18px 18px 0 0;padding:14px 12px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #0008;animation:brSwitchRise .28s cubic-bezier(.2,.8,.2,1) both}
 .br-switch-list{display:grid;gap:10px}

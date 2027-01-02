@@ -1,3 +1,4 @@
+import {enterTitle} from './prologue-e2e/evidence.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -40,10 +41,7 @@ async function verify(page,width){
   });
   const rank=page.locator('body:not(:has(dialog:modal)) #contractorRankUpOverlay:not(.hidden)');
   await page.addLocatorHandler(rank,()=>rank.getByRole('button',{name:'冒険を続ける',exact:true}).tap());
-  const title=page.locator('#titleScreen');
-  await title.tap();
-  await title.tap();
-  await title.waitFor({state:'detached'});
+  await enterTitle(page,'tap');
   await page.evaluate(()=>{
     clearTutorialUi();
     save.progress.tutorial=tutorialSaveDefaults({legacy:true});
@@ -55,16 +53,55 @@ async function verify(page,width){
   const missions=page.locator('#homeMissionButton');
   const row=page.locator('#homeMissionsList .home-mission-row').filter({has:page.getByRole('heading',{name:mission,exact:true})});
   await missions.tap();
+  await page.locator('#missionTabs button').filter({hasText:'ストーリー'}).tap();
   assert.match(await row.innerText(),/コイン 500枚/);
   await shot('mission');
   await row.getByRole('button',{name:'受け取る'}).tap();
   await page.reload();
-  await title.tap();
-  await title.tap();
+  await enterTitle(page,'tap');
+  await page.locator('#home.active').waitFor();
   await missions.tap();
+  await page.locator('#missionTabs button').filter({hasText:'ストーリー'}).tap();
   assert.match(await row.innerText(),/受け取り済み/);
   assert.equal(await page.evaluate(()=>save.coins),525);
   await page.locator('#homeMissionsClose').tap();
+
+  await page.setViewportSize({width,height:width===360?640:915});
+  await page.evaluate(()=>{
+    save.homeMissions.winsByMap=Object.fromEntries(MAPS.filter(m=>m.id!=='golden_land').map(m=>[m.id,3]));
+    save.homeMissions.winsByDifficulty.d2=5;
+    save.homeMissions.alchemyCount=1;
+    saveGame();
+    updateHomeMissionBadge();
+  });
+  await missions.tap();
+  const tabs=page.locator('#missionTabs button');
+  assert.equal(await tabs.count(),5);
+  assert.equal(await page.locator('#homeMissionCount').textContent(),'3');
+  assert.equal(await page.locator('#missionTabs i').count(),3);
+  for(let i=0;i<5;i++){
+    await tabs.nth(i).tap();
+    const fits=await page.evaluate(()=>{
+      const box=sel=>document.querySelector(sel).getBoundingClientRect();
+      const dialog=box('#homeMissionsSheet'),list=box('#homeMissionsList');
+      return dialog.top>=0&&dialog.bottom<=innerHeight&&dialog.left>=0&&dialog.right<=innerWidth
+        &&box('#missionTabs').bottom<=list.top&&list.bottom<=box('#missionClaimAll').top
+        &&[...document.querySelectorAll('#homeMissionsSheet button,.home-mission-row,.home-mission-copy,.home-mission-row h3,.home-mission-reward')].every(e=>e.scrollWidth<=e.clientWidth+1)
+        &&[...document.querySelectorAll('.home-mission-row')].every(e=>e.firstElementChild.getBoundingClientRect().right<=e.lastElementChild.getBoundingClientRect().left);
+    });
+    assert(fits,'mission layout '+width+' tab '+i);
+  }
+  await tabs.first().tap();
+  const list=page.locator('#homeMissionsList');
+  assert.match(await list.innerText(),/？？？/);
+  assert.doesNotMatch(await list.innerHTML(),/黄金郷|reach_gold/);
+  await shot('chains');
+  await page.locator('#missionClaimAll').tap();
+  assert.match(await list.innerText(),/5つのマップで勝つ/);
+  assert.equal(await page.locator('#homeMissionCount').textContent(),'1');
+  assert.equal(await page.evaluate(()=>save.coins),1625);
+  await page.locator('#homeMissionsClose').tap();
+  await page.setViewportSize({width,height:915});
 
   await openCard(page,'pb_13','pb_13_pre_07');
   assert.equal(await page.locator('#prologuePart2Text').innerText(),retreat);

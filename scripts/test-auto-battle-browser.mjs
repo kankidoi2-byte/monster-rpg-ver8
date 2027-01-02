@@ -1,3 +1,4 @@
+import {enterTitle} from './prologue-e2e/evidence.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
@@ -5,7 +6,7 @@ const server=spawn(process.execPath,['scripts/dev-server.mjs','--host','127.0.0.
 let browser;
 try{
  await new Promise((ok,fail)=>{server.stdout.once('data',ok);server.once('error',fail)});
- browser=await chromium.launch();
+ browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
  const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:'reduce'});
  // Real victories can surface a delayed rank notice before the next map click.
  await page.addLocatorHandler(page.locator('#contractorRankUpOverlay:not(.hidden)'),async()=>{
@@ -13,7 +14,7 @@ try{
  });
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
- const boot=async()=>{await page.goto('http://127.0.0.1:4298/?legacy=1',{waitUntil:'networkidle'});await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});};
+ const boot=async()=>{await page.goto('http://127.0.0.1:4298/?legacy=1',{waitUntil:'networkidle'});await enterTitle(page);};
  async function assertMobileLayout(selector){
    for(const width of [360,412,430]){
      await page.setViewportSize({width,height:800});
@@ -73,10 +74,21 @@ try{
    save.gBless.on=true;save.gBless.week=5;save.gBless.reserve=0;saveGame();
    window.abBefore=structuredClone(save);
  });
- await sw.click();await page.locator('[data-wm-depart]').click();
+ await sw.click();
+ // Observe the live automatic controls and switch before the scheduled first turn.
+ const depart=page.locator('[data-wm-depart]');
+ await depart.evaluate(button=>button.addEventListener('click',()=>{
+   setTimeout(()=>{
+     const loop=document.querySelector('#renewalLoop:not([hidden])');
+     const pad=document.querySelector('.battle-command-pad');
+     window.testDeparture={visible:!!loop?.checkVisibility(),inert:pad?.inert,manual:autoRun?.manual,busy};
+     autoControl('manual');autoControl('speed');
+   },0);
+ },{capture:true,once:true}));
+ await depart.click();
+ await page.waitForFunction(()=>!!window.testDeparture);
+ assert.deepEqual(await page.evaluate(()=>window.testDeparture),{visible:true,inert:true,manual:false,busy:false});
  await page.waitForSelector('#renewalLoop:not([hidden])');
- assert(await page.locator('.battle-command-pad').evaluate(pad=>pad.inert));
- await page.evaluate(()=>{autoControl('manual');autoControl('speed');});
  assert(await page.evaluate(()=>autoRun.manual&&autoRun.settings.speed===1));
  assert.equal(await page.locator('#renewalHeader [aria-pressed]').getAttribute('aria-pressed'),'false');
  await assertMobileLayout('#renewalHeader');
@@ -158,7 +170,7 @@ try{
  await page.getByRole('button',{name:'手動で戦闘を続ける'}).click();
  assert.equal(await page.locator('#renewalHeader [aria-pressed]').count(),0);
  // Start background runs through the real world-map departure flow.
- async function startBackground(contract='skip',difficulty='d1'){
+ async function startBackground(contract='skip',difficulty='d1',hideOnDeparture=false){
    await page.evaluate(({contract,difficulty})=>{
      endPartyRecovery();hideBattleOutcome();clearTutorialUi();showBattleChoices();
      Object.assign(save.autoBattle.settings,{times:5,contract,speed:2,stopOnBlessEmpty:false,stopOnNewDex:false});
@@ -171,6 +183,17 @@ try{
      autoRefreshSheet();
    },{contract,difficulty});
    await sw.click();
+   // Arm this before the click returns. A busy runner can otherwise spend
+   // the first turn before Playwright sends the visibility change.
+   if(hideOnDeparture)await page.locator('[data-wm-depart]').evaluate(button=>{
+     button.addEventListener('click',()=>{
+       setTimeout(()=>{
+         window.testPageHidden=true;
+         Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.testPageHidden});
+         document.dispatchEvent(new Event('visibilitychange'));
+       },0);
+     },{capture:true,once:true});
+   });
    if(difficulty==='d1')await page.locator('[data-wm-depart]').click();
    else await page.evaluate(d=>{
      const map=MAPS.find(m=>m.id==='grassland'),candidates=worldMapCandidatesForUI(map,d);
@@ -195,15 +218,15 @@ try{
    assert.equal(await page.evaluate(()=>save.autoBattle.run),undefined);
  }
  // Hide the current page without allowing its auto timer to run, then advance the clock.
- await startBackground();
+ await startBackground('skip','d1',true);
+ await page.waitForFunction(()=>window.testPageHidden===true);
  const hiddenWins=await page.evaluate(()=>{
    const member=addInstance('freigal',1);
    save.expeditions.active=[{id:'exp_background_test',mapId:'grassland',distanceId:'long',
      memberUids:[member.uid],progress:0,requiredWins:5,status:'active',suitability:expeditionSuitability([member.uid],selectedMap),reward:null}];
    if(!saveGame())throw Error('expedition fixture save failed');
-   window.testPageHidden=true;
-   Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.testPageHidden});
-   document.dispatchEvent(new Event('visibilitychange'));
+   if(!document.hidden||autoRun.battles.length||autoTimer!==null)throw Error('background fixture started too late');
+   if(autoRun.hiddenAt===null)throw Error('hidden departure was not recorded');
    return save.history.wins;
  });
  await page.waitForTimeout(400);

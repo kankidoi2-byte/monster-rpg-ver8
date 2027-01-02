@@ -175,6 +175,7 @@ function showStoryEpisodeCompletion(nextCard,label,{coins=0,exp=0,base=false}={}
   showUiNotice(parts.join('　'),'story-complete');
 }
 function continuePrologueStory(){
+  if(typeof prologueV2Active==='function'&&prologueV2Active())return prologueV2Current()?openPrologueV2():false;
   if(typeof currentTutorialState!=='function'||typeof startTutorialFlow!=='function')return false;
   const tutorial=currentTutorialState();
   if(tutorial.status==='completed'||tutorial.status==='skipped')return typeof openProloguePart2==='function'?openProloguePart2():false;
@@ -182,6 +183,7 @@ function continuePrologueStory(){
   return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:tutorial.stepId||steps[0]?.id,persist:true});
 }
 function renderHomeStoryCard(){
+  if(typeof prologueV2Active==='function'&&prologueV2Active())return renderPrologueV2HomeCard();
   const episode=currentStoryEpisode();
   const snapshot=storyProgressSnapshot();
   const kicker=document.getElementById('homeAdventureKicker');
@@ -197,7 +199,7 @@ function renderHomeStoryCard(){
     kicker.textContent=`序章 ${prologuePart2Label(late)}`;title.textContent='ストーリー';summary.textContent=late.title;action.textContent='物語を進める ›';return;
   }
   if(snapshot.finished){
-    kicker.textContent=typeof save!=='undefined'&&save.prologuePart2?.completed?'序章完了':snapshot.tutorial.status==='skipped'?'チュートリアルスキップ済み':'第6話まで完了';title.textContent='ストーリー';summary.textContent='メイン・マップ・キャラクター・サイド';action.textContent='物語を見る ›';return;
+    kicker.textContent=typeof save!=='undefined'&&save.prologuePart2?.completed?'序章完了':snapshot.tutorial.status==='skipped'?'チュートリアルスキップ済み':'第6話まで完了';title.textContent='ストーリー';summary.textContent='メイン・マップ・アニマ・サイド';action.textContent='物語を見る ›';return;
   }
   kicker.textContent=`序章 第${episode.number}話`;title.textContent='ストーリー';
   summary.textContent=episode.title;action.textContent=snapshot.tutorial.status==='not_started'?'物語を始める ›':'物語を進める ›';
@@ -229,6 +231,7 @@ function returnToStoryMapCatalog(){
 function renderStoryMode(){
   renderStoryMapCatalog();
   selectStoryCategory('main');
+  if(typeof prologueV2Active==='function'&&prologueV2Active())return renderPrologueV2StoryMode();
   const continueCard=document.getElementById('storyContinueCard');
   const list=document.getElementById('storyEpisodeList');
   if(!continueCard||!list)return;

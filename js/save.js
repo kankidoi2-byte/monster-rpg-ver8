@@ -19,8 +19,92 @@ let rejectedPrimaryRaw = null;
 // Additive mission receipts; preserve unknown fields and receipts for forward compatibility.
 function normalizeHomeMissions(value,payload={}){
   const source=isSaveObject(value)?value:{};
-  const priorAlchemy=Array.isArray(payload.contractor?.recentExp)&&payload.contractor.recentExp.some(entry=>entry?.source==='alchemy_success'&&Number(entry.amount)>0);
-  return {...source,version:1,claimedIds:Array.isArray(source.claimedIds)?[...new Set(source.claimedIds.filter(id=>typeof id==='string'))]:[],alchemyCount:Math.max(nonNegativeInteger(source.alchemyCount),priorAlchemy?1:0)};
+  const count=x=>Number.isSafeInteger(x)&&x>=0?x:0;
+  const counters=x=>Object.fromEntries(Object.entries(isSaveObject(x)?x:{}).map(([k,n])=>[k,count(n)]));
+  const recent=Array.isArray(payload.contractor?.recentExp)?payload.contractor.recentExp.filter(e=>e?.amount>0):[];
+  const state={...source,version:Math.max(2,count(source.version)),
+    claimedIds:uniqueNonEmptySaveIds(source.claimedIds),seenIds:uniqueNonEmptySaveIds(source.seenIds),
+    alchemyCount:Math.max(nonNegativeInteger(source.alchemyCount),recent.some(e=>e.source==='alchemy_success')?1:0),
+    evolutionCount:count(source.evolutionCount),strongerWins:count(source.strongerWins),
+    nushiWins:count(source.nushiWins),noItemNushiWins:count(source.noItemNushiWins),
+    winsByMap:counters(source.winsByMap),winsByDifficulty:counters(source.winsByDifficulty),
+    goldenLandReached:source.goldenLandReached===true,bestLevel:count(source.bestLevel),
+    skillCardIds:uniqueNonEmptySaveIds(source.skillCardIds),elementIds:uniqueNonEmptySaveIds(source.elementIds)};
+  if(!Object.keys(payload).length)return state;
+  if(!(source.version>=2))inheritMissionEvidence(state,payload,recent);
+  const instances=Array.isArray(payload.instances)?payload.instances:[];
+  const registered=new Set([...uniqueNonEmptySaveIds(payload.caught),...instances.map(ins=>ins?.id)]);
+  for(const ins of instances)state.bestLevel=Math.max(state.bestLevel,count(ins?.level));
+  const elements=new Set(state.elementIds);
+  if(typeof M!=='undefined')for(const unit of M){
+    if(unit.entityKind==='character'||!registered.has(unit.id))continue;
+    for(const type of unit.types||[])elements.add(type);
+  }
+  state.elementIds=[...elements];
+  const cards=new Set(state.skillCardIds);
+  for(const [id,n] of Object.entries(payload.skillCards||{}))if(count(n)>0)cards.add(id);
+  state.skillCardIds=[...cards];
+  return state;
+}
+
+// Legacy records are lower bounds. Multiple defeated species can come from one battle.
+// Never feed newly collected evidence back into totals after migration.
+function inheritMissionEvidence(state,payload,recent){
+  const auto=payload.autoBattle||{}, run=auto.run;
+  const records=new Map();
+  for(const [key,kills] of Object.entries(auto.defeated||{})){
+    if(Array.isArray(kills)&&kills.length)records.set(key,1);
+  }
+  for(const key of uniqueNonEmptySaveIds(auto.unlocked))records.set(key,1);
+  if(run&&Array.isArray(run.battles)&&run.map!=='material_quest'){
+    const key=run.map+':'+run.d;
+    records.set(key,Math.max(records.get(key)||0,run.battles.filter(v=>v==='win').length));
+  }
+  for(const [key,n] of records){
+    const [map,d]=key.split(':');
+    if(typeof MAPS==='undefined'||!MAPS.some(m=>m.id===map)||!normalizeSavedHuntDifficultyId(d))continue;
+    state.winsByMap[map]=(state.winsByMap[map]||0)+n;
+    state.winsByDifficulty[d]=(state.winsByDifficulty[d]||0)+n;
+  }
+  const events={elysia:'light_plain',crisis:'starsea',rift:'world_between',water_secret:'water_secret',starsea:'starsea',golden_land:'golden_land'};
+  for(const event of Array.isArray(payload.worldMap?.history)?payload.worldMap.history:[]){
+    if(event?.outcome!=='defeat'||!Object.hasOwn(events,event.key))continue;
+    const map=events[event.key];
+    state.winsByMap[map]=(state.winsByMap[map]||0)+1;
+    if(event.key==='crisis'||event.key==='rift')state.winsByDifficulty.extreme=(state.winsByDifficulty.extreme||0)+1;
+  }
+  // The two five-star world bosses are Extreme-only. Their first-win receipts
+  // may overlap the event log and recent XP, so take a lower bound, not a sum.
+  const receipts=uniqueNonEmptySaveIds(payload.contractor?.expEventIds);
+  let bosses=0;
+  for(const [id,map] of [['doom_nemesion','starsea'],['false_dragon_alfa','world_between']]){
+    if(!receipts.includes('boss:first:'+id))continue;
+    bosses++;
+    state.winsByMap[map]=Math.max(1,state.winsByMap[map]||0);
+  }
+  const extreme=Math.max(bosses,recent.filter(e=>e.source==='battle_extreme').length);
+  if(extreme)state.winsByDifficulty.extreme=Math.max(extreme,state.winsByDifficulty.extreme||0);
+  // Older repairs filled missing mapDex with all maps. Discovery alone is not proof of entry.
+  state.goldenLandReached ||= !!state.winsByMap.golden_land ||
+    uniqueNonEmptySaveIds(payload.mapDex).includes('golden_land') &&
+    !uniqueNonEmptySaveIds(payload.saveMeta?.migrations).includes('v1_to_v2_map_dex');
+  state.evolutionCount=Math.max(state.evolutionCount,recent.filter(e=>['evolution','special_evolution'].includes(e.source)).length);
+}
+
+function recordMissionVictory(request){
+  if(!request?.worldMapExploration||request.source||request.worldMapResultRecorded||
+    (typeof tutorialBattleSession!=='undefined'&&tutorialBattleSession?.active))return;
+  const map=request.mapId,d=normalizeSavedHuntDifficultyId(request.difficultyId);
+  if(!d||!MAPS.some(entry=>entry.id===map))return;
+  const state=save.homeMissions=normalizeHomeMissions(save.homeMissions,save);
+  state.winsByMap[map]=(state.winsByMap[map]||0)+1;
+  state.winsByDifficulty[d]=(state.winsByDifficulty[d]||0)+1;
+  if(map==='golden_land')state.goldenLandReached=true;
+  if(request.overtier==='stronger')state.strongerWins++;
+  if(request.overtier==='nushi'){
+    state.nushiWins++;
+    if(!request.missionItemUsed)state.noItemNushiWins++;
+  }
 }
 function recordHomeMissionAlchemyExecution(){
   save.homeMissions=normalizeHomeMissions(save.homeMissions);
@@ -44,6 +128,17 @@ function normalizeProloguePart2(value){
   return {...s,version:1,episodes,completed:s.completed===true,hubArrived:s.hubArrived===true,
     trainingSeen:isSaveObject(s.trainingSeen)?{...s.trainingSeen}:{},
     evidence:isSaveObject(s.evidence)?{...s.evidence}:{},grants:isSaveObject(s.grants)?{...s.grants}:{}};
+}
+// 作り直した序章（全36話）の進み具合。前の序章の記録とは別に持ち、だれでも第1話から始まる。
+function normalizePrologueV2(value){
+  const s=isSaveObject(value)?value:{};
+  const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  const ch={};
+  for(const [id,v] of Object.entries(isSaveObject(s.ch)?s.ch:{}))if(/^e\d\d-\d+$/.test(id)&&typeof v==='string')ch[id]=v.slice(0,200);
+  return {...s,v:1,ep:int(s.ep,1,36)?s.ep:1,line:typeof s.line==='string'&&/^e\d\d-\d+$/.test(s.line)?s.line:null,ch,
+    done:[...new Set((Array.isArray(s.done)?s.done:[]).filter(n=>int(n,1,36)))].sort((a,b)=>a-b),
+    won:[...new Set((Array.isArray(s.won)?s.won:[]).filter(id=>typeof id==='string'&&/^e\d\d-\d+$/.test(id)))],
+    grants:{...(isSaveObject(s.grants)?s.grants:{}),slime:s.grants?.slime===true},completed:s.completed===true};
 }
 // Preserve existing chapter records, but old tutorial completion is not the new epilogue.
 function normalizeAuthoritySave(value,payload){
@@ -319,6 +414,7 @@ function driftRecordState(record,now=new Date()){
 function initSave() {
   return {
     prologuePart2:normalizeProloguePart2(null),
+    prologueV2:normalizePrologueV2(null),
     materialQuest:normalizeMaterialQuest(null),
     authority:normalizeAuthoritySave(null),
     autoBattle:normalizeAutoBattle(null),
@@ -579,6 +675,7 @@ function repairSave(payload,report=[]){
   payload.history.wins=nonNegativeInteger(payload.history.wins);
   payload.history.logs=Array.isArray(payload.history.logs)?payload.history.logs.filter(x=>typeof x==='string').slice(-30):[];
   repairSaveSkills(payload,seenUids,report);
+  payload.homeMissions=normalizeHomeMissions(payload.homeMissions,payload);
   payload.itemDex=Array.isArray(payload.itemDex)?[...new Set(payload.itemDex.filter(x=>typeof x==='string'))]:[];
   payload.goldenLandMapReady=payload.goldenLandMapReady===true&&payload.items.golden_land_map>0;
   repairSaveMapAndExpeditions(payload,defaults,seenUids,report);
@@ -619,7 +716,7 @@ function repairSaveRoster(payload,defaults,report){
       seenCharacters.add(ins.id);ins.locked=true;
     });
     payload.saveMeta.migrations.push('character_first_lock_v1');
-    report.push('既存キャラクターの各形態の先頭個体を保護');
+    report.push('自動ロック対象のアニマを各形態につき1体保護');
   }
   const rawCaught=Array.isArray(payload.caught)?payload.caught:[];
   const validCaught=rawCaught.filter(id=>{
@@ -651,7 +748,7 @@ function repairSaveInstances(payload,knownMonsterIds,report){
       return;
     }
     if(knownMonsterIds.size&&!knownMonsterIds.has(entry.id)){
-      report.push(`未知のモンスターID ${entry.id} を隔離`);
+      report.push(`未知のアニマID ${entry.id} を隔離`);
       payload.quarantine.unknownInstances.push(entry);
       return;
     }
@@ -677,7 +774,6 @@ function repairSaveInventory(payload,defaults){
   Object.entries(defaults.items).forEach(([key,value])=>{payload.items[key]=nonNegativeInteger(payload.items[key],value);});
   Object.keys(payload.items).forEach(key=>{payload.items[key]=nonNegativeInteger(payload.items[key]);});
   // Infer prior alchemy from the full experience log before it is capped at 20.
-  payload.homeMissions=normalizeHomeMissions(payload.homeMissions,payload);
   payload.coins=nonNegativeInteger(payload.coins);
   payload.alchemyResonance=normalizeAlchemyResonance(payload.alchemyResonance);
 }
@@ -779,6 +875,7 @@ function repairSaveProgress(payload,defaults,report){
   if(ownedTutorialIds.has('freigal')&&ownedTutorialIds.has('aquaron'))payload.progress.tutorial.starterContractsGranted=true;
   if(ownedTutorialIds.has('elna_beginner'))payload.progress.tutorial.elnaContractGranted=true;
   payload.prologuePart2=normalizeProloguePart2(payload.prologuePart2);
+  payload.prologueV2=normalizePrologueV2(payload.prologueV2);
   payload.materialQuest=normalizeMaterialQuest(payload.materialQuest);
   payload.authority=normalizeAuthoritySave(payload.authority,payload);
   payload.progress.missions=isSaveObject(payload.progress.missions)?payload.progress.missions:defaults.progress.missions;

@@ -104,7 +104,7 @@ const ProloguePart2Events=(()=>{
   }
   function grantCharacter(randomFn=Math.random){
     const receipts=grants('pb_ep');if(receipts.freeCharacter)return receipts.freeCharacter;
-    const unit=pickCharacterGachaUnit(randomFn);if(!unit)throw Error('排出できるキャラクターがありません。');
+    const unit=pickCharacterGachaUnit(randomFn);if(!unit)throw Error('排出できるアニマがありません。');
     const isNew=!caughtHas(unit.id),instance=addInstance(unit.id,1);
     // Same acquisition helper and weighted pool as the ordinary character draw.
     // This permanent receipt is also the story's draw history; ordinary receipts

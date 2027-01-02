@@ -32,7 +32,8 @@ const tutorialDialogueState={step:null,page:0,lockedUntil:0,renderToken:0};
 let tutorialRankUpWaitScreen=null;
 const tutorialBattleLessonState={seen:new Set(),retryKind:null};
 function tutorialDefersRankUpPresentation(){
-  return tutorialUiState.active||Boolean(tutorialRankUpWaitScreen&&tutorialRankUpWaitScreen===activeScreenId());
+  // 物語を読んでいるあいだは出さず、ほかの画面へ移ってから見せる。
+  return tutorialUiState.active||activeScreenId()==='prologueV2'||Boolean(tutorialRankUpWaitScreen&&tutorialRankUpWaitScreen===activeScreenId());
 }
 function recordTutorialBattleLesson(step){
   const kind=step?.id==='battle_free'?'elna_rescue':step?.id==='stella_mock_free'?'stella_mock':null;
@@ -757,11 +758,15 @@ function tutorialMonsterInLineage(monsterId,rootId){
   }
   return false;
 }
+// 新しい序章では、3体目の仲間はスライム。剣の技は使えないので、だれでも使える「強打」を渡す。
+function tutorialThirdMemberRoot(){return typeof prologueV2Active==='function'&&prologueV2Active()?'slime':'elna_beginner';}
+function tutorialThirdMemberName(){return tutorialThirdMemberRoot()==='slime'?'スライム':'エルナ';}
+function tutorialLessonSkillId(){return tutorialThirdMemberRoot()==='slime'?'s110_002':TUTORIAL_STELLA_SKILL_ID;}
 function tutorialInitialPartyReady(party=typeof getPartyInstances==='function'?getPartyInstances():[]){
   const members=party||[];
   return members.length===3
     &&TUTORIAL_STARTER_CONTRACT_IDS.every(rootId=>members.some(instance=>tutorialMonsterInLineage(instance?.id,rootId)))
-    &&members.some(instance=>tutorialMonsterInLineage(instance?.id,'elna_beginner'));
+    &&members.some(instance=>tutorialMonsterInLineage(instance?.id,tutorialThirdMemberRoot()));
 }
 function canConfirmTutorialParty(party){
   const stepId=tutorialCurrentStepId();
@@ -771,8 +776,8 @@ function canConfirmTutorialParty(party){
   const ready=stepId==='party_save'?tutorialInitialPartyReady(party):tutorialExpeditionPartyReady(party);
   if(ready)return true;
   if(typeof showUiNotice==='function')showUiNotice(stepId==='party_save'
-    ?'フレイガル系統、アクアロン系統、エルナの3体を編成してください。'
-    :'ガルドラ、アクアロン、エルナの3体を編成し、フレイガルを控えにしてください。','warning');
+    ?`フレイガル系統、アクアロン系統、${tutorialThirdMemberName()}の3体を編成してください。`
+    :`ガルドラ、アクアロン、${tutorialThirdMemberName()}の3体を編成し、フレイガルを控えにしてください。`,'warning');
   return false;
 }
 function handleTutorialPartySaved(){
@@ -785,7 +790,7 @@ function handleTutorialPartySaved(){
 // mutations remain owned by the normal party buttons/save transaction.
 function tutorialExpeditionPartyGuide(){
   const party=getPartyInstances();
-  const roots=['galdra','aquaron','elna_beginner'];
+  const roots=['galdra','aquaron',tutorialThirdMemberRoot()];
   const matched=new Set();
   const extra=party.find(instance=>{
     const root=roots.find(id=>tutorialMonsterInLineage(instance.id,id));
@@ -804,10 +809,10 @@ function tutorialExpeditionPartyGuide(){
       const name=by(candidate.id)?.name||'この仲間';
       return {uid:candidate.uid,title:`${name}を編成しよう`,text:`黄色い枠の「パーティーに入れる」を押そう。編成がそろったら、保存ボタンを案内します。`};
     }
-    return {blocked:true,title:'編成する仲間を確認しよう',text:candidates.length?'必要な仲間が遠征中です。帰還後、この案内を再開して編成してください。':'必要な仲間が見つかりません。ガルドラ・アクアロン系統・エルナ系統の所持状況を確認してください。'};
+    return {blocked:true,title:'編成する仲間を確認しよう',text:candidates.length?'必要な仲間が遠征中です。帰還後、この案内を再開して編成してください。':`必要な仲間が見つかりません。ガルドラ・アクアロン系統・${tutorialThirdMemberName()}系統の所持状況を確認してください。`};
   }
   if(!tutorialExpeditionPartyReady(party))return {blocked:true,title:'控えの仲間を確認しよう',text:'遠征へ送るフレイガル系統の仲間が必要です。所持状況を確認してください。'};
-  return {title:'3体を確認して保存しよう',text:'ガルドラ・アクアロン系統・エルナ系統がそろいました。「決定」を押すと、遠征の案内へ進みます。'};
+  return {title:'3体を確認して保存しよう',text:`ガルドラ・アクアロン系統・${tutorialThirdMemberName()}系統がそろいました。「決定」を押すと、遠征の案内へ進みます。`};
 }
 function refreshTutorialPartyGuide(){
   if(tutorialCurrentStepId()==='expedition_party_save'&&activeScreenId()==='partySet')renderTutorialStep();
@@ -815,7 +820,7 @@ function refreshTutorialPartyGuide(){
 
 function tutorialElnaContractInstance(){
   if(!Array.isArray(save?.instances))return null;
-  const matches=save.instances.filter(instance=>tutorialMonsterInLineage(instance?.id,'elna_beginner')&&instance?.guest!==true);
+  const matches=save.instances.filter(instance=>tutorialMonsterInLineage(instance?.id,tutorialThirdMemberRoot())&&instance?.guest!==true);
   return matches.find(instance=>instance.tutorialRole==='contract_body')
     ||matches.find(instance=>instance.tutorialContract===true)
     ||matches[matches.length-1]
@@ -850,7 +855,7 @@ function commitTutorialElnaContract(){
     return {instance,replay:false};
   }catch(error){
     save=JSON.parse(snapshot);
-    console.error('エルナの契約体を保存できませんでした。',error);
+    console.error('エルナのアニマを保存できませんでした。',error);
     if(typeof showUiNotice==='function')showUiNotice('契約状態を保存できませんでした。もう一度お試しください。','warning');
     return null;
   }
@@ -872,7 +877,7 @@ async function confirmTutorialElnaContract(){
     return false;
   }
   try{
-    await playContractAnimation({monsterName:'エルナの契約体',stage:3});
+    await playContractAnimation({monsterName:'エルナのアニマ',stage:3});
   }catch(error){
     console.error('エルナの契約演出を完了できませんでした。',error);
     if(typeof showUiNotice==='function')showUiNotice('契約は保存されています。続きから再開できます。','warning');
@@ -894,6 +899,7 @@ function renderTutorialStep(){
   const step=tutorialUiState.steps[tutorialUiState.index];
   if(step?.id==='skill_gacha_rates'&&typeof openGachaRates==='function'&&typeof gachaTab!=='undefined'&&gachaTab==='skill'){openGachaRates();const guide=document.getElementById('tutorialOverlay');if(guide)guide.inert=false;}
   if(!step){finishTutorialFlow();return;}
+  if(typeof prologueV2InterceptStep==='function'&&prologueV2InterceptStep(step.id))return;
   recordTutorialBattleLesson(step);
   prepareTutorialStep(step);
   if(step.screenId&&activeScreenId()!==step.screenId&&!(typeof GACHA_ROUTES!=='undefined'&&GACHA_ROUTES[step.screenId]===gachaTab&&activeScreenId()==='gachaHub')){
@@ -907,7 +913,8 @@ function renderTutorialStep(){
   const bubble=document.getElementById('tutorialBubble');
   if(!overlay||!bubble)return;
   const partyGuide=step.id==='expedition_party_save'?tutorialExpeditionPartyGuide():null;
-  const view=partyGuide?{...tutorialDialogueView(step),...partyGuide}:tutorialDialogueView(step);
+  const baseView=partyGuide?{...tutorialDialogueView(step),...partyGuide}:tutorialDialogueView(step);
+  const view=!partyGuide&&typeof prologueV2GuideView==='function'?prologueV2GuideView(step,baseView):baseView;
   if(typeof tutorialEpisodeOpening==='function'&&tutorialEpisodeOpening(step,view,overlay))return;
   renderTutorialStoryStep(view);
   bubble.scrollTop=0;
@@ -917,7 +924,7 @@ function renderTutorialStep(){
   if(!step.keepVisible&&step.id!=='battle_target')ensureTutorialTargetVisible(tutorialUiState.target);
   document.getElementById('tutorialProgressLabel').textContent=step.progressLabel;
   document.getElementById('tutorialProgressBar').style.width=`${(tutorialUiState.index+1)/tutorialUiState.steps.length*100}%`;
-  document.getElementById('tutorialTitle').textContent=tutorialResolvedText({text:view.speaker||partyGuide?.title||step.title});
+  document.getElementById('tutorialTitle').textContent=tutorialResolvedText({text:view.speaker||partyGuide?.title||view.title||step.title});
   document.getElementById('tutorialText').textContent=tutorialResolvedText(view);
   renderTutorialDialogueChoices(step);
   const nameForm=document.getElementById('tutorialNameForm');
@@ -941,7 +948,7 @@ function renderTutorialStep(){
   skip.disabled=tutorialElnaContractBusy;
   document.querySelector('.tutorial-pause')?.toggleAttribute('disabled',tutorialElnaContractBusy);
   skip.textContent=tutorialUiState.persist?'全体スキップ':'閉じる';
-  next.textContent=tutorialDialogueHasMore(step)?'次へ':step.nextLabel||(tutorialUiState.index===tutorialUiState.steps.length-1?'完了':'次へ');
+  next.textContent=tutorialDialogueHasMore(step)?'次へ':view.nextLabel||step.nextLabel||(tutorialUiState.index===tutorialUiState.steps.length-1?'完了':'次へ');
   next.hidden=requiresAction||tutorialDialogueNeedsChoice(step);
   next.disabled=requiresAction||tutorialElnaContractBusy||tutorialDialogueNeedsChoice(step);
   actions?.classList.toggle('is-target-action',requiresAction);
@@ -992,12 +999,12 @@ function retryTutorialStepSave(){
   if(!tutorialUiState.active||tutorialUiState.retryIndex==null)return false;
   return moveTutorialStep(tutorialUiState.retryIndex,{actionCompleted:true});
 }
-function startTutorialFlow(flowId,{stepId=null,persist=false,returnScreen=null,checkpointSaved=false,resumeSavedId=null}={}){
+function startTutorialFlow(flowId,{stepId=null,persist=false,returnScreen=null,checkpointSaved=false,resumeSavedId=null,lessonReady=false}={}){
   const steps=tutorialFlowSteps(flowId);
   if(!steps.length)return false;
   // Old saves may contain an in-between lesson STEP. Re-enter through
   // the saved workbench checkpoint so its ephemeral fixed recipe is restored.
-  if(['lumina_start','lumina_execute','lumina_wait'].includes(stepId)&&flowId===TUTORIAL_MAIN_FLOW_ID)stepId='lumina_alchemy';
+  if(!lessonReady&&['lumina_start','lumina_execute','lumina_wait'].includes(stepId)&&flowId===TUTORIAL_MAIN_FLOW_ID)stepId='lumina_alchemy';
   const resolvedStepId=resolveTutorialStellaSkillResumeStep(resolveTutorialExpeditionResumeStep(flowId,stepId,false));
   const index=tutorialStepIndex(steps,resolvedStepId);
   if(index<0)return false;
@@ -1092,6 +1099,7 @@ function checkpointTutorialFlow(step){
 function checkpointTutorialChapter(nextStepId){
   if(!tutorialUiState.persist||!nextStepId)return false;
   if(!persistTutorialStep(nextStepId,{chapterGate:true}))return false;
+  if(typeof prologueV2InterceptStep==='function'&&prologueV2InterceptStep(nextStepId))return true;
   clearTutorialUi();
   if(typeof show==='function')show('storyMode');
   updateTutorialMenuSummary();
@@ -1163,6 +1171,7 @@ function finishTutorialFlow(){
   const persist=tutorialUiState.persist;
   const returnScreen=tutorialUiState.returnScreen;
   const flowId=tutorialUiState.flowId;
+  if(persist&&flowId===TUTORIAL_MAIN_FLOW_ID&&typeof prologueV2InterceptStep==='function'&&prologueV2InterceptStep('prologue_epilogue'))return;
   const enterPart2=persist&&flowId===TUTORIAL_MAIN_FLOW_ID&&!currentTutorialState().replaying;
   if(persist){
     if(flowId===TUTORIAL_MAIN_FLOW_ID){if(!commitTutorialPrologueCompletion())return;}
@@ -1191,17 +1200,18 @@ function commitTutorialFullSkip(){
   try{
     currentTutorialState();
     const starters=TUTORIAL_STARTER_CONTRACT_IDS.map(id=>tutorialSkipRewardInstance(id,{tutorialContract:true}));
-    const elna=tutorialSkipRewardInstance('elna_beginner',{tutorialContract:true,tutorialRole:'contract_body'});
+    const elna=tutorialSkipRewardInstance(tutorialThirdMemberRoot(),{tutorialContract:true,tutorialRole:'contract_body'});
     const alchemyPartner=tutorialSkipRewardInstance(TUTORIAL_LUMINA_ALCHEMY.resultId,{tutorialAlchemyLesson:true});
     if(starters.some(instance=>!instance)||!elna||!alchemyPartner)throw new Error('tutorial_skip_contract_reward');
     elna.tutorialContract=true;elna.tutorialRole='contract_body';alchemyPartner.tutorialAlchemyLesson=true;
 
     const cardWasGranted=currentTutorialState().stellaSkillCardGranted===true;
-    if(typeof SKILL_BY_ID!=='object'||!SKILL_BY_ID[TUTORIAL_STELLA_SKILL_ID])throw new Error('tutorial_skip_skill_missing');
+    const lessonSkillId=tutorialLessonSkillId();
+    if(typeof SKILL_BY_ID!=='object'||!SKILL_BY_ID[lessonSkillId])throw new Error('tutorial_skip_skill_missing');
     if(!save.skillCards||typeof save.skillCards!=='object')save.skillCards={};
     if(!cardWasGranted){
-      save.skillCards[TUTORIAL_STELLA_SKILL_ID]=Math.max(0,Math.floor(Number(save.skillCards[TUTORIAL_STELLA_SKILL_ID])||0))+1;
-    }else save.skillCards[TUTORIAL_STELLA_SKILL_ID]=Math.max(1,Math.floor(Number(save.skillCards[TUTORIAL_STELLA_SKILL_ID])||0));
+      save.skillCards[lessonSkillId]=Math.max(0,Math.floor(Number(save.skillCards[lessonSkillId])||0))+1;
+    }else save.skillCards[lessonSkillId]=Math.max(1,Math.floor(Number(save.skillCards[lessonSkillId])||0));
     for(const flag of TUTORIAL_REQUIRED_SKIP_FLAGS){
       if(currentTutorialState()[flag]===true)continue;
       if(typeof markTutorialOnce!=='function'||!markTutorialOnce(flag))throw new Error(`tutorial_skip_flag_${flag}`);
@@ -1281,6 +1291,7 @@ function openTutorialFromMenu(){
   if(mainSteps.length&&typeof currentTutorialState==='function'){
     const tutorial=currentTutorialState();
     if(tutorial.status!=='in_progress')return false;
+    if(typeof prologueV2Active==='function'&&prologueV2Active())return openPrologueV2();
     return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{
       stepId:tutorial.stepId||mainSteps[0].id,persist:true,returnScreen
     });
@@ -1289,6 +1300,7 @@ function openTutorialFromMenu(){
 }
 function resumeTutorialIfNeeded(){
   if(document.body.classList.contains('title-mode')||typeof currentTutorialState!=='function')return false;
+  if(typeof prologueV2Active==='function'&&prologueV2Active())return prologueV2AutoResume();
   const tutorial=currentTutorialState();
   if(tutorialShouldAutoStart())return startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{persist:true});
   if(tutorial.status!=='in_progress')return false;
@@ -1354,8 +1366,8 @@ function ensureTutorialStarterContracts(checkpoint=null){
     return true;
   }catch(error){
     save=JSON.parse(snapshot);
-    console.error('序章の契約体を準備できませんでした。',error);
-    if(typeof showUiNotice==='function')showUiNotice('契約体を準備できませんでした。もう一度お試しください。','warning');
+    console.error('序章のアニマを準備できませんでした。',error);
+    if(typeof showUiNotice==='function')showUiNotice('アニマを準備できませんでした。もう一度お試しください。','warning');
     return false;
   }
 }
@@ -1376,7 +1388,7 @@ function tutorialBattlePartyInstances(defaultParty=[]){
   ).filter(Boolean);
   if(starters.length!==TUTORIAL_STARTER_CONTRACT_IDS.length)return defaultParty;
   if(tutorialBattleSession.kind==='stella_mock'){
-    const elna=tutorialElnaContractInstance()||(replaying?tutorialReplayContractInstance('elna_beginner',2):null);
+    const elna=tutorialElnaContractInstance()||(replaying?tutorialReplayContractInstance(tutorialThirdMemberRoot(),2):null);
     return elna?[...starters,elna]:starters;
   }
   if(tutorialBattleSession.kind!=='elna_rescue')return defaultParty;
@@ -1492,8 +1504,7 @@ function completeTutorialStellaMockVictory(){
   eHp=0;pStatus=null;eStatus=null;pPoisonTurns=0;ePoisonTurns=0;
   const log=document.getElementById('log');
   if(log)log.innerHTML='<b>ステラに勝利した！</b>';if(typeof captureBattleLog==='function')captureBattleLog();
-  if(typeof showBattleOutcome==='function')showBattleOutcome({kind:'victory',title:'ステラに勝利',note:'この戦闘では通常の討伐報酬・契約判定は発生しません。'});
-  handleTutorialBattleOutcome('victory');
+  handleTutorialBattleOutcome('victory',{kind:'victory',title:'ステラに勝利',note:'この戦闘では通常の討伐報酬・契約判定は発生しません。'});
   busy=true;if(typeof renderBattleInputState==='function')renderBattleInputState();
   return true;
 }
@@ -1725,7 +1736,7 @@ function resolveTutorialExpeditionResumeStep(flowId,stepId,replay=false){
 function tutorialExpeditionPartyReady(party=typeof getPartyInstances==='function'?getPartyInstances():[]){
   const members=party||[],ids=members.map(instance=>instance?.id).filter(Boolean);
   const partyUids=new Set(members.map(instance=>instance?.uid).filter(Boolean));
-  return ids.length===3&&['galdra','aquaron','elna_beginner'].every(rootId=>ids.some(id=>tutorialMonsterInLineage(id,rootId)))
+  return ids.length===3&&['galdra','aquaron',tutorialThirdMemberRoot()].every(rootId=>ids.some(id=>tutorialMonsterInLineage(id,rootId)))
     &&Array.isArray(save?.instances)&&save.instances.some(instance=>tutorialMonsterInLineage(instance?.id,'freigal')&&!partyUids.has(instance.uid));
 }
 function tutorialExpeditionCandidateInstance(){
@@ -1799,11 +1810,11 @@ function commitTutorialPrologueCompletion(){
   }
 }
 
-function tutorialStellaSkillCard(){return typeof SKILL_BY_ID==='object'?SKILL_BY_ID[TUTORIAL_STELLA_SKILL_ID]||null:null;}
+function tutorialStellaSkillCard(){return typeof SKILL_BY_ID==='object'?SKILL_BY_ID[tutorialLessonSkillId()]||null:null;}
 function tutorialStellaSkillTargetInstance(){return tutorialElnaContractInstance();}
 function tutorialStellaSkillIsEquipped(){
   const instance=tutorialStellaSkillTargetInstance();
-  return Boolean(instance&&(save?.equippedSkills?.[instance.uid]||[]).includes(TUTORIAL_STELLA_SKILL_ID));
+  return Boolean(instance&&(save?.equippedSkills?.[instance.uid]||[]).includes(tutorialLessonSkillId()));
 }
 function resolveTutorialStellaSkillResumeStep(stepId){
   if(['stella_skill_equip','stella_skill_card_detail'].includes(stepId)&&tutorialStellaSkillTargetInstance()
@@ -1826,11 +1837,11 @@ function renderTutorialStellaSkillCard(){
   const button=document.getElementById('tutorialStellaSkillEditButton');
   if(!card||!visual||!status||!button)return false;
   visual.className=`tutorial-stella-skill-card ${skillCardClass(skillTypes(card))}`;
-  visual.innerHTML=`${skillCardHeader(card)}${skillCardStats(card)}${skillCardEffect(skillToMove(card.id))}<small>エルナの契約体が装備できます。</small>`;
+  visual.innerHTML=`${skillCardHeader(card)}${skillCardStats(card)}${skillCardEffect(skillToMove(card.id))}<small>${tutorialThirdMemberName()}のアニマが装備できます。</small>`;
   const tutorial=typeof currentTutorialState==='function'?currentTutorialState():null;
-  status.textContent=tutorialStellaSkillIsEquipped()?'連続斬りは装備済みです。':tutorial?.stellaSkillCardGranted?'技カードを受け取りました。':'ステラから受け取る技カードです。';
+  status.textContent=tutorialStellaSkillIsEquipped()?`${card.name}は装備済みです。`:tutorial?.stellaSkillCardGranted?'技カードを受け取りました。':'ステラから受け取る技カードです。';
   button.disabled=tutorialCurrentStepId()!=='stella_skill_open'||tutorialStellaCardBusy;
-  button.textContent=tutorialStellaCardBusy?'準備中…':'エルナの技編集を開く';
+  button.textContent=tutorialStellaCardBusy?'準備中…':`${tutorialThirdMemberName()}の技編集を開く`;
   return true;
 }
 function commitTutorialStellaSkillCard(){
@@ -1843,11 +1854,12 @@ function commitTutorialStellaSkillCard(){
     const card=tutorialStellaSkillCard();
     const instance=tutorialStellaSkillTargetInstance();
     if(!card||card.deprecated||!instance||!isSkillAllowedForMonster(card.id,by(instance.id)))throw new Error('tutorial_stella_skill_invalid');
-    const alreadyGranted=tutorial.stellaSkillCardGranted===true;
+    // 前の序章で別のカードを受け取った人にも、練習に使うカードは渡す。
+    const alreadyGranted=tutorial.stellaSkillCardGranted===true&&(Number(save.skillCards?.[card.id])>0||tutorialStellaSkillIsEquipped());
     if(!alreadyGranted){
       if(!save.skillCards||typeof save.skillCards!=='object')save.skillCards={};
       save.skillCards[card.id]=Math.max(0,Math.floor(Number(save.skillCards[card.id])||0))+1;
-      if(typeof markTutorialStellaSkillCardGranted!=='function'||!markTutorialStellaSkillCardGranted())throw new Error('tutorial_stella_skill_flag');
+      if(!tutorial.stellaSkillCardGranted&&(typeof markTutorialStellaSkillCardGranted!=='function'||!markTutorialStellaSkillCardGranted()))throw new Error('tutorial_stella_skill_flag');
     }
     if(typeof setTutorialStep==='function')setTutorialStep('stella_skill_open');
     if(typeof saveGame!=='function'||!saveGame())throw new Error('tutorial_stella_skill_save');
@@ -1881,7 +1893,7 @@ function shouldMarkTutorialStellaUnequip(uid){
 }
 function shouldMarkTutorialStellaSkillCard(skillId,uid){
   return ['stella_skill_equip','stella_attribute_intro'].includes(tutorialCurrentStepId())
-    &&skillId===TUTORIAL_STELLA_SKILL_ID&&uid===tutorialStellaSkillTargetInstance()?.uid;
+    &&skillId===tutorialLessonSkillId()&&uid===tutorialStellaSkillTargetInstance()?.uid;
 }
 function handleTutorialStellaSkillUnequipped(uid){
   if(tutorialCurrentStepId()!=='stella_skill_unequip'||uid!==tutorialStellaSkillTargetInstance()?.uid)return false;
@@ -1894,7 +1906,7 @@ function handleTutorialStellaSkillUnequipped(uid){
   return true;
 }
 function handleTutorialStellaSkillEquipped(skillId,uid){
-  if(tutorialCurrentStepId()!=='stella_skill_equip'||skillId!==TUTORIAL_STELLA_SKILL_ID||uid!==tutorialStellaSkillTargetInstance()?.uid)return false;
+  if(tutorialCurrentStepId()!=='stella_skill_equip'||skillId!==tutorialLessonSkillId()||uid!==tutorialStellaSkillTargetInstance()?.uid)return false;
   tutorialNext(true);
   return true;
 }
@@ -1947,7 +1959,7 @@ function handleTutorialWorldMapDeparture(mapId,difficultyId,eventKey=null){
     return true;
   }
   if(TUTORIAL_WORLD_MAP_FACILITY_SELECTION_STEPS.has(stepId)||TUTORIAL_WORLD_MAP_FACILITY_VISITS[stepId]){
-    if(typeof showUiNotice==='function')showUiNotice('今はモンスター探索ではなく、案内されている施設へ入ろう。','warning');
+    if(typeof showUiNotice==='function')showUiNotice('今はアニマ探索ではなく、案内されている施設へ入ろう。','warning');
     return true;
   }
   return false;
@@ -2137,13 +2149,37 @@ function handleTutorialBattleOutcome(kind,rewards={}, {victorySaved=false}={}){
   if(typeof rememberTutorialBattleRetry==='function')rememberTutorialBattleRetry(kind);
   const rescue=tutorialBattleSession.kind==='elna_rescue';
   const stellaMock=tutorialBattleSession.kind==='stella_mock';
+  const afterResult=resume=>{
+    if(kind!=='victory'||rewards.kind!=='victory')return resume();
+    clearTutorialUi();
+    showStoryVictory(rewards,resume);
+  };
   if(stellaMock){
     const cleared=kind==='victory';
     tutorialBattleSession.active=false;tutorialBattleSession.kind=null;tutorialBattleSession.advantageUsed=false;tutorialBattleSession.enemyQueue=[];
-    setTutorialStep(cleared?'stella_mock_victory':'stella_mock_battle');
-    if(typeof saveGame==='function')/* save-result-allow: tutorial-mock-outcome */saveGame();
-    if(typeof endPartyRecovery==='function')endPartyRecovery();
-    resumeTutorialMainFlowAfterEvent(cleared?'stella_mock_victory':'stella_mock_retry',tutorial.replaying);
+    const resume=()=>{
+      if(typeof endPartyRecovery==='function')endPartyRecovery();
+      resumeTutorialMainFlowAfterEvent(cleared?'stella_mock_victory':'stella_mock_retry',tutorial.replaying,{checkpointSaved:cleared});
+    };
+    if(cleared){
+      const identity=saveTransactionIdentity(),request=activeHuntRequest;
+      let committed=false;
+      const commit=()=>{
+        if(committed||identity!==saveTransactionIdentity()||request!==activeHuntRequest)return;
+        if(!persistTutorialStep('stella_mock_victory',{chapterGate:false})){
+          clearTutorialUi();
+          showNormalVictoryRetry(false,commit);
+          return;
+        }
+        committed=true;
+        afterResult(resume);
+      };
+      commit();
+    }else{
+      setTutorialStep('stella_mock_battle');
+      if(typeof saveGame==='function')/* save-result-allow: tutorial-mock-outcome */saveGame();
+      resume();
+    }
     return true;
   }
   if(kind==='victory'){
@@ -2153,7 +2189,7 @@ function handleTutorialBattleOutcome(kind,rewards={}, {victorySaved=false}={}){
       setTutorialStep(rescue?'elna_rescue_complete':'first_contract');
       if(typeof saveGame==='function')/* save-result-allow: tutorial-victory-outcome */saveGame();
     }
-    resumeTutorialMainFlowAfterEvent(nextStep,tutorial.replaying,{checkpointSaved:victorySaved});
+    afterResult(()=>resumeTutorialMainFlowAfterEvent(nextStep,tutorial.replaying,{checkpointSaved:victorySaved}));
     return true;
   }
   tutorialBattleSession.active=false;tutorialBattleSession.kind=null;tutorialBattleSession.enemyQueue=[];
@@ -2249,7 +2285,7 @@ function prepareTutorialStep(step){
   }
   if(['growth_elna_details','growth_skill_open'].includes(step?.id)&&typeof renderParty==='function'){
     if(typeof ensureRosterState==='function')ensureRosterState();
-    if(typeof rosterUi!=='undefined'){rosterUi.filter='all';rosterUi.selecting=false;rosterUi.selected.clear();rosterUi.detailUid=null;rosterUi.confirmation=null;}
+    if(typeof rosterUi!=='undefined'){Object.assign(rosterUi,animaFilterValues());rosterUi.filter='all';rosterUi.selecting=false;rosterUi.selected.clear();rosterUi.detailUid=null;rosterUi.confirmation=null;}
     renderParty();
     if(step.id==='growth_skill_open'&&typeof openRosterDetail==='function')openRosterDetail(tutorialElnaContractInstance()?.uid);
   }
@@ -2273,13 +2309,13 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'gnosis_descent',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'world_descent',persistAs:'elna_encounter',nextStepId:'elna_encounter',chapterBreak:true,title:'世界へ降りよう',text:'準備はいいな？ いいって顔だ！ それじゃあ、世界へ降りよう！',progressLabel:'PROLOGUE',nextLabel:'第1話を終える'},
   {id:'elna_encounter',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'スライムに囲まれた少女',text:'えいっ、やぁっ！ くっ……数が多い。いつの間にか囲まれちゃった……！',dialogue:[{"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "よし、着いたぞ。ここが君の冒険の舞台だ！ えっと、まずは……"}, {"text": "ん？ 何か音が聞こえるな。"}, {"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "face": "panic", "text": "えいっ、やぁっ！ くっ……数が多い。いつの間にか囲まれちゃった……！"}],progressLabel:'ENCOUNTER'},
   {id:'gnosis_rescue_alert',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'助けに入ろう！',text:'まずいぞ！ あの子、スライムに囲まれてる！ 助けに入った方がいいみたいだ！',progressLabel:'RESCUE'},
-  {id:'gnosis_starter_contracts',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'契約体を貸すぞ！',text:'さっそくボクの力を使って！ 大丈夫、君になら出来る！',progressLabel:'CONTRACT'},
-  {id:'starter_contracts_received',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'2体の契約体',text:'よし、呼び出せた！ 炎のフレイガルと、水のアクアロンだ！ この力で彼女を助けよう！',progressLabel:'CONTRACT'},
-  {id:'elna_guest_join',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'本人エルナが共闘',text:'誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！',dialogue:[{"face": "surprise", "text": "誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "君とボク、それにあの子の3人で行くぞ！ 呼び出した契約体の力で、彼女を助けよう！"}],progressLabel:'GUEST'},
+  {id:'gnosis_starter_contracts',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'アニマを貸すぞ！',text:'さっそくボクの力を使って！ 大丈夫、君になら出来る！',progressLabel:'CONTRACT'},
+  {id:'starter_contracts_received',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',title:'2体のアニマ',text:'よし、呼び出せた！ 炎のフレイガルと、水のアクアロンだ！ この力で彼女を助けよう！',progressLabel:'CONTRACT'},
+  {id:'elna_guest_join',screenId:'home',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',title:'本人エルナが共闘',text:'誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！',dialogue:[{"face": "surprise", "text": "誰？ もしかして助けてくれるの？ ありがとう！ 背中は任せて！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "君とボク、それにあの子の3人で行くぞ！ 呼び出したアニマの力で、彼女を助けよう！"}],progressLabel:'GUEST'},
   {id:'rescue_world_map_open',screenId:'home',target:'[data-nav="battle"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'世界地図を開こう',text:'下の「バトル」でプロトピアの地図を開こう。エルナがいるフィオラ草原へ向かうぞ！',progressLabel:'WORLD MAP'},
   {id:'rescue_world_map_grassland',screenId:'battleChoices',target:'[data-wm-place="grassland"]',advanceOnTarget:true,persistAs:'elna_guest_join',disableBack:true,title:'フィオラ草原を選ぼう',text:'世界地図では行き先を選べる。中央の「フィオラ草原」を押して、出発の準備をしよう！',progressLabel:'WORLD MAP'},
   {id:'rescue_world_map_depart',screenId:'battleChoices',target:'[data-wm-depart]',externalAdvance:true,transition:'start_elna_rescue',nextStepId:'battle_enemy',persistAs:'elna_guest_join',disableBack:true,title:'フィオラ草原へ出発',text:`最初は${TUTORIAL_FIRST_HUNT_DIFFICULTY_LABEL}で進もう。「出発」を押したら、エルナの救援戦が始まるぞ！`,progressLabel:'WORLD MAP'},
-  {id:'elna_rescue_start',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',transition:'start_elna_rescue',nextStepId:'battle_enemy',title:'救援戦を始めよう！',text:'君とボク、それにあの子の3人で行くぞ！ 呼び出した契約体の力で、彼女を助けよう！',progressLabel:'RESCUE',nextLabel:'助けに入る'},
+  {id:'elna_rescue_start',screenId:'home',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',transition:'start_elna_rescue',nextStepId:'battle_enemy',title:'救援戦を始めよう！',text:'君とボク、それにあの子の3人で行くぞ！ 呼び出したアニマの力で、彼女を助けよう！',progressLabel:'RESCUE',nextLabel:'助けに入る'},
   {id:'battle_enemy',screenId:'battle',target:'#singleEnemyBox',persistAs:'elna_rescue_start',title:'敵・味方・HP',text:'奥が敵、手前が味方だ。名前の横が残りHPで、緑のバーが減って0になると倒れるぞ。状態の印を押すと詳しく確認できる。技と通常の交代で1ターン進み、リンクと道具はターンを消費しない！',progressLabel:'BATTLE'},
   {id:'battle_actor_open',screenId:'battle',target:'#battleSwitchButton',externalAdvance:true,persistAs:'elna_rescue_start',title:'行動者を選ぼう',text:'ここを押すと、戦う仲間を選べるぞ！',progressLabel:'BATTLE'},
   {id:'battle_actor_select',screenId:'battle',target:'[data-tutorial-actor-select]',externalAdvance:true,persistAs:'elna_rescue_start',title:'仲間を交代',text:'交代する仲間を1人選んでみよう！',progressLabel:'BATTLE'},
@@ -2295,19 +2331,19 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'elna_contract_consent',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'契約への疑問',text:'契約？',dialogue:[{"face": "surprise", "text": "契約？"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "そう！ボクの力で、契約をすれば、{{playerName}}がいつでもエルナの力を使えるようになるってわけ！"}],progressLabel:'CONTRACT'},
   {id:'elna_contract_execute',screenId:'battle',input:'elna_contract',face:'smile',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'契約を結ぼう！',text:'ふぅん。不思議な力を持っているのね。そんなの聞いたことがないわ。でも、いいよ！その契約っていうの、してあげる！あなた達は悪い人達でも無さそうだし！',progressLabel:'CONTRACT',nextLabel:'契約する'},
   {id:'elna_contract_departure',screenId:'battle',speaker:'エルナ',portrait:'images/tutorial/characters/elna_beginner.png?v=2',scene:'grassland',disableBack:true,title:'本人エルナとの別れ',text:'はい、これでいいのかな？そしたら、寂しいけど私とは、ここでお別れだね。あ、最後に名前を教えて。',dialogue:[{"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "face": "wry", "text": "はい、これでいいのかな？そしたら、寂しいけど私とは、ここでお別れだね。あ、最後に名前を教えて。"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "ボクはグノーシス！こっちは相棒の{{playerName}}！"}, {"speaker": "エルナ", "portrait": "images/tutorial/characters/elna_beginner.png?v=2", "face": "smile", "text": "そっか！じゃあ、またね！グノーシス！{{playerName}}！"}, {"speaker": "グノーシス", "portrait": "images/tutorial/characters/gnosis-dialogue-transparent-final.png", "text": "行っちゃったな…。でも人助けってなんだかいいな！"}, {"text": "あ、そうだ！さっき契約したエルナの力を確認してみて！"}],progressLabel:'CONTRACT'},
-  {id:'elna_contract_body',screenId:'battle',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',persistAs:'home_party',nextStepId:'home_party',chapterBreak:true,disableBack:true,title:'エルナの契約体',text:'これがエルナの契約体だ！ フレイガル、アクアロンと一緒に編成しておいたぞ！',progressLabel:'NEW ALLY',nextLabel:'第2話を終える'},
+  {id:'elna_contract_body',screenId:'battle',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'grassland',persistAs:'home_party',nextStepId:'home_party',chapterBreak:true,disableBack:true,title:'エルナのアニマ',text:'これがエルナのアニマだ！ フレイガル、アクアロンと一緒に編成しておいたぞ！',progressLabel:'NEW ALLY',nextLabel:'第2話を終える'},
   {id:'home_party',screenId:'home',target:'#homePartyEditButton',advanceOnTarget:true,title:'編成を確認しよう',text:'ここを押すと、冒険へ連れていく仲間を編成できるぞ！',progressLabel:'HOME'},
   {id:'party_save',screenId:'partySet',target:'#partySetupSaveButton',externalAdvance:true,disableBack:true,title:'3体の編成を保存',text:'フレイガル、アクアロン、エルナを確認したら「決定」を押そう！ 先頭がリーダーだぞ！',progressLabel:'PARTY'},
   {id:'home_dex_open',screenId:'home',target:'[data-nav="more"]',advanceOnTarget:true,title:'メニューを開こう',text:'図鑑はメニューの中だ。まずは下の「メニュー」を押そう！',progressLabel:'DEX'},
   {id:'menu_dex_open',screenId:'moreMenu',target:'#homeDexButton',advanceOnTarget:true,title:'図鑑を開こう',text:'ここを押すと、出会った仲間の記録を確認できるぞ！',progressLabel:'DEX'},
-  {id:'dex_character_open',screenId:'dexHub',target:'#dexHubCharacterButton',advanceOnTarget:true,title:'キャラクター図鑑',text:'まずはキャラクター図鑑を押してみよう！',progressLabel:'DEX'},
-  {id:'dex_elna_open',screenId:'characterDex',target:'[data-tutorial-character="elna_beginner"]',advanceOnTarget:true,title:'本人エルナの記録',text:'エルナを押すと、本人と成長形態の記録を見られるぞ！ 呼び出す契約体とは別の記録だ。',progressLabel:'CHARACTER DEX'},
-  {id:'dex_character_back',screenId:'characterDex',target:'#characterDexBackButton',advanceOnTarget:true,title:'図鑑一覧へ',text:'図鑑一覧へ戻って、今度はモンスター図鑑を見よう！',progressLabel:'DEX'},
-  {id:'dex_monster_open',screenId:'dexHub',target:'#dexHubMonsterButton',advanceOnTarget:true,title:'モンスター図鑑',text:'ここを押すと、契約したモンスターの記録を見られるぞ！',progressLabel:'DEX'},
-  {id:'dex_freigal',screenId:'dex',target:'[data-tutorial-monster="freigal"]',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'契約体の記録',text:'フレイガルとアクアロンはモンスター図鑑へ記録される。属性、進化先、主な入手方法を確認できるぞ！',progressLabel:'MONSTER DEX'},
+  {id:'dex_character_open',screenId:'dexHub',target:'#dexHubAnimaButton',advanceOnTarget:true,title:'アニマ図鑑',text:'まずはアニマ図鑑を押してみよう！',progressLabel:'DEX'},
+  {id:'dex_elna_open',screenId:'dex',target:'[data-tutorial-character="elna_beginner"]',advanceOnTarget:true,title:'エルナの記録',text:'No.001のエルナを押して、技や入手方法を確認しよう！',progressLabel:'ANIMA DEX'},
+  {id:'dex_character_back',screenId:'dex',target:'#animaFilters',title:'アニマを探そう',text:'属性、★、タグを組み合わせて絞り込めるぞ！',progressLabel:'DEX'},
+  {id:'dex_monster_open',screenId:'dex',target:'#animaFilters button',advanceOnTarget:true,title:'全員の記録',text:'「すべて」を押して、一覧に戻ろう！',progressLabel:'DEX'},
+  {id:'dex_freigal',screenId:'dex',target:'[data-tutorial-monster="freigal"]',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'アニマの記録',text:'No.051はフレイガルだ。属性や入手方法を確認できるぞ！',progressLabel:'ANIMA DEX'},
   {id:'home_growth_open',screenId:'dex',target:'[data-nav="monsters"]',advanceOnTarget:true,title:'育成へ',text:'ここを押すと、仲間の育成や技を確認できるぞ！',progressLabel:'GROWTH'},
   {id:'growth_tab_open',screenId:'party',target:'[data-nav="growth"]',advanceOnTarget:true,title:'育成メニュー',text:'上の「育成」を押すと、仲間を強くする方法を選べるぞ！',progressLabel:'GROWTH'},
-  {id:'home_growth_overview',screenId:'growthHub',target:'#growthMonsterButton',advanceOnTarget:true,title:'モンスター育成',text:'ここを押して、エルナの契約体を見てみよう！',progressLabel:'GROWTH'},
+  {id:'home_growth_overview',screenId:'growthHub',target:'#growthMonsterButton',advanceOnTarget:true,title:'アニマ育成',text:'ここを押して、エルナのアニマを見てみよう！',progressLabel:'GROWTH'},
   {id:'growth_elna_details',screenId:'party',target:'#partyList [data-tutorial-elna-instance]',advanceOnTarget:true,title:'育成・個体情報',text:'アイコンを押すと詳細が開く。レベルと経験値、HP・攻撃・防御・速度、装備中の技を確認できるぞ！ 「ステータス」を押せば特性も見られる！',progressLabel:'GROWTH'},
   {id:'growth_skill_open',screenId:'party',target:'[data-tutorial-elna-instance] [data-tutorial-skill-edit]',advanceOnTarget:true,title:'技を変更',text:'ここを押すと、技カードを組み替えられるぞ！',progressLabel:'SKILL'},
   {id:'growth_return',screenId:'party',target:'[data-nav="growth"]',advanceOnTarget:true,title:'育成一覧へ戻ろう',text:'詳しい技編集は、このあと実際にカードを装備しながら覚えるぞ。育成を押して進化を確認しよう！',progressLabel:'GROWTH'},
@@ -2345,8 +2381,8 @@ registerTutorialFlow(TUTORIAL_MAIN_FLOW_ID,[
   {id:'lumina_academy_arrival',screenId:'battleChoices',persistAs:'lumina_academy_arrival',disableBack:true,scene:'academy',speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'魔導学園へ',text:"うわっ！広い建物だなぁー！それであの魔法使いはどこに…っていた！待てー！",progressLabel:'PROLOGUE'},
   {id:'lumina_world_map_visit',screenId:'battleChoices',target:'[data-wm-facility-visit]',externalAdvance:true,persistAs:'lumina_intro',disableBack:true,title:'錬成工房へ入ろう',text:'魔法使いは学園の地下へ行ったぞ。「錬成工房へ入る」を押して追いかけよう！',progressLabel:'WORLD MAP'},
   {id:'lumina_encounter',screenId:'home',disableBack:true,speaker:'ルミナ',portrait:'images/tutorial/characters/lumina_apprentice.png',scene:'workshop',title:'見習い錬金術師ルミナ',dialogue:[{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"うぇーん！ルミナー！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"うわっ！ステラ、どうしたの？"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"変な奴らにいじめられたのぉー！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"変な奴らとはなんだ！ぶつかってきたのはそっちだろ！"},{"speaker":"ステラ・ルミナ","portrait":null,"scene":"workshop","text":"うわぁっ！"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"なによ！わざわざ私をつけてきたっていうの！？さてはストーカーね、あなたたち！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"そんなわけあるか！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"あ、あなた達がステラをいじめたんですか…？"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"ちっがーう！ そっちからバトルしてきたから返り討ちにしただけ！負けた途端に逃げたから文句でも言ってやろうと思ったんだ！"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"別に、負けてないわ"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"どっからどう見ても負けただろ！…って、もしかしてここで｢錬成｣とかしてる？"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"えっ！すごい！どうして分かったの！？"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"ふふん！｢錬成｣についてはそれなりに詳しいからな！でもあんまり上手くいってなさそう？"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"うっ…。じ、実は色々試してるんだけど、まだ1回も成功したことなくて…。"},{"speaker":"ステラ","portrait":"images/tutorial/characters/stella_apprentice.png","scene":"workshop","text":"あっ、ルミナまでいじめるのね！このストーカー共！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"だからストーカーじゃない！｢錬成｣が上手くいってないのは多分、素材が揃ってないからだね。"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"素材…？それなら、ここにたくさんあるけど…。"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"いや、1個足りてないのがあるよ！素になるモンスターを入れないと！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"えぇっ！？でもモンスターを捕獲なんて、私じゃ出来ないし…。それに可哀想だよ？"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"ふふん！なら、良い方法があるよ！{{playerName}}が契約したモンスターを使うんだ！あれならボクの力でモンスターを再現しただけだから、問題なし！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"すごい…。それなら出来るかも…！"},{"speaker":"グノーシス","portrait":"images/tutorial/characters/gnosis-dialogue-transparent-final.png","scene":"workshop","text":"さっそくやってみよう！"},{"speaker":"ルミナ","portrait":"images/tutorial/characters/lumina_apprentice.png","scene":"workshop","text":"それじゃあ、やってみよう！ 今度こそ、うまくいくといいな…。"}],progressLabel:'LUMINA'},
-  {id:'lumina_alchemy',screenId:'home',persistAs:'lumina_alchemy',transition:'prepare_lumina_alchemy',nextStepId:'lumina_start',replayNextStepId:'lumina_alchemy_replay',disableBack:true,speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'workshop',title:'錬成台を開こう！',text:'ここを押すと、素材を組み合わせて新しい契約体を生み出せるぞ！',progressLabel:'ALCHEMY',nextLabel:'錬成台へ'},
-  {id:'lumina_start',screenId:'alchemy',target:'#tutorialAlchemyStartButton',externalAdvance:true,persistAs:'lumina_alchemy',nextStepId:'lumina_execute',disableBack:true,speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'入門錬成の材料',text:'素材4種類を各1個とコイン250枚だ！ 初回は必ず成功して、契約体は消費しないぞ！',progressLabel:'ALCHEMY'},
+  {id:'lumina_alchemy',screenId:'home',persistAs:'lumina_alchemy',transition:'prepare_lumina_alchemy',nextStepId:'lumina_start',replayNextStepId:'lumina_alchemy_replay',disableBack:true,speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',scene:'workshop',title:'錬成台を開こう！',text:'ここを押すと、素材を組み合わせて新しいアニマを生み出せるぞ！',progressLabel:'ALCHEMY',nextLabel:'錬成台へ'},
+  {id:'lumina_start',screenId:'alchemy',target:'#tutorialAlchemyStartButton',externalAdvance:true,persistAs:'lumina_alchemy',nextStepId:'lumina_execute',disableBack:true,speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',title:'入門錬成の材料',text:'素材4種類を各1個とコイン250枚だ！ 初回は必ず成功して、アニマは消費しないぞ！',progressLabel:'ALCHEMY'},
   {id:'lumina_execute',screenId:'alchemyConfirm',target:'#alchemyExecuteButton',externalAdvance:true,persistAs:'lumina_alchemy',disableBack:true,title:'錬成の最終確認',text:'まだ消費していない。見直したいときは戻れるぞ！',progressLabel:'CONFIRM'},
   {id:'lumina_wait',screenId:'alchemyResult',target:'#alchemyResultContent',persistAs:'lumina_alchemy',waitForEvent:'alchemy_result',disableBack:true,speaker:'ルミナ',portrait:'images/tutorial/characters/lumina_apprentice.png',title:'錬成核を構築中',text:'あっ、素材が反応してる…！ 今までと違うよ。お願い、うまくいって…！',progressLabel:'ALCHEMY'},
   {id:'lumina_alchemy_result',screenId:'alchemyResult',persistAs:'lumina_alchemy_result',disableBack:true,speaker:'ルミナ',portrait:'images/tutorial/characters/lumina_apprentice.png',scene:'workshop',title:'入門錬成成功！',dialogue:[{text:'やった！成功だよ！ これでこれからも錬成できるね！'},{speaker:'ガルドラ',portrait:'images/tutorial/characters/galdra_story_v1.webp',storyMotion:'appear',text:'ガルル！'},{speaker:'ステラ',portrait:'images/tutorial/characters/stella_apprentice.png',text:'わっ！こいつ、動いた！'},{speaker:'ガルドラ',portrait:'images/tutorial/characters/galdra_story_v1.webp',text:'ガァ～ウ'},{speaker:'グノーシス',portrait:'images/tutorial/characters/gnosis-dialogue-transparent-final.png',storyEffect:'images/tutorial/characters/galdra_story_v1.webp',storyMotion:'fly',text:'なんだ？{{playerName}}の方に飛んでいったぞ？'},{speaker:'ルミナ',portrait:'images/tutorial/characters/lumina_apprentice.png',text:'うふふ。あなたのこと、親だと思ってるのかもね！'},{speaker:'ガルドラ',portrait:'images/tutorial/characters/galdra_story_v1.webp',text:'ガル！'}],progressLabel:'LUMINA',nextStepId:'lumina_farewell'},
@@ -2386,7 +2422,7 @@ registerTutorialFlow(TUTORIAL_KOKORO_LINK_FLOW_ID,[
 ]);
 registerTutorialFlow(TUTORIAL_ALCHEMY_FLOW_ID,[
   {id:'alchemy_materials',screenId:'alchemy',target:'.alchemy-material-board',title:'素材を4枠にセット',text:'錬成は指定された4枠の素材を消費します。上質素材や投入数、レシピとの一致で成功率が変わります。',progressLabel:'ALCHEMY'},
-  {id:'alchemy_catalyst',screenId:'alchemy',target:'.alchemy-catalyst',title:'触媒モンスターは1体消費',text:'遠征中とパーティー編成中を除く仲間から、触媒を1体選びます。錬成すると結果にかかわらず消費されます。',progressLabel:'ALCHEMY'},
+  {id:'alchemy_catalyst',screenId:'alchemy',target:'.alchemy-catalyst',title:'触媒アニマは1体消費',text:'遠征中とパーティー編成中を除く仲間から、触媒を1体選びます。錬成すると結果にかかわらず消費されます。',progressLabel:'ALCHEMY'},
   {id:'alchemy_rate',screenId:'alchemy',target:'.alchemy-coin-compact',title:'50・100・250コインから選択',text:'投入額で成功率と失敗時の候補が変わります。最終成功率は確認欄に表示されるので、実行前に確かめてください。',progressLabel:'ALCHEMY',nextLabel:'錬成へ戻る'}
 ]);
 registerTutorialFlow(TUTORIAL_EXPEDITION_FLOW_ID,[
@@ -2412,7 +2448,7 @@ registerTutorialFlow(TUTORIAL_SKILL_GACHA_FLOW_ID,[
 ]);
 // Golden-land feature guide retired. Keep the flow ID so existing callers safely return false.
 registerTutorialFlow(TUTORIAL_DEX_FLOW_ID,[
-  {id:'dex_categories',screenId:'dexHub',target:'#dexHubGrid',title:'5つの図鑑',text:'図鑑を選ぶと、それぞれの記録が開く。',progressLabel:'DEX'},
+  {id:'dex_categories',screenId:'dexHub',target:'#dexHubGrid',title:'4つの図鑑',text:'図鑑を選ぶと、それぞれの記録が開く。',progressLabel:'DEX'},
   {id:'dex_records',screenId:'dexHub',target:'#dexHubGrid',title:'出会った情報が記録されます',text:'出会った仲間や土地、手に入れた道具が図鑑に記録される。',progressLabel:'DEX',nextLabel:'図鑑を選ぶ'}
 ]);
 registerTutorialFlow(TUTORIAL_SHOP_ITEMS_FLOW_ID,[
@@ -2424,7 +2460,7 @@ registerTutorialFlow(TUTORIAL_BATTLE_ITEMS_FLOW_ID,[
   {id:'battle_items_shop',screenId:'battleItemSelect',target:'#battleItemList',title:'道具はショップなどで入手',text:'契約書は勝利後の契約で使う。',progressLabel:'SHOP & ITEMS',nextLabel:'道具を選ぶ'}
 ]);
 registerTutorialFlow(TUTORIAL_CONTRACTOR_RANK_FLOW_ID,[
-  {id:'rank_progress',screenId:'contractorRank',target:'#contractorRankContent',title:'契約者ランクは冒険全体の記録',text:'討伐、契約、図鑑、進化、錬成、遠征などで契約者EXPを獲得します。モンスターのレベルとは別です。',progressLabel:'CONTRACTOR RANK'},
+  {id:'rank_progress',screenId:'contractorRank',target:'#contractorRankContent',title:'契約者ランクは冒険全体の記録',text:'討伐、契約、図鑑、進化、錬成、遠征などで契約者EXPを獲得します。アニマのレベルとは別です。',progressLabel:'CONTRACTOR RANK'},
   {id:'rank_titles',screenId:'contractorRank',target:'.contractor-title-link',title:'Rankで称号や報酬を獲得',text:'達成した称号を1つ飾れる',progressLabel:'CONTRACTOR RANK',nextLabel:'Rankへ戻る'}
 ]);
 registerTutorialFlow(TUTORIAL_CONTRACTOR_TITLES_FLOW_ID,[

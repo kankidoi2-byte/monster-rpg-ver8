@@ -17,7 +17,7 @@ function playSoulContractPresentation(result,onFinish){
   if(!result?.entries?.length){onFinish?.();return false;}
   const previousFocus=document.activeElement, previousOverflow=document.body.style.overflow;
   const overlay=document.createElement('div');overlay.id='soulContractPresentation';overlay.className='soul-contract';
-  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','キャラクター契約演出');
+  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','魂の契約演出');
   const count=result.entries.length;
   overlay.innerHTML=`<canvas class="soul-sky" aria-hidden="true"></canvas><div class="soul-cinematic"><div class="soul-orbit" aria-hidden="true">${result.entries.map((_,i)=>`<i class="soul-star" style="--i:${i};--count:${count}"></i>`).join('')}</div><div class="soul-response" aria-hidden="true"></div><div class="soul-document" aria-hidden="true">${soulContractGlyphs()}<i class="soul-paper-sheen"></i></div><div class="soul-release" aria-hidden="true"></div><div class="soul-portrait"></div><div class="soul-caption"><div class="soul-name"></div><div class="soul-rarity"></div><div class="soul-seal" aria-hidden="true"></div></div></div><div class="soul-controls"><span class="soul-counter" aria-live="polite"></span><button type="button" class="soul-speed">×1</button><button type="button" class="soul-skip">スキップ</button></div><div class="soul-progress" aria-label="契約済みの数">${result.entries.map((_,i)=>`<span data-soul-progress="${i}" aria-hidden="true"></span>`).join('')}</div>`;
   document.body.append(overlay);document.body.style.overflow='hidden';

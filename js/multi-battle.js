@@ -163,7 +163,7 @@ function updateMultiBattleView() {
     return `<article id="${entry.id}Card" class="box multi-enemy-card ${targetable?'is-targetable':''} ${entry.alive?'':'is-defeated'}" role="button" tabindex="0" aria-label="${cardLabel}" aria-expanded="${entry.detailsOpen?'true':'false'}" onclick="handleMultiEnemyCard('${entry.id}')" onkeydown="handleMultiEnemyCardKey(event,'${entry.id}')">`+
       `<div class="multi-enemy-label">${enemyLabel}</div>`+
       `<div class="multi-enemy-visual" id="${entry.id}Vis">${battleFieldVisual(entry.mon)}</div>`+
-      `<div class="multi-enemy-copy"><div class="multi-enemy-heading"><div><span class="battle-side-label">${enemyLabel} MONSTER</span><h2>${entry.mon.name}</h2></div>${targetable?`<span class="multi-target-cue">${linkTargeting?'リンク対象':'照準中'}</span>`:''}</div>`+
+      `<div class="multi-enemy-copy"><div class="multi-enemy-heading"><div><span class="battle-side-label">${enemyLabel} ANIMA</span><h2>${entry.mon.name}</h2></div>${targetable?`<span class="multi-target-cue">${linkTargeting?'リンク対象':'照準中'}</span>`:''}</div>`+
       `<div id="${entry.id}Status" class="battle-status" aria-label="${enemyLabel}の有効状態"></div>`+
       `<div class="multi-enemy-hp"><div class="battle-hp-line"><strong>HP</strong><span>${Math.max(0,entry.hp)} / ${entry.maxHp}</span></div><div class="bar"><div class="hp-trail" style="width:${pct}%" aria-hidden="true"></div><div class="hp${pct<=20?' hp-danger':pct<=50?' hp-warn':''}" style="width:${pct}%"></div></div></div>`+
       `<p class="multi-warning">${linkTargeting&&entry.alive?'タップしてリンク能力を発動':targetable?'タップして攻撃':entry.alive?'タップで詳細':['map_story','prologue_part2'].includes(activeHuntRequest?.source)?'その場を離れた':'撃破済み'}</p>`+
@@ -271,7 +271,7 @@ async function runMultiActions(actions,index) {
   if(typeof mapStoryTokenValid==='function'&&!mapStoryTokenValid(actions.storyToken))return;
   // Match single battles: enemy annihilation wins before a forced party switch.
   if (!aliveMultiEnemies().length) { winMultiBattle(); return; }
-  if (pHp<=0 && !switchPartyMember()) return;
+  if (pHp<=0 && !(await switchPartyMember())) return;
   return runMultiActions(actions,index+1);
 }
 
@@ -503,7 +503,7 @@ async function finishMultiBattleTurn(){
   if(scene&&!await battleTempo.finish(scene))return;
   // Resolve every end-of-turn effect before testing victory, then party survival.
   if (!aliveMultiEnemies().length) { winMultiBattle(); return; }
-  if (pHp<=0 && !switchPartyMember()) return;
+  if (pHp<=0 && !(await switchPartyMember())) return;
   busy=false;if(typeof renderBattleInputState==='function')renderBattleInputState();
 }
 

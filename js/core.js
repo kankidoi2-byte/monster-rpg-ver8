@@ -508,3 +508,32 @@ function moveEffectText(mv, {includeBase=true}={}) {
   if (description) txt += (txt ? '。' : '') + description;
   return txt;
 }
+
+// Native pickers keep the tag groups reachable without a long row of chips.
+function animaFilterControls(view,handler,roster=false,{units=null,partySetup=false}={}){
+  const pool=Array.isArray(units)?units:(typeof M!=='undefined'?M:[]);
+  const tagCounts=new Map();
+  for(const unit of pool){
+    for(const t of (unit?.tags||[]))tagCounts.set(t,(tagCounts.get(t)||0)+1);
+  }
+  const option=(key,label,selected)=>`<option value="${key}"${selected===key?' selected':''}>${label}</option>`;
+  const select=(axis,label,options,id='')=>`<select${id?` id="${id}"`:''} aria-label="${label}" data-axis="${axis}" data-active="${view[axis]?'true':'false'}" onchange="${handler}('${axis}',this.value)">
+    ${option('',label,view[axis])}${options}</select>`;
+  const types=ANIMA_TYPES.map(type=>option(type,TN[type],view.type)).join('');
+  const stars=(roster?['1','2','3','4','5','3+']:['1','2','3','4','5']).map(n=>option(n,'★'+n,view.rarity)).join('');
+  const tags=Object.entries(ANIMA_TAG_GROUPS).map(([group,[label,values]])=>
+    `<optgroup label="${label}">${Object.entries(values).map(([id,name])=>{
+      const full=group+':'+id,n=tagCounts.get(full)||0;
+      return option(full,`${name} (${n})`,view.tag);
+    }).join('')}</optgroup>`).join('');
+  const duplicates=roster&&view.filter==='duplicates';
+  const uncaught=!roster&&Boolean(view.uncaught);
+  const allActive=!view.type&&!view.rarity&&!view.tag&&!duplicates&&!uncaught;
+  const allAttrs=partySetup?' id="partyFilter-all" data-party-filter="all"':'';
+  const dupAttrs=partySetup?' id="partyFilter-duplicates" data-party-filter="duplicates"':'';
+  return `<div class="roster-chips anima-filters" role="group" aria-label="${partySetup?'候補を絞り込む':'絞り込み'}">
+    <button type="button"${allAttrs} aria-pressed="${allActive}" onclick="${handler}('filter','all')">すべて</button>
+    ${select('type','属性',types,partySetup?'partyType':'')}${select('rarity','★',stars,partySetup?'partyRarity':'')}${select('tag','タグ',tags,partySetup?'partyTag':'')}
+    ${roster?`<button type="button"${dupAttrs} aria-pressed="${duplicates}" onclick="${handler}('filter','duplicates')">重複</button>`:`<button type="button" data-axis="uncaught" aria-pressed="${uncaught}" onclick="${handler}('uncaught','toggle')">未入手</button>`}
+  </div>`;
+}

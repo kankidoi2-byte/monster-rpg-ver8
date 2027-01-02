@@ -130,6 +130,7 @@ async function tryFusion(idx) {
   if(!commitSaveMutation(()=>{
   const firstRegistration=!caughtHas(r.to);
   save.items[r.item] -= r.count;
+  if(from.entityKind==='monster'&&save.homeMissions)save.homeMissions.evolutionCount++;
   ins.id = r.to;
   if (typeof ensureInstanceSkills === 'function') ensureInstanceSkills(ins);
   if (typeof grantEvolutionSkillCardsForInstance === 'function') grantEvolutionSkillCardsForInstance(ins);
@@ -219,6 +220,7 @@ function confirmEvolution(toId) {
   evolutionSaveBusy = true;
   try {
   if(!commitSaveMutation(()=>{
+  if(from.entityKind==='monster'&&save.homeMissions)save.homeMissions.evolutionCount++;
   ins.id = toId;
   if (save.homeFavoriteId === from.id && !save.instances.some(other => other.id === from.id)) {
     save.homeFavoriteId = toId;

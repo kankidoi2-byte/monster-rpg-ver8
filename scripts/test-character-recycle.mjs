@@ -17,7 +17,7 @@ run('save.expeditions.active=[];save.equippedSkills[second.uid]=[]');
 answers=[false];const beforeCancel=run('JSON.stringify(save)');run('recycleCharacter(second.uid)');assert.equal(run('JSON.stringify(save)'),beforeCancel);
 failStorage=true;const beforeFail=run('JSON.stringify(save)');assert(!run('performCharacterRecycle(second.uid).ok'));assert.equal(run('JSON.stringify(save)'),beforeFail);failStorage=false;
 assert(run('performCharacterRecycle(second.uid).ok'));
-assert.equal(run('save.items.kilo_data'),1);assert.equal(run('save.coins'),5);
+assert.equal(run('save.items.kilo_data'),1);assert.equal(run('save.coins'),2);
 assert(run('!save.equippedSkills[second.uid] && save.caught.includes(first.id) && getInstance(first.uid)'));
 const once=run('JSON.stringify(save)');assert(!run('performCharacterRecycle(second.uid).ok'));assert.equal(run('JSON.stringify(save)'),once);
 run('getInstance(first.uid).locked=false');
@@ -27,8 +27,8 @@ assert(run('rosterUi.confirmation.plan.warnings.some(w=>w.includes("最後の1�
 const lastBefore=run('JSON.stringify(save)');run('backRosterConfirmation()');assert.equal(run('JSON.stringify(save)'),lastBefore);
 run('openRosterConfirmation([first.uid])');assert(run('confirmRosterRecycle()'));
 assert.equal(dialogs.length,0,'conversion must never use native confirmation dialogs');
-assert.equal(run('save.items.kilo_data'),2);assert.equal(run('save.coins'),10);
-assert.equal(run('parseAndPrepareSave(localStorage.getItem(SAVE_KEY),[]).coins'),10);
+assert.equal(run('save.items.kilo_data'),2);assert.equal(run('save.coins'),4);
+assert.equal(run('parseAndPrepareSave(localStorage.getItem(SAVE_KEY),[]).coins'),4);
 // Old saves: preserve UIDs, resources and custom fields; lock one per form only once.
 run('save=initSave();addInstance("elna_beginner");addInstance("elna_beginner");addInstance("stella_apprentice");save.instances.forEach(i=>i.locked=false);delete save.saveMeta;save.customField={keep:true}; const oldUids=save.instances.map(i=>i.uid).join(); repairSave(save,[])');
 assert.equal(run('save.instances.map(i=>i.locked).join()'),'true,false,true');
@@ -43,8 +43,8 @@ const partyList={innerHTML:'',scrollTop:0};context.document.getElementById=id=>i
 run('renderParty()');
 assert.match(partyList.innerHTML,/roster-icon/);
 assert.match(partyList.innerHTML,/loading="lazy"/);
-assert.equal(run('rosterRewardForInstance(save.instances[0])'),'キロデータ × 1 ＋ 5コイン');
+assert.equal(run('rosterRewardForInstance(save.instances[0])'),'キロデータ × 1 ＋ 2コイン');
 run('save=initSave();addInstance("freigal");addInstance("stella_apprentice");const stella=addInstance("stella_apprentice",100);');
 assert(run('performCharacterRecycle(stella.uid).ok'));
-assert.equal(run('save.items.mega_data'),1);assert.equal(run('save.coins'),10);
+assert.equal(run('save.items.kilo_data'),2);assert.equal(run('save.coins'),5);
 console.log('Roster rendering and fixed star-2 rewards at level 100 passed.');

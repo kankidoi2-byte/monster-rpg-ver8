@@ -84,6 +84,7 @@ function makeContext({saveSucceeds=true,replaying=false,alreadyGranted=false}={}
     equippedSkillCost:()=>0,skillCostLimitFor:()=>4,availableSkillCount:()=>1,
     tutorialUiState:{active:false},tutorialNext:()=>{},openSkillEdit:()=>{},resetSkillFilters:()=>{}
   });
+  vm.runInContext(tutorial.slice(tutorial.indexOf('function tutorialThirdMemberRoot()'),tutorial.indexOf('function tutorialInitialPartyReady')),context);
   vm.runInContext(tutorial.slice(helperStart,helperEnd),context);
   return context;
 }

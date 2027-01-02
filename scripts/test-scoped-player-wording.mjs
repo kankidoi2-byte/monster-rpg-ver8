@@ -17,7 +17,7 @@ for(const file of fs.readdirSync('js').filter(file=>file.endsWith('.js')&&file!=
   }
 }
 assert.equal(html.match(/控えの仲間を派遣/g)?.length,2);
-assert.match(html,/モンスター・キャラクター・技・マップ・アイテムの記録/);
+assert.match(html,/アニマ・技・マップ・アイテムの記録/);
 assert.match(html,/aria-label="次の契約者ランクまで"/);
 assert.match(html,/id="contractorRankView">Rank 1</);
 assert.equal(read('js/gifts.js').match(/受け取り日 /g)?.length,2);

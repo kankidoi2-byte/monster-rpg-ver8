@@ -14,6 +14,7 @@ const {chromium}=require('playwright');
    const context=await browser.newContext({viewport,reducedMotion:'reduce'});
    await context.addInitScript(slot=>sessionStorage.setItem('mb_profile_tab_v1',String(slot)),slot);
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+   await page.route('**/js/prologue-v2*',r=>r.fulfill({contentType:'text/javascript',body:''})); // 借りている側の手順（tutorial.js・prologue-part2.js）だけを確かめる
    await page.addLocatorHandler(page.locator('#contractorRankUpOverlay:not(.hidden)'),async()=>{await page.locator('#contractorRankUpOverlay button').click()});
    await page.goto('http://127.0.0.1:4219/?legacy=1',{waitUntil:'networkidle'});await page.locator('#titleScreen').dblclick();
    const ids=await page.evaluate(slot=>{

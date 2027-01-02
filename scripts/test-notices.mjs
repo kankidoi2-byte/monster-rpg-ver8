@@ -24,6 +24,7 @@ const context = {
   show(id) { context.shownScreen = id; }
 };
 vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(root,'js/data.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/update-releases.js'), 'utf8'), context);
 vm.runInContext(`${source}\nglobalThis.__gameNotices = GAME_NOTICES;\nglobalThis.__noticeCategories = NOTICE_CATEGORIES;`, context);
 
@@ -87,6 +88,7 @@ expect(context.hasUnreadGameNotice(), 'latest notice should be unread on first v
 expect(preview.innerHTML.includes('お知らせ') && preview.innerHTML.includes('data-notice-unread') && preview.innerHTML.includes('showNotices()'), 'compact home notice must retain navigation and unread indicator');
 expect(unreadIndicator.hidden === false, 'unread indicator should be visible before opening notices');
 context.showNotices();
+expect(!/アニマ[・やと]アニマ/.test(list.innerHTML),'historical notice display avoids awkward duplicate replacements');
 expect(context.shownScreen === 'notices', 'notice action does not open the notice screen');
 expect(list.innerHTML.includes(notices[0].title) && list.innerHTML.includes(notices.at(-1).title), 'notice history does not render all entries');
 expect(storage.get('mb_notice_last_seen_v1') === notices[0].id, 'opening notices does not store the latest notice id');

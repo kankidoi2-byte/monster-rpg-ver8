@@ -29,7 +29,8 @@ function prologuePart2Write(mutate,onSaved){
       prologuePart2Retry=attempt;
       prologuePart2StopText();
       show('prologuePart2');
-      prologuePart2Root().innerHTML='<p role="alert">進行を保存できませんでした。</p><button type="button" onclick="prologuePart2RetrySave()">保存を再試行</button>';
+      if(typeof dismissUiNotice==='function')dismissUiNotice();
+      prologuePart2Root().innerHTML='<div class="panel"><p role="alert">進行を保存できませんでした。</p><button type="button" onclick="prologuePart2RetrySave()">保存を再試行</button></div>';
       return false;
     }
     prologuePart2Retry=null;
@@ -52,7 +53,7 @@ function prologuePart2Index(episode,context=prologuePart2Ui){
   while(episode.steps[index]?.presentation==='skip'||context.replay&&prologuePart2AutomaticMilestone(episode.steps[index]))index++;
   return index;
 }
-function prologuePart2Step(){const ep=prologuePart2UiEpisode();return ep?.steps[prologuePart2Index(ep)];}
+function prologuePart2Step(){if(prologuePart2Ui?.hosted)return prologuePart2Ui.hosted.step;const ep=prologuePart2UiEpisode();return ep?.steps[prologuePart2Index(ep)];}
 function prologuePart2ApplyMilestone(step){
   const {grants,evidence}=save.prologuePart2;
   if(step.action==='evidence'){
@@ -75,6 +76,7 @@ function prologuePart2SetNext(episode,position){
 }
 function prologuePart2AdvanceEvent(expectedId,{mutate,onSaved}={}){
   const context=prologuePart2Ui,episode=prologuePart2UiEpisode(context);
+  if(context?.hosted)return prologueV2HostedAdvance(context,expectedId,{mutate,onSaved});
   if(!episode||context.identity!==saveTransactionIdentity()||prologuePart2Retry)return false;
   const index=prologuePart2Index(episode),step=episode.steps[index];
   if(!step||step.id!==expectedId||step.kind==='complete')return false;
@@ -150,6 +152,7 @@ function prologuePart2ScreenChanged(id){
   if(id!=='partySet')prologuePart2PartyReturn=false;
 }
 function prologuePart2Return(){
+  if(prologuePart2Ui?.hosted)return prologueV2HostedReturn();
   if(!prologuePart2Ui||prologuePart2Ui.identity!==saveTransactionIdentity())return openStoryMode();
   show('prologuePart2',{readOnlyStoryReplay:Boolean(prologuePart2Ui.tutorialReplay)});
   renderProloguePart2();
@@ -183,7 +186,8 @@ function prologuePart2ResolveText(step){
     const bought=prologuePart2EpisodeState('pb_08').shopPurchased===true;
     return step.variants?.[bought?'purchased':'notPurchased']||'';
   }
-  return prologuePart2PlayerText(step.narrationText??step.text);
+  const text=step.narrationText??step.text;
+  return prologuePart2PlayerText(step.kind==="system"?animaDisplayText(text):text);
 }
 function prologuePart2Log(){
   const ui=prologuePart2Ui,log=document.getElementById('prologuePart2Log');
@@ -256,6 +260,7 @@ function prologuePart2Complete(){
 }
 function prologuePart2GoHome(){prologuePart2Ui=null;show('home');}
 function prologuePart2BattleCallbacks(episode,step,battle){
+  let scrollGranted=false;
   return {
     loanHealAvailable:()=>episode.id==='pb_09'&&!save.prologuePart2.grants.pb09LoanHealUsed,
     onLoanHeal(finish){
@@ -269,7 +274,9 @@ function prologuePart2BattleCallbacks(episode,step,battle){
         if(kind==='victory'){
           if(!state.wonBattleIds.includes(battle.id))state.wonBattleIds.push(battle.id);
           state.rewardTargetUids=[...(request.participantUids||[])].slice(0,3);
-          if(battle.id==='p2_07_a'&&!save.prologuePart2.grants.pb07Scroll){
+          // A rolled-back attempt must never supply the receipt for a retry.
+          scrollGranted=battle.id==='p2_07_a'&&!save.prologuePart2.grants.pb07Scroll;
+          if(scrollGranted){
             save.items.contract_scroll=(save.items.contract_scroll||0)+1;
             save.prologuePart2.grants.pb07Scroll=true;
           }
@@ -278,9 +285,15 @@ function prologuePart2BattleCallbacks(episode,step,battle){
       },finish);
     },
     onFinished(kind){
-      if(typeof closeProloguePart2Battle==='function')closeProloguePart2Battle();
-      if(kind==='victory')prologuePart2Return();
-      else{
+      if(kind==='victory'){
+        // A successful retry may return here from the save-error screen.
+        if(activeScreenId()!=='battle')show('battle');
+        showStoryVictory({title:'戦闘に勝利！',itemRewards:scrollGranted?[ITEM_BY_ID.contract_scroll.name]:[]},()=>{
+          closeProloguePart2Battle();
+          prologuePart2Return();
+        });
+      }else{
+        closeProloguePart2Battle();
         show('prologuePart2');
         const msg=kind==='retreat'?'無理はしない。道を考え直そう！':'大丈夫、いったん戻ろう。立て直してからだ！';
         prologuePart2Root().innerHTML=`<section class="prologue-part2-finish"><p>グノーシス：${msg}</p><button type="button" onclick="prologuePart2Return()">再挑戦</button><button type="button" onclick="prologuePart2ShowParty()">編成を見直す</button><button type="button" onclick="prologuePart2Leave()">話一覧へ</button></section>`;
@@ -379,6 +392,7 @@ function renderProloguePart2(){
   prologuePart2StopText();
   const ui=prologuePart2Ui,episode=prologuePart2UiEpisode(ui),root=prologuePart2Root();
   if(!root||!episode||ui.identity!==saveTransactionIdentity()||prologuePart2Retry)return;
+  if(ui.hosted)return ui.hosted.done?prologueV2HostedReturn():prologueV2HostedRender(root,ui);
   const index=prologuePart2Index(episode),step=episode.steps[index];
   if(!step)return;
   const background=ui.tutorialReplay?step.background:step.background||episode.background;
@@ -462,12 +476,14 @@ function renderProloguePart2EpisodeCards(){
     return `<article class="story-episode-card is-${state}" data-prologue-episode="${e.id}"><img src="${prologuePart2Escape(e.background)}" alt=""><div class="story-episode-copy"><span>序章 ${prologuePart2Label(e)}</span><h3>${prologuePart2Escape(e.title)}</h3>${available?'':'<p>第6話クリアで第7話を解放</p>'}${action}</div><strong class="story-episode-status">${done?'完了':active?'NEXT':'LOCKED'}</strong></article>`;
   }).join('');
 }
-const PROLOGUE_PART2_OPTION_LABELS={gacha:'キャラクターガチャ',evolution:'特殊進化',rank:'Rank・称号',expedition:'遠征',home:'地上との往復'};
+const PROLOGUE_PART2_OPTION_LABELS={gacha:'アニマガチャ',evolution:'特殊進化',rank:'Rank・称号',expedition:'遠征',home:'地上との往復'};
 let prologuePart2Optional=null;
+// 前の序章か、いまの序章の同じ場面（第16話・終幕）まで進んでいれば開く。
+function prologuePart2RouteOpen(id){return prologuePart2EpisodeState(id).completed||typeof prologueV2Done==='function'&&prologueV2Done(id==='pb_ep'?36:16);}
 function prologuePart2OptionalButtons(location){
   if(!prologuePart2Available())return '';
   const routes=prologuePart2Data()?.optionalRoutes||[];
-  return routes.filter(r=>r.location===location&&PROLOGUE_PART2_OPTION_LABELS[r.id]&&(!r.afterEpisode||prologuePart2EpisodeState(r.afterEpisode).completed)).map(r=>
+  return routes.filter(r=>r.location===location&&PROLOGUE_PART2_OPTION_LABELS[r.id]&&(!r.afterEpisode||prologuePart2RouteOpen(r.afterEpisode))).map(r=>
     `<button type="button" onclick="prologuePart2OpenOptional('${r.id}')">${PROLOGUE_PART2_OPTION_LABELS[r.id]}を詳しく聞く</button>`).join('');
 }
 function prologuePart2RenderOptionalEntry(screen){
@@ -483,7 +499,7 @@ function prologuePart2RenderOptionalEntry(screen){
 function prologuePart2OpenOptional(id){
   const route=prologuePart2Data()?.optionalRoutes?.find(r=>r.id===id);
   const d=document.getElementById('prologuePart2Optional');
-  if(!d||!route||!PROLOGUE_PART2_OPTION_LABELS[id]||!prologuePart2Available()||(route.afterEpisode&&!prologuePart2EpisodeState(route.afterEpisode).completed))return false;
+  if(!d||!route||!PROLOGUE_PART2_OPTION_LABELS[id]||!prologuePart2Available()||(route.afterEpisode&&!prologuePart2RouteOpen(route.afterEpisode)))return false;
   const cards=route.cardIds.map(id=>prologuePart2Data().optionalCards.find(c=>c.id===id&&c.display)).filter(Boolean);
   prologuePart2Optional={route,cards,index:0,identity:saveTransactionIdentity()};
   if(!d.open)d.showModal();

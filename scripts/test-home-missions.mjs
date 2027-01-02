@@ -4,16 +4,17 @@ import vm from 'node:vm';
 import {runtime} from '../tools/balance-audit/runtime.mjs';
 const r=runtime({save:s=>s+'\nglobalThis.realSaveGame=saveGame;'});
 r.context.console={...console,error(){}};
+vm.runInContext(fs.readFileSync(new URL('../js/missions-data.js',import.meta.url),'utf8'),r.context);
 vm.runInContext(fs.readFileSync(new URL('../js/home-missions.js',import.meta.url),'utf8'),r.context);
 r.run(`saveGame=realSaveGame;save=initSave();save.coins=25;saveGame();var resourcePaints=0;updateAppResourceBar=()=>resourcePaints++;renderHome=()=>{throw Error('must not rerender home')};`);
 assert.equal(r.run('homeMissionRows().filter(x=>x.state==="ready").length'),0);
 assert.equal(r.run('claimHomeMission("prologue_clear")'),false);
 r.run('save.prologuePart2.completed=true');
-assert.equal(r.run('homeMissionRows()[0].state'),'locked','part2 is not the literal flag');
+assert.equal(r.run('homeMissionRows().find(x=>x.id==="prologue_clear").state'),'locked','part2 is not the literal flag');
 r.run('save.progress.tutorial.prologueCompleted=true');
-assert.equal(r.run('homeMissionRows()[0].state'),'ready','older saves may have the completion flag only in tutorial');
+assert.equal(r.run('homeMissionRows().find(x=>x.id==="prologue_clear").state'),'ready','older saves may have the completion flag only in tutorial');
 r.run('save.progress.storyFlags.prologueCompleted=false');
-assert.equal(r.run('homeMissionRows()[0].state'),'locked','an explicit story flag takes precedence');
+assert.equal(r.run('homeMissionRows().find(x=>x.id==="prologue_clear").state'),'locked','an explicit story flag takes precedence');
 r.run('save.progress.storyFlags.prologueCompleted=true;saveGame()');
 assert.equal(r.run('claimHomeMission("prologue_clear")'),true);
 assert.equal(r.run('save.coins'),525);
@@ -73,3 +74,97 @@ r.run('currentStoryEpisode=()=>({number:"<img>"})');assert.equal(r.run('homeMiss
 
 // DOM-only previews can implement the element without the dialog methods.
 delete sheet.close;assert.doesNotThrow(()=>r.run("closeHomeMissions()"));
+
+// Chain rules. Insert a future row only in an isolated VM.
+const test=runtime({save:s=>s+'\nglobalThis.persistMissions=saveGame;'});
+const read=name=>fs.readFileSync(new URL('../js/'+name+'.js',import.meta.url),'utf8');
+const run=test.run;
+run(read('missions-data'));
+run(read('map-story-data'));
+run(read('contractor-rank'));
+run(read('home-missions'));
+run(`saveGame=persistMissions;save=initSave();saveGame();
+  var rows=()=>homeMissionRows(),findMission=id=>rows().find(m=>m.id===id),
+      claimable=()=>rows().filter(m=>m.state==='ready').length;`);
+assert.equal(run('new Set(HOME_MISSIONS.map(m=>m.id)).size'),27);
+assert.equal(run('rows().filter(m=>!m.hidden&&m.order===1).length'),5);
+assert.equal(run('rows().length'),8);
+assert.equal(run('rows().filter(m=>m.hidden).every(m=>{const s=missionMarkup(m);return s.includes("？？？")&&!s.includes(m.name)&&!s.includes(m.id)&&!s.includes("mission-progress")})'),true);
+assert.equal(run('claimHomeMission("maps_5")'),false);
+run(`save.coins=73;save.homeMissions={version:1,claimedIds:['prologue_clear','alchemy_once'],alchemyCount:1};
+save.caught=M.filter(m=>!isCharacterUnit(m)).slice(0,25).map(m=>m.id);
+save.instances=[{uid:'old',id:'freigal',level:60,exp:0}];
+save.skillCards=Object.fromEntries(SKILL110_IDS.slice(0,10).map(id=>[id,1]));
+save.expeditions.completedCount=3;
+save.materialQuest.clearedDifficultyIds=['d1'];
+save.contractor.recentExp=[{source:'evolution',amount:1}];
+save.autoBattle.defeated={'grassland:d2':['slime','goblin'],'forest:d2':['slime']};
+save.worldMap.history=[{key:'crisis',outcome:'skip'},{key:'golden_land',outcome:'defeat'}];
+repairSave(save);repairSave(save);saveGame();`);
+assert.equal(run('save.homeMissions.winsByMap.grassland'),1);
+assert.equal(run('save.homeMissions.winsByDifficulty.d2'),2);
+assert.equal(run('save.homeMissions.winsByDifficulty.extreme'),undefined);
+assert.equal(run('findMission("reach_gold").state'),'ready');
+assert.equal(run(`normalizeHomeMissions(null,{contractor:{expEventIds:['boss:first:false_dragon_alfa'],recentExp:[{source:'battle_extreme',amount:5}]},worldMap:{history:[{key:'rift',outcome:'defeat'}]}}).winsByDifficulty.extreme`),1);
+assert.equal(run(`normalizeHomeMissions(null,{mapDex:['golden_land'],saveMeta:{migrations:['v1_to_v2_map_dex']}}).goldenLandReached`),false);
+assert.equal(run('!!findMission("map_story_once")&&!!findMission("evolve_once")'),true);
+assert.equal(run('claimHomeMission("prologue_clear")||claimHomeMission("alchemy_once")'),false);
+assert.equal(run('save.coins'),73);
+assert.equal(run('claimHomeMission("level_60")'),false);
+for(const id of ['dex_10','cards_10','dex_25','evolve_once','expedition_3','material_once','level_60']){
+  assert.equal(run(`findMission("${id}").state`),'ready',id);
+  assert.equal(run(`claimHomeMission("${id}")`),true,id);
+  assert.equal(run(`claimHomeMission("${id}")`),false,id);
+}
+assert.equal(run('save.items.kilo_data'),3);
+assert.equal(run('save.items.mega_data'),2);
+run(`save=loadSave();updateHomeMissionBadge()`);
+assert.equal(run('findMission("level_60").state'),'claimed');
+assert.equal(run('Number(document.getElementById("homeMissionCount").textContent)'),run('claimable()'));
+run(`save=initSave();var request={worldMapExploration:true,mapId:'grassland',difficultyId:'d2'};
+for(const source of ['material_quest','map_story','prologue_part2','tutorial'])recordMissionVictory({...request,source});
+recordMissionVictory({...request,worldMapExploration:false});
+recordMissionVictory({...request,worldMapResultRecorded:true});`);
+assert.equal(run('save.homeMissions.winsByMap.grassland'),undefined);
+run(`recordMissionVictory({...request,overtier:'nushi',missionItemUsed:true});
+recordMissionVictory({...request,overtier:'nushi'});
+recordMissionVictory({...request,overtier:'stronger'});`);
+assert.equal(run('save.homeMissions.noItemNushiWins'),1);
+assert.equal(run('save.homeMissions.nushiWins'),2);
+assert.equal(run('save.homeMissions.strongerWins'),1);
+assert.equal(run('findMission("nushi_clean").state'),'ready');
+assert.equal(run('claimHomeMission("grassland_3")'),true);
+assert.equal(run('findMission("maps_5").current'),1);
+run(`save=initSave();save.caught=M.filter(m=>!isCharacterUnit(m)).map(m=>m.id);
+save.instances=[{uid:'best',id:'freigal',level:100,exp:0}];
+save.skillCards=Object.fromEntries(SKILL110_IDS.slice(0,10).map(id=>[id,1]));
+save.expeditions.completedCount=3;save.materialQuest.clearedDifficultyIds=['d2'];
+save.progress.storyFlags.prologueCompleted=true;save.prologuePart2.completed=true;
+for(const e of MAP_STORIES[0].episodes)save.mapStories[MAP_STORIES[0].id].episodes[e.id]={completed:true};
+Object.assign(save.homeMissions,{alchemyCount:1,evolutionCount:1,nb:42,claimedIds:[],
+  winsByMap:Object.fromEntries(MAPS.map(m=>[m.id,3])),winsByDifficulty:{d2:5,d3:10,d4:1,d5:1,extreme:1},
+  strongerWins:1,nushiWins:1,noItemNushiWins:1,goldenLandReached:true});
+saveGame();`);
+assert.equal(run('claimable()'),8);
+for(let i=0;i<6;i++)assert.equal(run('claimAllHomeMissions()'),true);
+assert.equal(run('save.homeMissions.claimedIds.length'),27);
+assert.equal(run('claimAllHomeMissions()'),false);
+assert.equal(run('save.coins'),3700);
+assert.equal(run('save.items.gold_dust'),6);
+assert.equal(run('save.items.revive_drop'),4);
+assert.equal(run('save.items.strong_incense'),3);
+assert.equal(run('save.items.max_potion'),5);
+assert.equal(run('save.items.full_heal'),4);
+assert.equal(run('CONTRACTOR_TITLE_CATALOG.filter(t=>t.category==="mission"&&equipContractorTitle(t.id)).length'),5);
+assert.equal(run('saveGame();save=loadSave();equippedContractorTitle().id'),'mission_finale');
+assert.equal(run('save.homeMissions.nb'),42);
+assert.equal(run('claimable()'),0);
+const future=runtime();
+future.run(read('missions-data').replace('return Object.freeze([',`return Object.freeze([
+  step('explore',6,'fixture','fixture','maps',2,'マップ',coins(1),'2027-01-04'),`));
+future.run(read('home-missions'));
+future.run(`save=initSave();missionGroup='explore';save.homeMissions.claimedIds=HOME_MISSIONS.filter(m=>m.group==='explore'&&m.order<6).map(m=>m.id);
+document.getElementById('homeMissionsSheet').open=true;renderHomeMissions()`);
+assert.match(future.run("document.getElementById('homeMissionsList').innerHTML"),/NEW/);
+assert.equal(future.run('homeMissionRows().find(m=>m.id==="fixture").isNew'),false);
+console.log('PASS chains: 27 receipts, evidence, hidden rows, rewards, badge, titles, reload and data-only NEW');

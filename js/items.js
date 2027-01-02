@@ -24,7 +24,7 @@ function renderShop() {
       ${SHOP_ITEMS.filter(it => it.shop !== false).map(it => `
         <article class="shop-item-card">
           <h2>${itemInlineVisual(it)} ${it.name}</h2>
-          <p>${it.desc}</p>
+          <p>${animaDisplayText(it.desc)}</p>
           <strong>コイン ${it.price}枚</strong>
           <p class="small">所持数：${save.items[it.id]||0}個</p>
           <button type="button" data-shop-buy="${it.id}" onclick="${directBuy?'buyItem':'openShopQuantity'}('${it.id}')">購入</button>
@@ -382,7 +382,7 @@ function renderBattleItemSelect(){
   list.innerHTML = loan+`<p>対象：${typeof battleUiEscape==='function'?battleUiEscape(player?.name||'前衛'):player?.name||'前衛'} / HP ${pHp} / ${playerMaxHp()}。</p>` + SHOP_ITEMS.filter(it=>it.usableInBattle&&!it.contract).map(it=>`
     <div class="item-card">
       <h2>${itemInlineVisual(it)} ${it.name} ×${save.items[it.id]||0}</h2>
-      <p>${it.battleDesc || it.desc}</p>
+      <p>${animaDisplayText(it.battleDesc || it.desc)}</p>
       <p>${battleItemUnavailableReason(it.id)||'使用可能・前衛に使用'}</p>
       <button ${battleItemUnavailableReason(it.id)?'disabled':''} onclick="${it.contract ? `askUseContractScroll('${it.id}')` : `useBattleItemFromMenu('${it.id}')`}">使う</button>
     </div>`).join('');
@@ -406,6 +406,7 @@ function battleItemTargetReason(id,index){
   return '';
 }
 function applyBattleItemEffect(id,index){
+  if(typeof activeHuntRequest!=='undefined'&&activeHuntRequest?.worldMapExploration)activeHuntRequest.missionItemUsed=true;
   const entry=partyBattle[index],active=index===activePartyIdx;
   const cures=BATTLE_ITEM_CURES[id];
   if(cures){const actor=tacticalCombatant(true);for(const k of cures){actor[k]=0;if(k==='poison'&&actor.status==='poison')actor.status=null;}return;}
@@ -469,7 +470,7 @@ function battleItemEnemyTurn(){
   busy=true;startBattleTurn();renderBattleInputState();
   if(multiBattle?.active){const actions=aliveMultiEnemies().map(actor=>{const delayed=consumeKokoroLinkEnemyActionDelay(actor.id),next=nextEnemyMoveWithKokoroLinkForesight(actor.id,actor.mon);return {kind:'enemy',actorId:actor.id,speed:delayed?-Infinity:multiEnemyKokoroLinkSpeed(actor),move:next.move};}).sort((a,b)=>b.speed-a.speed||Math.random()-.5);runMultiActions(actions,0);return;}
   const token=mapStoryBattleToken(),actor=enemy,next=nextEnemyMoveWithKokoroLinkForesight(singleEnemyKokoroLinkKey(),enemy);consumeKokoroLinkEnemyActionDelay(singleEnemyKokoroLinkKey());
-  (async()=>{await battleMotionDelay(300);if(!mapStoryTokenValid(token))return;await performAction(actor,player,next.move,false);if(!mapStoryTokenValid(token))return;if(eHp<=0){win();return;}if(pHp<=0&&!switchPartyMember())return;finishTurnWithPoison();})();
+  (async()=>{await battleMotionDelay(300);if(!mapStoryTokenValid(token))return;await performAction(actor,player,next.move,false);if(!mapStoryTokenValid(token))return;if(eHp<=0){win();return;}if(pHp<=0&&!(await switchPartyMember()))return;if(!mapStoryTokenValid(token))return;finishTurnWithPoison();})();
 }
 function chooseDefaultContractItem(){
   ensureContractScrollItem();

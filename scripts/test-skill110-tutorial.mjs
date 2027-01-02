@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {runtime} from '../tools/balance-audit/runtime.mjs';
 const r=runtime(),run=r.run;
 const source=fs.readFileSync(new URL('../js/tutorial.js',import.meta.url),'utf8');
-const helpers=source.slice(source.indexOf('function tutorialStellaSkillCard()'),source.indexOf('function tutorialFirstHuntIsPending'));
+const helpers=source.slice(source.indexOf('function tutorialThirdMemberRoot()'),source.indexOf('function tutorialInitialPartyReady'))+source.slice(source.indexOf('function tutorialStellaSkillCard()'),source.indexOf('function tutorialFirstHuntIsPending'));
 // Real data/core/save/equipment actions, with only the visual spotlight and flow navigation observed.
 run(`var TUTORIAL_STELLA_SKILL_ID='s110_041',tutorialStellaCardBusy=false;
 var step='stella_skill_unequip',advanceCount=0,retargetCount=0,domGeneration=0,spotlightGeneration=0;

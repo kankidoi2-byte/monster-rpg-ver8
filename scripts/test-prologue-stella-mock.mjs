@@ -67,7 +67,7 @@ assert.ok(rules.includes("handleTutorialBattleAction(tutorialAction,{move:player
 const win=flow.slice(flow.indexOf('function win()'));
 assert.ok(win.indexOf('completeTutorialStellaMockVictory')<win.indexOf('if (battleRewardGranted) return;'),'mock victory must settle before normal rewards');
 assert.ok(tutorial.includes("title:'ステラに勝利'")&&tutorial.includes('この戦闘では通常の討伐報酬・契約判定は発生しません。'),'mock victory must explicitly grant no normal battle reward');
-assert.ok(tutorial.includes("setTutorialStep(cleared?'stella_mock_victory':'stella_mock_battle')"),'victory and retry must persist different safe checkpoints');
+assert.ok(tutorial.includes("persistTutorialStep('stella_mock_victory'")&&tutorial.includes("setTutorialStep('stella_mock_battle')"),'victory and retry must persist different safe checkpoints');
 assert.ok(tutorial.includes("resumeTutorialMainFlowAfterEvent(cleared?'stella_mock_victory':'stella_mock_retry'"),'victory, defeat, retreat, and invalid clear must route deterministically');
 
 for(const file of ['tutorial.js','skills.js','battle-rules.js','battle-flow.js']){
@@ -83,6 +83,7 @@ const saved={status:'in_progress',replaying:false};const resumed=[];let writes=0
 const outcomes=vm.createContext({
   tutorialBattleSession:{active:true,kind:'stella_mock',advantageUsed:false,enemyQueue:[]},
   currentTutorialState:()=>saved,setTutorialStep:id=>saved.stepId=id,
+  activeHuntRequest:{},saveTransactionIdentity:()=>1,persistTutorialStep:id=>{saved.stepId=id;writes++;return true;},
   saveGame:()=>{writes++;return true;},endPartyRecovery(){},
   resumeTutorialMainFlowAfterEvent:id=>resumed.push(id)
 });

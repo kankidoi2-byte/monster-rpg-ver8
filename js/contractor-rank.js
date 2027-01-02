@@ -17,11 +17,13 @@ const CONTRACTOR_ACTION_EXP = Object.freeze({
 });
 
 const CONTRACTOR_TITLE_CATALOG = Object.freeze([
+  ...(typeof HOME_MISSIONS==='undefined'?[]:HOME_MISSIONS.filter(m=>m.reward.kind==='title')
+    .map(({reward})=>Object.freeze({id:reward.id,name:reward.name,category:'mission',description:''}))),
   Object.freeze({id:'rank_05_full_contractor',name:'一人前の契約者',category:'rank',rank:5,description:'契約者として確かな一歩を刻んだ証。'}),
   Object.freeze({id:'rank_10_veteran_contractor',name:'熟練契約者',category:'rank',rank:10,description:'数多くの経験を積んだ契約者の証。'}),
   Object.freeze({id:'rank_15_advanced_contractor',name:'上級契約者',category:'rank',rank:15,description:'卓越した経験を備えた契約者の証。'}),
   Object.freeze({id:'rank_20_contract_master',name:'契約の達人',category:'rank',rank:20,description:'契約の道を深く究めた者の証。'}),
-  Object.freeze({id:'rank_30_hundred_beasts',name:'百獣の契約者',category:'rank',rank:30,description:'多くのモンスターと縁を結んだ者の証。'}),
+  Object.freeze({id:'rank_30_hundred_beasts',name:'百獣の契約者',category:'rank',rank:30,description:'多くのアニマと縁を結んだ者の証。'}),
   Object.freeze({id:'rank_40_legendary_contractor',name:'伝説の契約者',category:'rank',rank:40,description:'その歩みが伝説として語られる契約者の証。'}),
   Object.freeze({id:'rank_50_star_binder',name:'星を結ぶ契約者',category:'rank',rank:50,description:'星々を結ぶほどの契約を成し遂げた者の証。'})
 ]);

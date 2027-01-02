@@ -12,6 +12,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.route('**/js/prologue-v2*',r=>r.fulfill({contentType:'text/javascript',body:''})); // 借りている側の手順（tutorial.js・prologue-part2.js）だけを確かめる
  const boot=async()=>{await page.goto('http://127.0.0.1:4387/?legacy=1');await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});};
  await boot();
  const openingPortrait=page.locator('#tutorialCast img.is-speaking');
@@ -73,7 +74,7 @@ try{
  const condensed=await page.evaluate(()=>PROLOGUE_STORY_EPISODES.flatMap(e=>storyPrologueReplayEpisode(e.id).steps)
   .filter(s=>Object.hasOwn(PROLOGUE_REPLAY_GUIDANCE_START,s.sourceId)).map(s=>[s.sourceId,s.text]));
  assert.deepEqual(condensed,[
-  ['elna_contract_body','これがエルナの契約体だ！'],
+  ['elna_contract_body','これがエルナのアニマだ！'],
   ['home_requests','エルナを助けたことを報告しに行こう！'],
   ['request_accept','救援が依頼として認められたぞ！'],
   ['lumina_world_map_visit','魔法使いは学園の地下へ行ったぞ。'],
@@ -202,8 +203,10 @@ try{
   for(let i=0;i<6&&await page.locator('#battle').isVisible();i++){
    await page.locator('#battleSkillButton').click();
    await page.locator('#commands .skill-button').first().click();
-   await page.waitForFunction(()=>!busy||activeScreenId()!=='battle');
+   await page.waitForFunction(()=>!busy||battleRewardGranted||activeScreenId()!=='battle');
+   if(await page.evaluate(()=>battleRewardGranted))break;
   }
+  await page.getByRole('button',{name:'物語へ進む',exact:true}).click();
   await confirmScene.waitFor({state:'visible'});
   const actual=await page.evaluate(()=>window.__actualStorySlime);
   assert(actual&&actual.turns>=2&&actual.name!==originalLead&&actual.hp<actual.maxHp,JSON.stringify({actual,originalLead}));
@@ -511,8 +514,10 @@ try{
   for(let i=0;i<8&&await page.locator('#battle').isVisible();i++){
    await page.locator('#battleSkillButton').click();
    await page.locator('#commands .skill-button').first().click();
-   await page.waitForFunction(()=>!busy||activeScreenId()!=='battle');
+   await page.waitForFunction(()=>!busy||battleRewardGranted||activeScreenId()!=='battle');
+   if(await page.evaluate(()=>battleRewardGranted))break;
   }
+  await page.getByRole('button',{name:'物語へ進む',exact:true}).click();
   assert(await page.locator('#prologuePart2').isVisible(),'battle must complete through the usual outcome return');
  }
  await assertPreparation('ネメス','契約不可');

@@ -84,7 +84,7 @@ nemesion:Object.freeze({
   layout:Object.freeze({x:0.5,y:1,scale:1}),
   sourceBounds:Object.freeze({width:960,height:960,x:57,y:64,right:906,bottom:895})
 }),doom_nemesion:Object.freeze({
-  src:'images/monsters/motion/doom_nemesion_v5_720_alpha.webm',poster:'images/monsters/motion/doom_nemesion_v5_static.webp',
+  src:'images/monsters/motion/doom_nemesion_v5_720_alpha.webm',poster:'images/monsters/motion/doom_nemesion_v6_static.webp',
   type:'video/webm; codecs="vp9"',allyFlip:true,enemyFlip:false,
   layout:Object.freeze({x:0.5,y:1,scale:1.2}),
   sourceBounds:Object.freeze({width:960,height:960,x:55,y:122,right:944,bottom:822})
@@ -303,7 +303,7 @@ kimeragna_apex:Object.freeze({
 })});
 // Full-body character cutouts share the monster geometry, without video decoders.
 // Keep card/encyclopedia artwork in IMG; these assets belong to home and battle.
-const BATTLE_STATIC_MEDIA=Object.freeze(Object.fromEntries([
+const BATTLE_STATIC_MEDIA=Object.freeze({...Object.fromEntries([
   ['elna_beginner','20261104',1254,1254,153,4,875,1251],
   ['elna_middle','20261104',1024,1536,17,20,998,1498],
   ['elna_advanced','20261104',1024,1536,14,30,1011,1479],
@@ -360,14 +360,24 @@ const BATTLE_STATIC_MEDIA=Object.freeze(Object.fromEntries([
   // Human characters keep one stature across growth stages.
   layout:Object.freeze({x:0.5,y:1,scale:0.75}),
   sourceBounds:Object.freeze({width,height,x,y,right,bottom})
-})])));
+})])),
+// The video in BATTLE_IDLE_MEDIA shows this dragon's former look, so the still takes its place wherever the puppet cannot run.
+false_dragon_alfa:Object.freeze({
+  poster:'images/monsters/motion/false_dragon_alfa_v3_static.webp',
+  allyFlip:true,enemyFlip:false,
+  layout:Object.freeze({x:0.5,y:1,scale:1.2}),
+  sourceBounds:Object.freeze({width:960,height:960,x:30,y:62,right:930,bottom:882})
+})
+});
 // Puppet idle motion (one JSON + one atlas per unit, see js/idle-puppet.js). Adding a unit
 // takes two files and one line here. Without GPU WebGL the video or still above is used.
 const IDLE_PUPPET_DATA=Object.freeze({
   elna_beginner:'images/monsters/puppet/elna_beginner_v1.json',
   elna_middle:'images/monsters/puppet/elna_middle_v1.json',
   freigal:'images/monsters/puppet/freigal_v1.json',
-  kimeragna:'images/monsters/puppet/kimeragna_v1.json'
+  kimeragna:'images/monsters/puppet/kimeragna_v1.json',
+  doom_nemesion:'images/monsters/puppet/doom_nemesion_v1.json',
+  false_dragon_alfa:'images/monsters/puppet/false_dragon_alfa_v1.json'
 });
 const idlePuppetConfigs=new Map();
 function battleDisplayMedia(id){

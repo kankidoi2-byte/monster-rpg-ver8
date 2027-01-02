@@ -1,3 +1,4 @@
+import {enterTitle} from './prologue-e2e/evidence.mjs';
 // Usage: node scripts/test-pwa-browser.mjs /absolute/path/to/assembled-site
 // Isolated origin and synthetic profile. Network loss also stops responses to the worker itself.
 import assert from 'node:assert/strict';
@@ -23,6 +24,7 @@ for(const file of ['sound-manifest.json',...Object.values(sounds.bgm).map(s=>s.f
   assert(inventory.rows.some(r=>r.p===file&&r.lazy),file+' must stay available for on-demand and offline downloads');
 }
 let online=true,revision=0;
+const inventoryRequests=[0,0,0,0];
 const mime={js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',html:'text/html',css:'text/css',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',webm:'video/webm',mp4:'video/mp4',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',png:'image/png'};
 const server=http.createServer((q,r)=>{
   const p=decodeURIComponent(new URL(q.url,'http://local').pathname);
@@ -36,6 +38,7 @@ const server=http.createServer((q,r)=>{
   if(revision&&(name==='index.html'||name==='pwa-assets.js')){
     const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('</head>','<meta name="fixture-release" content="'+revision+'"></head>');
     if(name==='index.html'){r.end(html);return;}
+    inventoryRequests[revision]++;
     const n=Buffer.byteLength(html),h=createHash('sha256').update(html).digest('hex'),delta=n-inventory.rows.find(row=>row.p==='index.html').n;
     r.end('self.PWA_ASSETS='+JSON.stringify({...inventory,initial:inventory.initial+delta,total:inventory.total+delta,version:'fixture-'+revision,
       rows:inventory.rows.map(row=>row.p==='index.html'?{...row,n,h}:row.p===movie?{...row,p:renamed}:row)})+';');return;
@@ -43,10 +46,13 @@ const server=http.createServer((q,r)=>{
   fs.createReadStream(file).on('error',()=>r.destroy()).pipe(r);
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
-let browser;try{
- browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--autoplay-policy=no-user-gesture-required']});
- const ctx=await browser.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
- const page=await ctx.newPage();page.setDefaultTimeout(12000);
+// Use a new, automatically removed on-disk profile for each run. During
+// installation the full media cache and both shell versions coexist.
+let ctx;try{
+ ctx=await chromium.launchPersistentContext('',{
+   executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,
+   args:['--autoplay-policy=no-user-gesture-required'],viewport:{width:412,height:915},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ const page=ctx.pages()[0]??await ctx.newPage();page.setDefaultTimeout(12000);
  const feedback=new Set(),seen=[],acks=new Set();let loseReply=true;
  await ctx.route('**/*',async r=>{
    const u=new URL(r.request().url());if(u.origin===origin)return r.continue();
@@ -65,7 +71,7 @@ let browser;try{
  page.on('domcontentloaded',()=>{void signal(!online).catch(()=>{});});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- const enter=async()=>{await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});};
+ const enter=async()=>{await enterTitle(page);};
  const checkControl=()=>page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:120000});
  await page.goto(origin+scope);await checkControl();
  assert.equal(await page.evaluate(()=>GameAudio.debugState().unlocked),false);
@@ -124,7 +130,7 @@ let browser;try{
  await page.evaluate(()=>openMapStory('grassland_whose'));const story=page.locator('#mapStoryContent');
  for(const label of ['第1話を始める','会話スキップ','戦闘開始'])await story.getByRole('button',{name:label}).click();
  await page.locator('#battleSkillButton').click();await page.locator('#commands .skill-button').first().click();
- await page.getByRole('button',{name:'物語の続きを見る'}).click({timeout:30000});
+ await page.getByRole('button',{name:'物語へ進む'}).click({timeout:30000});
  for(const label of ['会話スキップ','第1話を終える'])await story.getByRole('button',{name:label}).click();
  assert(await page.evaluate(()=>mapStoryState().episodes.gl_01.completed));console.log('PASS offline battle and story episode');
  const uid=await page.evaluate(()=>{const fast=addInstance('aquaron',13,needExp(13)-1,{evolutionOffset:-2});save.items.giga_data=2;if(!saveGame())throw Error();show('party');return fast.uid;});
@@ -179,12 +185,96 @@ let browser;try{
  await page.reload();await page.locator('#titleScreen').waitFor();
  await second.close();await page.locator('meta[name="fixture-release"][content="1"]').waitFor({state:'attached',timeout:120000});
  await checkControl();await page.locator('#titleScreen').waitFor();
+ // A controller may already exist before the reloaded page's load handler has
+ // registered its updatefound listener. Do not cut the network during registration.
+ await page.waitForLoadState('load');
+ await page.waitForFunction(()=>document.querySelector('#pwaSize')?.textContent.includes('MB') &&
+   document.querySelector('#pwaDownload')?.disabled===false,null,{timeout:60000});
+ // Finish any navigation-triggered check against the unchanged server.
+ // No network toggle or revision change while Chromium still has an update in flight.
+ const settled=async()=>{
+   await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+   await page.waitForFunction(async()=>{
+     const r=await navigator.serviceWorker.getRegistration();
+     return r?.active?.state==='activated' && navigator.serviceWorker.controller===r.active &&
+       !r.installing && !r.waiting && document.querySelector('meta[name="fixture-release"]')?.content==='1';
+   });
+ };
+ await settled();
  await off(true);assert.equal(await page.evaluate(async p=>(await fetch(p,{headers:{Range:'bytes=1-1'}})).status,renamed),206);
- await off(false);revision++;
- await page.evaluate(()=>{void navigator.serviceWorker.getRegistration().then(r=>r.update());});
- await page.locator('meta[name="fixture-release"][content="2"]').waitFor({state:'attached',timeout:120000});
+ await off(false);
+ await page.waitForFunction(()=>navigator.onLine && document.querySelector('#pwaUpdate')?.disabled===false);
+ await settled();
+ const lifecycle=[];
+ cdp.on('ServiceWorker.workerErrorReported',({errorMessage:e})=>lifecycle.push([e.errorMessage,e.lineNumber]));
+ await cdp.send('ServiceWorker.enable');
+ ctx.on('requestfailed',req=>{
+   if(req.url().startsWith(origin))lifecycle.push([req.url().slice(origin.length),req.failure()?.errorText]);
+ });
+ console.log('Before fixture 2',await page.evaluate(()=>navigator.storage.estimate()));
+ const record=msg=>{if(msg.text().startsWith('PWA probe:'))lifecycle.push(msg.text());};
+ page.on('console',record);
+ await page.evaluate(async()=>{
+   const r=await navigator.serviceWorker.getRegistration();
+   r.addEventListener('updatefound',()=>{
+     const worker=r.installing;
+     if(worker)worker.addEventListener('statechange',()=>console.debug('PWA probe: '+worker.state));
+   });
+   navigator.serviceWorker.addEventListener('controllerchange',()=>console.debug('PWA probe: controllerchange'));
+ });
+ revision++;
+ // Observe a real browser update. Only the game may activate the worker or reload.
+ const secondRelease=page.locator('meta[name="fixture-release"][content="2"]');
+ const deadline=Date.now()+120000;
+ try{
+   await page.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
+   assert(inventoryRequests[2]>0,'Browser did not check fixture 2');
+   await secondRelease.waitFor({state:'attached',timeout:Math.max(1,deadline-Date.now())});
+   await checkControl();
+   await page.locator('#titleScreen').waitFor();
+   await page.waitForFunction(async()=>{
+     const r=await navigator.serviceWorker.getRegistration();
+     return r?.active?.state==='activated' && r.active===navigator.serviceWorker.controller && !r.installing && !r.waiting;
+   });
+ }catch(err){
+   console.log('Update diagnostics',inventoryRequests,lifecycle,await page.evaluate(async()=>{
+     const r=await navigator.serviceWorker.getRegistration();
+     return {storage:await navigator.storage.estimate(),online:navigator.onLine,active:r?.active?.state,waiting:r?.waiting?.state,
+       installing:r?.installing?.state,title:document.body.classList.contains('title-mode'),
+       control:!!navigator.serviceWorker.controller,shell:(await caches.keys()).filter(k=>k.includes('shell:'))};
+   }).catch(()=>null),errors);
+   throw err;
+ }
  assert(await page.locator('#titleScreen').isVisible());
  assert.deepEqual((await page.evaluate(()=>caches.keys())).filter(k=>k.includes('shell:')).map(k=>k.split('shell:')[1]),['fixture-2']);
  console.log('PASS interrupted/resumed full download and delayed update outside title');
+ // Also open a client AFTER the title requests activation, while the worker
+ // is giving the outgoing release time to finish its navigation requests.
+ const joining=await ctx.newPage();
+ revision++;
+ await page.evaluate(()=>{
+   const send=ServiceWorker.prototype.postMessage;
+   ServiceWorker.prototype.postMessage=function(...args){
+     const value=send.apply(this,args);
+     if(args[0]?.type==='activateAtTitle'){
+       window.activationRequested=true;
+       ServiceWorker.prototype.postMessage=send;
+     }
+     return value;
+   };
+   void navigator.serviceWorker.getRegistration().then(r=>r.update());
+ });
+ await page.waitForFunction(()=>window.activationRequested,null,{timeout:120000});
+ await page.waitForTimeout(100);
+ await joining.goto(origin+scope+'english/');
+ await joining.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await page.waitForTimeout(1100);
+ assert.equal(await page.locator('meta[name="fixture-release"]').getAttribute('content'),'2');
+ assert(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting));
+ await joining.close();
+ await page.locator('meta[name="fixture-release"][content="3"]').waitFor({state:'attached',timeout:120000});
+ assert(await page.locator('#titleScreen').isVisible());
+ assert.deepEqual((await page.evaluate(()=>caches.keys())).filter(k=>k.includes('shell:')).map(k=>k.split('shell:')[1]),['fixture-3']);
+ console.log('PASS title re-check protects a game opened during activation');
  assert.deepEqual(errors,[]);console.log('PASS',inventory.initial,inventory.total);
-}finally{await browser?.close();server.closeAllConnections();server.close();}
+}finally{await ctx?.close();server.closeAllConnections();server.close();}

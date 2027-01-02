@@ -5,9 +5,11 @@ import {runMonochromeFlows} from './test-monochrome-flows.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawn,execFileSync} from 'node:child_process';
-const out='artifacts/nonbattle-theme';fs.mkdirSync(out,{recursive:true});
+const animaOnly=process.argv.includes('--anima');
+const out=animaOnly?'artifacts/nonbattle-anima':'artifacts/nonbattle-theme';fs.mkdirSync(out,{recursive:true});
 const manifest={status:'running',baseline:'git ae5e064 runtime, identical isolated fixtures; theme-disabled comparisons additionally test exclusions',screenshotFormat:'JPEG quality 75; full matrix retained',zoomMethod:'CSS zoom 2 plus half-width reflow viewport (not native browser zoom)',cases:[],preservation:[],detailTargets:[],failures:[],flows:[],zoomReachability:[]};
-const origin='http://127.0.0.1:4177';
+const port=animaOnly?'4289':'4177';
+const origin='http://127.0.0.1:'+port;
 let browser,server;
 const baselines=new WeakMap();
 const baselineRef='ae5e064';
@@ -114,15 +116,26 @@ async function capture(page,name,{validate=true}={}){
  entry.mapScrollers=[];
  for(const scroller of await page.locator('.screen.active .wm-map-scroll:visible,.screen.active .roster-chips:visible').all()){
   const geometry=await scroller.evaluate(el=>{
-   const r=el.getBoundingClientRect();return {left:r.left,right:r.right,viewport:innerWidth,overflowX:getComputedStyle(el).overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth};
+   const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+   return {left:r.left,right:r.right,viewport:innerWidth,overflowX:style.overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,
+    anima:el.matches('.roster-chips.anima-filters'),display:style.display};
   });
   verify(geometry.left>=-1&&geometry.right<=geometry.viewport+1,`${name}: map scrolling container fits viewport`);
-  verify(['auto','scroll'].includes(geometry.overflowX),`${name}: map provides horizontal scrolling`);
-  if(geometry.scrollWidth>geometry.clientWidth+1){
-   verify(await scroller.evaluate(el=>{const old=el.scrollLeft;el.scrollLeft=el.scrollWidth;const moved=el.scrollLeft>0;el.scrollLeft=old;return moved;}),`${name}: map horizontal scrolling works`);
+  if(geometry.anima){
+   verify(geometry.display==='grid'&&geometry.scrollWidth<=geometry.clientWidth+1,`${name}: anima filters wrap without horizontal overflow`);
+   verify(await scroller.evaluate(el=>{
+    const controls=[...el.querySelectorAll('button,select')];
+    return controls.length===5&&controls.every(c=>c.offsetWidth>=44&&c.offsetHeight>=44)
+     &&controls.some(c=>c.offsetTop>controls[0].offsetTop);
+   }),`${name}: all five anima filters have usable targets across multiple rows`);
+  }else{
+   verify(['auto','scroll'].includes(geometry.overflowX),`${name}: map provides horizontal scrolling`);
+   if(geometry.scrollWidth>geometry.clientWidth+1){
+    verify(await scroller.evaluate(el=>{const old=el.scrollLeft;el.scrollLeft=el.scrollWidth;const moved=el.scrollLeft>0;el.scrollLeft=old;return moved;}),`${name}: map horizontal scrolling works`);
+   }
   }
   const nodes=[];
-  for(const node of await scroller.locator('button:visible').all()){
+  for(const node of await scroller.locator(geometry.anima?'button:visible,select:visible':'button:visible').all()){
    await node.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
    const measurement=await node.evaluate(async el=>{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -151,7 +164,7 @@ async function capture(page,name,{validate=true}={}){
   await control.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
   entry.firstControl=await control.evaluate(async el=>{
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-   const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+   const r=el.getBoundingClientRect(),hit=(el.getRootNode() instanceof ShadowRoot?el.getRootNode():document).elementFromPoint(r.left+r.width/2,r.top+r.height/2);
    return {text:el.textContent.slice(0,80),width:r.width,height:r.height,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},scrollY,hit:hit?{id:hit.id,tag:hit.tagName,className:hit.className}:null,uncovered:hit===el||el.contains(hit)};
   });
  }
@@ -233,6 +246,12 @@ async function settledStyles(page,selector,options){
    if(Number.isFinite(animation.effect?.getComputedTiming().endTime)&&animation.playState==='running')animation.finish();
   }
  },options.rootOnly);
+ // A fallback font can be stable for several frames while a battle font loads.
+ // Flush layout and wait for the current font set in every theme state.
+ await page.evaluate(async()=>{
+  document.body.getBoundingClientRect();
+  await document.fonts.ready;
+ });
  let previous='',consecutive=0,last;
  for(let frame=0;frame<60;frame++){
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
@@ -273,10 +292,10 @@ async function preservation(page,selector,label,{rootOnly=false}={}){
  manifest.preservation.push({label,selector,rootOnly,nodes:before.length,geometryBefore:before[0]?.geometry,geometryAfter:after[0]?.geometry,geometryRestored:restored[0]?.geometry,roundTripDifferences,differences,result:isolated&&roundTripDifferences.length===0?'PASS':'FAIL',...(!isolated?{stylesBefore:before,stylesAfter:after}:{}),before:`${name}-disabled.jpg`,after:`${name}-enabled.jpg`});write();
 }
 try{
- server=spawn(process.execPath,['scripts/dev-server.mjs','--host','127.0.0.1','--port','4177'],{stdio:['ignore','pipe','inherit']});
+ server=spawn(process.execPath,['scripts/dev-server.mjs','--host','127.0.0.1','--port',port],{stdio:['ignore','pipe','inherit']});
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('preview server startup timeout')),15000);server.stdout.once('data',()=>{clearTimeout(timer);resolve();});server.once('error',reject);server.once('exit',code=>reject(Error(`preview server exited ${code}`)));});
  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
- for(const [width,height] of [[320,568],[360,640],[390,844],[430,932],[844,390]]){
+ for(const [width,height] of animaOnly?[[320,568],[390,844]]:[[320,568],[360,640],[390,844],[430,932],[844,390]]){
   const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'});
   // All external requests are blocked before navigation, including analytics and profiles.
   await context.route('**/*',request=>new URL(request.request().url()).origin===origin?request.continue():request.fulfill({status:204,body:''}));
@@ -302,16 +321,19 @@ try{
   // Water home has its own geometry/playback suite in the same CI job.
   // All remaining monochrome routes retain the full layout/isolation matrix.
   const ids=await page.evaluate(()=>Object.keys(NONBATTLE_SCREEN_THEMES).filter(id=>id!=='home'));
-  for(const id of ids){await route(page,id);await capture(page,`${width}x${height}-${id}`);}
-  for(const [id,detail] of [['dex','dexDetail'],['characterDex','characterDexDetail'],['mapDex','mapDexDetail'],['itemDex','itemDexDetail'],['skillDex','skillDexDetail']]){
+  for(const id of animaOnly?['party','dexHub','dex']:ids){await route(page,id);await capture(page,`${width}x${height}-${id}`);}
+  for(const [id,detail,unit] of [['dex','dexDetail','freigal'],['dex','dexDetail','elna_beginner'],['mapDex','mapDexDetail'],['itemDex','itemDexDetail'],['skillDex','skillDexDetail']]){
+   if(animaOnly&&!unit)continue;
    await route(page,id);
-   await both(page,id=>{
-    if(id==='dex')showDexDetail('freigal');
-    if(id==='characterDex')showCharacterDexDetail('elna_beginner');
+   await both(page,({id,unit})=>{
+    if(id==='dex'){
+     if(unit==='elna_beginner'&&document.getElementById('characterDex')){show('characterDex');showCharacterDexDetail(unit);}
+     else showDexDetail(unit);
+    }
     if(id==='mapDex')showMapDexDetail('grassland');
     if(id==='itemDex')showItemDexDetail(ITEM_DEX_ITEMS[0].id);
     if(id==='skillDex')showSkillDexDetail(EQUIPPABLE_MOVE_CARDS[0].id);
-   },id);
+   },{id,unit});
    assert((await page.locator(`#${detail}`).textContent()).trim(),`${detail} rendered`);
    // Check the renderer's own scroll destination before capture resets scroll.
    await page.waitForTimeout(350);
@@ -323,9 +345,13 @@ try{
    manifest.detailTargets.push({width,height,detail,...target});write();
    verify(target.top>=target.headerBottom-1&&target.top<target.viewportHeight,`${detail}: scroll anchor visible below sticky header ${JSON.stringify(target)}`);
    if(target.headingTop!==undefined)verify(target.headingTop>=target.headerBottom-1,`${detail}: heading is not hidden by sticky header`);
-   await capture(page,`${width}x${height}-${detail}`);
+   await capture(page,`${width}x${height}-${detail}${unit?"-"+unit:""}`);
   }
-  assert.equal(await page.evaluate(()=>{show('home');return document.querySelector('#homeAdventureKicker').textContent;}),'序章 第7話');
+  if(animaOnly){
+   assert.deepEqual(errors,[]);
+   await baselineContext.close();await context.close();continue;
+  }
+  assert.equal(await page.evaluate(()=>{show('home');return document.querySelector('#homeAdventureKicker').textContent;}),'序章 第1話');
   assert.equal(await page.locator('#homeSideLinks button').count(),2,'organized water home side links');
   for(const variant of ['empty','many','long']){
    await fixture(page,variant);

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {parse} from 'acorn';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('js/tutorial.js');
-const names=new Set(['tutorialMonsterInLineage','tutorialExpeditionPartyReady','tutorialExpeditionPartyGuide']);
+const names=new Set(['tutorialThirdMemberRoot','tutorialThirdMemberName','tutorialLessonSkillId','tutorialMonsterInLineage','tutorialExpeditionPartyReady','tutorialExpeditionPartyGuide']);
 const helpers=parse(source,{ecmaVersion:'latest'}).body.filter(n=>n.type==='FunctionDeclaration'&&names.has(n.id.name)).map(n=>source.slice(n.start,n.end)).join('\n');
 const c=vm.createContext({save:null});
 vm.runInContext(read('js/data.js'),c);

@@ -4,6 +4,15 @@ function koRecoilThreshold(maximum){
 }
 async function simultaneousKoScenario({mode='single',cause='player-recoil',reserve=false,enemiesRemain=false}) {
   const assert=(ok,message)=>{if(!ok)throw Error(`${mode}/${cause}/${reserve}/${enemiesRemain}: ${message}`);};
+  // A prior win can present its rank notice on reload before the next fixture.
+  // Use the actual dismissal path before replacing that save with a fresh one.
+  if(typeof document!=='undefined' && typeof document.querySelector==='function'){
+    const notice=document.querySelector('#contractorRankUpOverlay:not(.hidden)');
+    if(notice){
+      notice.querySelector('button').click();
+      assert(notice.classList.contains('hidden'),'rank notice dismissed before next battle');
+    }
+  }
   if(typeof clearTutorialUi==='function')clearTutorialUi();
   save=initSave();save.instances=[];save.party=[];
   if(typeof tutorialSaveDefaults==='function'){
@@ -26,7 +35,7 @@ async function simultaneousKoScenario({mode='single',cause='player-recoil',reser
   const idle=['待機検証',0,'normal','guard'];
   const originals={switchPartyMember,grantPartyExp,progressActiveExpeditions,recordWorldMapVictory,grantContractorBattleWin,showBattleOutcome,getEquippedMovesForInstance,nextEnemyMoveWithKokoroLinkForesight,monSpd,enemyKokoroLinkSpeed,random:Math.random};
   const calls={switches:0,exp:0,expeditions:0,world:0,contractor:0,outcomes:[]};
-  switchPartyMember=function(){calls.switches++;return originals.switchPartyMember();};
+  switchPartyMember=function(){calls.switches++;const swap=originals.switchPartyMember();if(faintSwitchPending)selectFaintSwitchTarget(livingPartySwitchCandidates()[0].index);return swap;};
   for(const [name,key] of [['grantPartyExp','exp'],['progressActiveExpeditions','expeditions'],['recordWorldMapVictory','world'],['grantContractorBattleWin','contractor']]){
     const original=originals[name];
     globalThis[name]=function(...args){calls[key]++;return original(...args);};

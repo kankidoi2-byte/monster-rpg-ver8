@@ -74,7 +74,7 @@ const copy={
    assert.equal(await normal.getByText('結果は錬成完了まで不明です。',{exact:true}).count(),old?1:0);
    const text=await normal.innerText();
    for(const material of materials)assert(text.includes(material),material);
-   assert.match(text,/成功率：\s*\d+%/);assert.match(text,/投入コイン：\s*\d+枚/);assert.match(text,/触媒契約体1体を消費します。元には戻せません。/);
+   assert.match(text,/成功率：\s*\d+%/);assert.match(text,/投入コイン：\s*\d+枚/);assert.match(text,/触媒アニマ1体を消費します。元には戻せません。/);
    assert(await normal.getByRole('button',{name:'消費して錬成を実行'}).isEnabled());
    assert.match(text,/個体ID\s+[a-z0-9]+/i);
    observed[mode]=text.replace(/(個体ID\s+)[a-z0-9]+/i,'$1<検証個体>').replace('結果は錬成完了まで不明です。','').replace(/\s+/g,' ').trim();

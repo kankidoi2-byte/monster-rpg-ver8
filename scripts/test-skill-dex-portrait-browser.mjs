@@ -115,7 +115,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());
   await page.goto('http://127.0.0.1:4197/?legacy=1',{waitUntil:'networkidle'});
   await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
-  await page.evaluate(()=>{clearTutorialUi();save=initSave();save.party=[addInstance('freigal',1).uid];migrateSkillSystem();save.progress.tutorial=tutorialSaveDefaults({legacy:true});Object.keys(save.progress.tutorial.guides).forEach(k=>save.progress.tutorial.guides[k]=true);show('home');saveGame();show('skillDex');});
+  await page.evaluate(()=>{clearTutorialUi();save=initSave();save.party=[addInstance('freigal',1).uid];migrateSkillSystem();save.progress.tutorial=tutorialSaveDefaults({legacy:true});Object.keys(save.progress.tutorial.guides).forEach(k=>save.progress.tutorial.guides[k]=true);show('home');MonsterAnalytics.setEnabled(false);saveGame();show('skillDex');}); // プレイ記録は30秒ごとに経過時間を端末へ書くので、図鑑の操作と切り分けるために止める
   await page.addStyleTag({content:'html, body, * { scroll-behavior: auto !important; }'});
   await settle(page);
   const before=await page.evaluate(()=>({save:JSON.stringify(save),storage:JSON.stringify({...localStorage}),data:JSON.stringify(EQUIPPABLE_MOVE_CARDS)}));

@@ -103,10 +103,21 @@ export async function evidence(page, dir) {
         '各画像の撮影時に、表示中の画面（ガイドやモーダル表示中はその前面）でボタンと文字の矩形を測定。上下左右の2 CSS px超を記録し、その方向にスクロールできる内容は除外。重なり・画面内クリッピング・撮影間のアニメーションは判定対象外。','',
         ...(overflow.length?overflow.map(f=>'- '+link(f.file,f.label)+' · '+f.issue.replaceAll('\n',' ')):['検出なし']),
         '', '## 各話の到達状況','','| 話 | 開始 | 終了確認 |','| --- | --- | --- |',
-        ...Array.from({length:23},(_,i)=>{const ep=episodes.get(i+1)||{};return '| '+(i===22?'終幕':'第'+(i+1)+'話')+' | '+link(ep.start,'開始')+' | '+link(ep.end,'終了')+' |';}),
+        ...Array.from({length:36},(_,i)=>{const ep=episodes.get(i+1)||{};return '| '+(i===35?'終幕':'第'+(i+1)+'話')+' | '+link(ep.start,'開始')+' | '+link(ep.end,'終了')+' |';}),
         '', '## 場面別スクリーンショット','',...[...scenes].map(([key,file])=>'- '+link(file,key))];
       await fs.writeFile(path.join(dir,'report.md'),text.join('\n')+'\n');
       console.log('画像',scenes.size,'枚 / エラー',errors.size,'種類 / 画面外',overflow.length,'件');
       console.log(text.slice(0,text.indexOf('## 各話の到達状況')).join('\n').slice(0,16000));
     }};
+}
+
+// Test the two real user inputs separately. Do not retry a missed gesture.
+export async function enterTitle(page, input='click') {
+  const title=page.locator('#titleScreen');
+  const press=()=>title[input]({position:{x:12,y:12}});
+  await page.waitForFunction(()=>typeof initTitleScreen==='function');
+  await press();
+  await page.locator('#titleScreen[aria-label="ゲームを開始"]:not(.title-leaving)').waitFor();
+  await press();
+  await title.waitFor({state:'detached'});
 }

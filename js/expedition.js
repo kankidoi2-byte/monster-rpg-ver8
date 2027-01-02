@@ -188,7 +188,7 @@ function startExpedition(){
   const map=MAPS.find(x=>x.id===expeditionSelectedMapId),distance=EXPEDITION_DISTANCES[expeditionSelectedDistanceId];
   const members=expeditionSelectedUids.map(getInstance).filter(ins=>ins&&expeditionAvailableInstances().some(x=>x.uid===ins.uid));
   if(!map||!expeditionDestinations().some(x=>x.id===map.id)){showUiNotice('遠征先を選んでください。','warning');return false;}
-  if(!distance){showUiNotice('距離を選んでください。','warning');return false;}if(!members.length){showUiNotice('派遣するモンスターを1～3体選んでください。','warning');return false;}
+  if(!distance){showUiNotice('距離を選んでください。','warning');return false;}if(!members.length){showUiNotice('派遣するアニマを1～3体選んでください。','warning');return false;}
   if(save.expeditions.active.length>=expeditionUnlockedSlots()){showUiNotice('使用できる遠征枠がありません。','warning');return false;}
   let entry;
   if(!commitSaveMutation(()=>{

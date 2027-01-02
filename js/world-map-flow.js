@@ -98,6 +98,7 @@ async function worldMapSkipCrisis(){
 function recordWorldMapVictory(){
   const request=activeHuntRequest;
   if(!request?.worldMapExploration||request.worldMapResultRecorded)return;
+  if(typeof recordMissionVictory==='function')recordMissionVictory(request);
   const expiredKeys=recordWorldMapBattleResult();
   request.worldMapResultRecorded=true;
   if(request.worldMapEventKey){

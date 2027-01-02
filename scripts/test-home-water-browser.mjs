@@ -70,16 +70,26 @@ try{
  await page.locator('#homeBannerTrack button[aria-hidden="false"]').click();assert(await page.locator('#notices').isVisible());
  await page.evaluate(()=>show('home'));await page.locator('#homeBannerDots button').first().click();
  await page.locator('#homeBannerTrack button[aria-hidden="false"]').click();assert(await page.locator('#homeMissionsSheet').isVisible());
+ // Keep the full animation roster out of the two-reward fixture.
+ const beforeMissions=await page.evaluate(()=>JSON.stringify(save));
+ await page.evaluate(()=>{save=initSave();save.progress.tutorial=tutorialSaveDefaults({legacy:true});renderHomeMissions();});
+ const tab=name=>page.locator('#missionTabs button').filter({hasText:name}).click();
+ await tab('探索');
  assert.equal(await page.locator('#homeMissionsList .home-mission-row').count(),2);
  await page.evaluate(()=>{save.coins=10;save.progress.storyFlags.prologueCompleted=true;recordHomeMissionAlchemyExecution();renderHomeMissions();});
  assert.equal(await page.locator('#homeMissionCount').textContent(),'2');
+ await tab('育成');
  await page.locator('#homeMissionsList .home-mission-claim').first().click();
  assert.equal(await page.locator('#appCoinView').textContent(),'510');
+ assert.equal(await page.locator('#homeMissionsList .home-mission-row[data-state="claimed"]').count(),1);
+ await tab('ストーリー');
  await page.locator('#homeMissionsList .home-mission-claim').first().click();
  assert.equal(await page.locator('#appCoinView').textContent(),'1,010');
- assert.equal(await page.locator('#homeMissionsList .home-mission-row[data-state="claimed"]').count(),2);
+ assert.equal(await page.locator('#homeMissionsList .home-mission-row[data-state="claimed"]').count(),1);
+ assert.deepEqual(await page.evaluate(()=>save.homeMissions.claimedIds.slice().sort()),['alchemy_once','prologue_clear']);
  assert(await page.locator('#homeMissionCount').isHidden());
  await page.locator('#homeMissionsClose').click();
+ await page.evaluate(raw=>{save=JSON.parse(raw);saveGame();updateAppResourceBar();updateHomeMissionBadge();},beforeMissions);
  report.checks.push('mission sheet: two 500 coin claims, immediate resource refresh and badges');
  await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('#homeBannerDots button').first().click();
  await page.waitForTimeout(2400);await page.locator('#homeBannerDots button').nth(3).click();await page.waitForTimeout(2000);assert.equal(await page.evaluate(()=>homeBannerIndex),3,'dot resets timer');

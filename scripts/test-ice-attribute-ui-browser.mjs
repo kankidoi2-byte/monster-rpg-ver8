@@ -95,6 +95,7 @@ try{
       await page.setViewportSize({width,height:width===360?640:780});
       await page.evaluate(()=>{
         clearTutorialUi();showTypeChart();
+        prologueV2Segment={rowId:'e04-032',...PROLOGUE_V2_SEGMENTS['e04-032']};
         startTutorialFlow(TUTORIAL_MAIN_FLOW_ID,{stepId:'stella_type_basic',persist:true});
         tutorialPresentation.writer?.finish();
       });

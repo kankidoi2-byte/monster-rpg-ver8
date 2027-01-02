@@ -129,11 +129,20 @@ const IdlePuppet = (() => {
         this.tables[g] = new Float32Array(26);
       }
       this.names = Object.keys(this.springs);
+      // 呼吸の形。rig.cycle があれば機械の呼吸：[吸う, 止める, 吐く]（1周期に対する割合）で動き、残りは止まったまま
+      const y = this.rig.cycle;
+      this.breathe = y
+        ? p => {
+            p -= Math.floor(p);
+            const h = y[0] + y[1];
+            return p < h ? sm(0, y[0], p) : 1 - sm(h, h + y[2], p);
+          }
+        : breathing;
       this.compile();
       if (canvas) this.gpu(image);
       const lead = 80 + Math.round((opt.lead ?? this.rng() * 3) * 20);
       for (let i = 0; i < lead; i++) this.step(0.05);
-      this.blinkAt = this.t + 1.2;
+      this.blinkAt = this.t + 0.5 + this.rng() * 4; // 最初のまばたきもばらす。同じ間合いにすると、戦闘のはじめに全員が同時にまばたきする
       this.blinkT = -1;
       this.shut = 0; // 揺れている途中から始める。始まりをずらして、同じモンスターが2体いても動きがそろわないようにする
     }
@@ -179,8 +188,8 @@ const IdlePuppet = (() => {
           p.cell[m] = o;
           rest[v * 2] = d.x + (d.w * i) / nx;
           rest[v * 2 + 1] = d.y + (d.h * j) / ny;
-          uv[v * 2] = (d.ax + (d.w * i) / nx) / A.w;
-          uv[v * 2 + 1] = (d.ay + (d.h * j) / ny) / A.h;
+          uv[v * 2] = (d.ax + ((d.aw ?? d.w) * i) / nx) / A.w; // aw, ah は、画像の中での大きさが view での大きさと違うとき（高精細の絵）だけ書く
+          uv[v * 2 + 1] = (d.ay + ((d.ah ?? d.h) * j) / ny) / A.h;
         });
         const quads = (kx, ky) => {
           const s = idx.length;
@@ -286,7 +295,8 @@ const IdlePuppet = (() => {
           let best = 1e12;
           const px = X(m),
             py = Y(m);
-          for (let k = 0; k < S.n; k++) {
+          const [from, to] = d.spine.only || [0, S.n]; // 折り返した尾を2つに分けたとき、となりの折り返しにぶら下がらないようにする
+          for (let k = from; k < to; k++) {
             const ex = S.x[k + 1] - S.x[k],
               ey = S.y[k + 1] - S.y[k],
               r = Math.min(1, Math.max(0, ((px - S.x[k]) * ex + (py - S.y[k]) * ey) / (ex * ex + ey * ey))),
@@ -486,7 +496,7 @@ const IdlePuppet = (() => {
         st = R.stand,
         B = R.pace || 3.9;
       const t = (this.t += dt);
-      this.breath = breathing(t / B) * k.breath;
+      this.breath = this.breathe(t / B) * k.breath;
       if (t > this.nextGlance) {
         const far = this.rng() < 0.55;
         this.glance = far ? [(this.rng() * 2 - 1) * 0.55, (this.rng() * 2 - 1) * 0.3] : [0, 0];
@@ -497,8 +507,8 @@ const IdlePuppet = (() => {
         this.lookV[i] += a * dt;
         this.lookNow[i] += this.lookV[i] * dt;
       }
-      const f = 0.35,
-        e = Math.min(1, dt * 5);
+      const f = R.glance ?? 0.35,
+        e = Math.min(1, dt * (R.turnRate ?? 5));
       this.faceX += (this.lookNow[0] * f + 0.16 * S((T * t) / 8.3) * k.head - this.faceX) * e;
       this.faceY += (this.lookNow[1] * f - this.faceY) * e;
       let hipV = 0,
@@ -542,9 +552,18 @@ const IdlePuppet = (() => {
               ? w
               : (0.58 * S((T * (t - ph)) / 3.3) + 0.34 * S((T * (t - ph)) / 1.9 + 1.3) + 0.2 * S((T * (t - ph)) / 5.3)) * ga;
         let to = ww * p.wind + hv * p.head - hipV * 0.05 + this.burst;
+        if (p.level) to -= this.sway * p.level; // 体が傾いた分を首で打ち消し、頭を水平に保つ
         if (p.bob) to += hipY * p.bob;
         if (p.wag) to += p.wag[0] * (S((T * t) / p.wag[1]) + 0.28 * S((T * t) / p.wag[1] / 2.7 + 1));
-        if (p.beat) to += p.beat[0] * (2 * breathing(t / B + p.beat[1]) - 1);
+        if (p.beat) to += p.beat[0] * (2 * this.breathe(t / B + p.beat[1]) - 1);
+        if (p.servo) {
+          // 機械の関節：決まった角度まで動いて止まり、[最短, 最長] 秒の間をおいて反対側へ動く
+          if (t > (s.turn ??= p.servo[2] || 0)) {
+            s.goal = (s.goal > 0 ? -1 : 1) * (0.45 + 0.55 * this.rng());
+            s.turn = t + p.servo[0] + this.rng() * (p.servo[1] - p.servo[0]);
+          }
+          to += s.goal || 0;
+        }
         s.v += ((to - s.a) * p.k - s.v * p.c) * dt;
         s.a += s.v * dt;
         if (p.twitch && t > s.next) {
@@ -639,7 +658,7 @@ const IdlePuppet = (() => {
     }
     light(kind) {
       const G = this.rig.glow || [4.6, 0],
-        s = breathing(this.t / G[0] + G[1]),
+        s = this.breathe(this.t / G[0] + G[1]),
         k = this.k.glow * (1 - this.shut);
       return kind === 'dim' ? Math.min(1, k) * (1 - sm(0.05, 0.5, s)) : k * sm(0.35, 1, s);
     }
@@ -952,7 +971,7 @@ const IdlePuppet = (() => {
         h0 = R.chest[0],
         ih = 1 / (R.chest[1] - h0),
         B0 = R.base[0],
-        bulge = R.bulge && br && !head && !arm ? R.bulge : null;
+        bulge = R.bulge && br && !head && !arm && !(R.cycle && d.pivot) ? R.bulge : null; // 機械の翼は、胸がふくらんでも形を変えない
       const O = st ? st.hip : R.base,
         O0 = O[0],
         O1 = O[1],

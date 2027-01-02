@@ -54,6 +54,7 @@ function tutorialPresentationSkipMenu(){
   document.getElementById('tutorialOverlay').style.setProperty('--skip-top',(tools.getBoundingClientRect().bottom+8)+'px');
   document.getElementById('tutorialSceneTransition').hidden=true;
   document.getElementById('tutorialOverlay').classList.remove('is-descent');
+  if(!tutorialUiState.persist){pauseTutorial();return;}
   const root=document.getElementById('tutorialSkipMenu');root.hidden=!root.hidden;
 }
 function tutorialPresentationControls(step){

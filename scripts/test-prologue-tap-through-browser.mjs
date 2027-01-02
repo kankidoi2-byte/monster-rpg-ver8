@@ -16,6 +16,7 @@ try{
   if(process.env.PROLOGUE_TEST_WIDTH&&width!==+process.env.PROLOGUE_TEST_WIDTH)continue;
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
   const page=await context.newPage();page.setDefaultTimeout(5000);
+  await page.route('**/js/prologue-v2*',r=>r.fulfill({contentType:'text/javascript',body:''})); // 借りている側の手順（tutorial.js・prologue-part2.js）だけを確かめる
   const report={width,height,steps:[],targets:[],taps:[],rankDismissals:[],pageErrors:[],dialogs:[],sheetChecks:[],reloads:[],pauses:[],retreats:[],retrySkips:[],chapterChecks:[],stabilityChecks:[],tapGuidance:[],alchemyChecks:[],chapter7Card:[]};reports.push(report);
   page.on('pageerror',e=>report.pageErrors.push(e.message));
   page.on('dialog',async d=>{report.dialogs.push(d.message());await d.dismiss()});
@@ -200,7 +201,7 @@ try{
     assert.equal(await page.locator('#tutorialAlchemyMaterials .alchemy-material-row').count(),4);
     assert.match(await page.locator('#tutorialAlchemyMaterials').textContent(),/各1個/);
     assert.match(await page.locator('#tutorialAlchemyCoin').textContent(),/250枚/);
-    assert.match(await page.locator('#tutorialText').textContent(),/素材4種類を各1個とコイン250枚[\s\S]*契約体は消費しない/);
+    assert.match(await page.locator('#tutorialText').textContent(),/素材4種類を各1個とコイン250枚[\s\S]*アニマは消費しない/);
     alchemyBefore=await alchemySnapshot();
     await page.screenshot({path:`${out}/${width}-chapter5-materials.png`});
    }
@@ -274,6 +275,14 @@ try{
     assert(await page.locator('#storyPrologueChapter').evaluate(el=>el.open),'unfinished prologue must expose Continue without expanding details');
     await tap('#storyContinueCard button');
    }else if(state.screen==='battle'){
+    // A KO with two reserves alive waits for the player to pick the next unit.
+    if(await isVisible('#battleSwitchLayer.is-faint:not(.hidden) .br-switch-card:not(:disabled)')){
+     await tap('#battleSwitchLayer.is-faint:not(.hidden) .br-switch-card:not(:disabled)');continue;
+    }
+    if(await isVisible('#battleOutcomeActions .battle-next-button')){
+     assert.deepEqual(await page.locator('#battleOutcome button:visible').allTextContents(),['物語へ進む']);
+     await tap('#battleOutcomeActions .battle-next-button');continue;
+    }
     if(state.busy){await page.waitForTimeout(300);continue;}
     if(await isVisible('[data-tutorial-normal-attack]'))await tap('[data-tutorial-normal-attack]');
     else if(await isVisible('#battleSkillButton:not(:disabled)'))await tap('#battleSkillButton');

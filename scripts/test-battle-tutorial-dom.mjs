@@ -16,7 +16,8 @@ const w=dom.window,d=w.document,context=dom.getInternalVMContext();
 w.structuredClone=structuredClone;w.HTMLMediaElement.prototype.pause=function(){};w.HTMLMediaElement.prototype.load=function(){};w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});
 w.scrollBy=w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;w.HTMLElement.prototype.scrollIntoView=()=>{};
 const run=code=>vm.runInContext(code,context);
-for(const m of html.matchAll(/<script src="([^"?]+)[^"]*"><\/script>/g))run(fs.readFileSync(new URL(m[1],root),'utf8'));
+// 新しい序章（js/prologue-v2*）は止め、借りている側の手順だけを確かめる。
+for(const m of html.matchAll(/<script src="([^"?]+)[^"]*"><\/script>/g))if(!m[1].startsWith('js/prologue-v2'))run(fs.readFileSync(new URL(m[1],root),'utf8'));
 const by=id=>d.getElementById(id);
 
 // Real DOM and combat handlers at the initial rescue checkpoint.

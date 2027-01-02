@@ -37,7 +37,7 @@ try{
   assert.equal(await root.locator('[data-slot="right"][data-actor="slime"]').count(),1,'enemy stays on battle preparation');
   await root.getByRole('button',{name:'戦闘開始'}).click();
   await page.evaluate(()=>{eHp=0;win();});
-  await page.getByRole('button',{name:'物語の続きを見る'}).click();
+  await page.getByRole('button',{name:'物語へ進む'}).click();
   assert.equal(await page.evaluate(()=>mapStoryState().resume.phase),'post');
   assert.equal(await root.locator('[data-actor="slime"]').count(),0,'the first slime has retreated');
   assert.equal(await page.evaluate(()=>save.coins),coinsBefore+reward.coins);
@@ -113,7 +113,7 @@ async function checkDialogueResume(page,root,storyId){
   assert.equal(await root.locator('[data-slot="right"]').getAttribute('data-actor'),enemy);
   await root.getByRole('button',{name:'戦闘開始'}).click();
   await page.evaluate(()=>{eHp=0;win();});
-  await page.getByRole('button',{name:'物語の続きを見る'}).click();
+  await page.getByRole('button',{name:'物語へ進む'}).click();
   const fixture=await page.evaluate(()=>JSON.parse(safeStorageGet(SAVE_KEY)));
   const [episode,second]=await page.evaluate(()=>currentMapStory().episodes.slice(0,2));
   const ids=episode.postNodes.map(node=>node.id);
