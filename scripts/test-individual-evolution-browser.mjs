@@ -8,7 +8,7 @@ const server=spawn(process.execPath,['scripts/dev-server.mjs','--host','127.0.0.
 let browser;
 try{
  await new Promise((resolve,reject)=>{server.stdout.once('data',resolve);server.once('error',reject)});
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
  for(const viewport of [{width:390,height:844},{width:1366,height:900}]){
   const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
@@ -46,7 +46,7 @@ try{
   await page.evaluate(()=>{show('dex');showDexDetail('shenhairon')});
   assert.equal(await page.locator('#dexDetail .dex-obtain-evolution small').innerText(),'育成によって分岐進化');
   await page.evaluate(()=>{show('characterDex');showCharacterDexDetail('elna_middle')});
-  assert.equal(await page.locator('#characterDexDetail .dex-obtain-evolution small').innerText(),'育成によって進化');
+  assert.equal(await page.locator('#dexDetail .dex-obtain-evolution small').innerText(),'育成によって進化');
   await page.reload({waitUntil:'networkidle'});await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
   const restored=await page.evaluate(uid=>getInstance(uid),uid);
   assert.deepEqual(restored,evolved,'saved individual and offset survive reload');

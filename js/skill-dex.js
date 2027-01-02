@@ -29,7 +29,7 @@ function skillDexLearners(sk){
 }
 function skillDexEligibleUnits(sk){return M.filter(m=>isSkillAllowedForMonster(sk.id,m));}
 function skillDexUnitLinks(units){
-  return units.length?units.map(m=>`<button class="skill-dex-unit" onclick="openUnitFromSkillDex('${m.id}')">${m.name}<small>${m.rarity} · ${m.chapter||'序章'}</small></button>`).join(''):'<p class="small">該当するキャラクターはいません。</p>';
+  return units.length?units.map(m=>`<button class="skill-dex-unit" onclick="openUnitFromSkillDex('${m.id}')">${m.name}<small>${m.rarity} · ${m.chapter||'序章'}</small></button>`).join(''):'<p class="small">該当するアニマはいません。</p>';
 }
 // Presentation-only colors: same element hues as the existing skill-card palette.
 // Kept out of the skill data so performance, eligibility and acquisition stay unchanged.
@@ -63,20 +63,30 @@ function showSkillDexDetail(id,focus=true){
   const sk=SKILL_BY_ID[canonicalSkillId(id)],detail=document.getElementById('skillDexDetail');if(!sk||!detail)return;
   skillDexSelectedId=sk.id;
   const learners=skillDexLearners(sk),eligible=skillDexEligibleUnits(sk);
-  const acquisition=sk.acquisition==='synthesis'?'合成限定':'技カードガチャ（モンスター・キャラクター共通）、技合成の抽選。初期装備などからも入手できます。';
+  const acquisition=sk.acquisition==='synthesis'?'合成限定':'技カードガチャ（アニマ共通）、技合成の抽選。初期装備などからも入手できます。';
   const aptitude=skillDexAptitude(sk);
   detail.innerHTML=`<article class="panel ${skillCardClass(skillTypes(sk))}">${typeof tcgSkillCardMarkup==='function'?tcgSkillCardMarkup(sk):skillCardHeader(sk)+skillCardStats(sk)}<p>${skillDexTier(sk.cost)} · ${sk.customDesc||sk.description||'追加効果なし。'}</p>
     <p>適性：${aptitude}</p><details><summary>数値・詳しい効果</summary><p class="skill-dex-numbers">${sk.detailedDesc||skillCardEffect(skillToMove(sk.id))||'追加効果はありません。'}</p></details>
     <h3>入手方法</h3><p>${acquisition}</p>
-    <details><summary>初期装備に持つユニット（${learners.length}体）</summary><div class="skill-dex-units">${skillDexUnitLinks(learners)}</div></details>
-    <details><summary>カードを装備できるユニット（${eligible.length}体）</summary><p class="small">装備には技カードと空き枠、合計COST内の余裕が必要です。</p><div class="skill-dex-units">${skillDexUnitLinks(eligible)}</div></details></article>`;
+    <details><summary>初期装備に持つアニマ（${learners.length}体）</summary><div class="skill-dex-units">${skillDexUnitLinks(learners)}</div></details>
+    <details><summary>カードを装備できるアニマ（${eligible.length}体）</summary><p class="small">装備には技カードと空き枠、合計COST内の余裕が必要です。</p><div class="skill-dex-units">${skillDexUnitLinks(eligible)}</div></details></article>`;
 
   if(focus){detail.focus({preventScroll:true});detail.scrollIntoView({behavior:'smooth',block:'start'});}
 }
-function openSkillDex(id){show('skillDex');showSkillDexDetail(id);}
+function openSkillDex(id){
+  if(typeof dexReturnTarget!=='undefined'){
+    if(document.getElementById('dex')?.classList.contains('active')){
+      if(typeof window!=='undefined')animaDexScrollY=window.scrollY||0;
+      dexReturnTarget='dex';
+    }else dexReturnTarget=null;
+    if(typeof updateSubDexBackButtons==='function')updateSubDexBackButtons();
+  }
+  show('skillDex');showSkillDexDetail(id);
+}
 function openUnitFromSkillDex(id){
   const m=by(id);if(!m)return;
-  if(isCharacterUnit(m)){show('characterDex');showCharacterDexDetail(id);}else{show('dex');showDexDetail(id);}
+  if(typeof dexReturnTarget!=='undefined'){dexReturnTarget=null;if(typeof updateSubDexBackButtons==='function')updateSubDexBackButtons();}
+  show('dex');showDexDetail(id);
 }
 function resetSkillDexFilters(){
   ['skillDexSearch','skillDexType','skillDexCost','skillDexKind','skillDexEffect','skillDexTier'].forEach(id=>document.getElementById(id).value='');
@@ -85,7 +95,7 @@ function resetSkillDexFilters(){
 
 function skillDexTier(cost){return cost===25?'最強':cost>10?'超級':cost>5?'上級':'低級';}
 function skillDexAptitude(sk){
-  if(sk.universal)return '全ユニット共通';
+  if(sk.universal)return '全アニマ共通';
   const labels={sword:'剣',claw:'爪',fang:'牙',tail:'尾',horn:'角',fist:'拳',rush:'突進',charge:'突進'};
   const required=(sk.requirements?.requiredAll||[]).map(tag=>labels[tag.split(':').pop()]||tag);
   const types=skillTypes(sk).filter(type=>type!=='normal').map(type=>TN[type]||type);

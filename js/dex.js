@@ -40,9 +40,9 @@ function showItemDexDetail(itemId){
     <div style="text-align:center"><span class="item-category">${itemDexCategory(it)}</span></div>
     <h2 style="text-align:center">${itemInlineVisual(it)} ${it.name}</h2>
     <p><b>所持数：</b>${Number(save.items?.[itemId] || 0)}</p>
-    <p><b>説明：</b>${it.desc || '説明はありません。'}</p>
+    <p><b>説明：</b>${animaDisplayText(it.desc) || '説明はありません。'}</p>
     <p><b>入手方法：</b>${itemDexObtain(it)}</p>
-    ${it.battleDesc ? `<p><b>戦闘効果：</b>${it.battleDesc}</p>` : ''}
+    ${it.battleDesc ? `<p><b>戦闘効果：</b>${animaDisplayText(it.battleDesc)}</p>` : ''}
     ${it.expItem ? `<p><b>経験値：</b>EXP +${it.expAmount}</p>` : ''}
     ${it.price > 0 ? `<p><b>価格：</b>コイン${it.price}枚</p>` : ''}
     ${it.id==='strong_incense' ? `<p>香りの残り：${save.strongIncenseRemainingDepartures||0}回</p><button onclick="useStrongIncense()">使う</button>` : ''}
@@ -58,17 +58,15 @@ function dexRegisteredCount(units){
   return units.filter(unit=>typeof caughtHas==='function'&&caughtHas(unit.id)).length;
 }
 function renderDexHub(){
+  if(typeof dexReturnTarget!=='undefined'){dexReturnTarget=null;if(typeof updateSubDexBackButtons==='function')updateSubDexBackButtons();}
   syncItemDexFromInventory();
   const grid=document.getElementById('dexHubGrid');if(!grid)return;
-  const monsters=M.filter(unit=>!isCharacterUnit(unit));
-  const characters=M.filter(unit=>isCharacterUnit(unit) && (unit.chapter||'序章')==='序章');
   const itemCount=ITEM_DEX_ITEMS.filter(item=>save.itemDex.includes(item.id)).length;
   const mapCount=MAPS.filter(map=>save.mapDex?.includes(map.id)).length;
   const cards=[
-    {id:'dexHubMonsterButton',screen:'dex',title:'モンスター図鑑',desc:'生態と出現・入手方法',count:dexRegisteredCount(monsters),total:monsters.length},
-    {id:'dexHubCharacterButton',screen:'characterDex',title:'キャラクター図鑑',desc:characterDexEntries().some(entry=>entry.planned)?'仲間と成長形態（登場予定を含む）':'仲間と成長形態',count:dexRegisteredCount(characters),total:characterDexEntries().length},
-    {screen:'skillDex',title:'技図鑑',desc:'全技の性能・効果・使用するキャラクター',count:skillDexEntries().length,total:skillDexEntries().length},
-    {screen:'mapDex',title:'マップ図鑑',desc:'土地・生息種・特殊イベント',count:mapCount,total:MAPS.length},
+    {id:'dexHubAnimaButton',screen:'dex',title:'アニマ図鑑',desc:'生態と出現・入手方法',count:dexRegisteredCount(M),total:M.length},
+    {screen:'skillDex',title:'技図鑑',desc:'全技の性能・効果・使用するアニマ',count:skillDexEntries().length,total:skillDexEntries().length},
+    {screen:'mapDex',title:'マップ図鑑',desc:'土地・生息アニマ・特殊イベント',count:mapCount,total:MAPS.length},
     {screen:'itemDex',title:'アイテム図鑑',desc:'入手した道具と素材',count:itemCount,total:ITEM_DEX_ITEMS.length}
   ];
   grid.innerHTML=cards.map(card=>`<button${card.id?` id="${card.id}"`:''} onclick="show('${card.screen}')"><strong>${card.title}</strong><small>${card.desc}</small><b class="dex-hub-count">${card.count} / ${card.total}</b></button>`).join('');
@@ -85,7 +83,7 @@ function monsterMapEncounterNote(map, monster=null) {
 }
 function monsterObtainEntries(m) {
   const entries = [];
-  if(typeof characterGachaPool==='function' && characterGachaPool().some(unit=>unit.id===m.id)) entries.push({kind:'gacha',title:'キャラクターガチャ',note:'ガチャ→キャラクター・Lv.1で加入'});
+  if(typeof characterGachaPool==='function' && characterGachaPool().some(unit=>unit.id===m.id)) entries.push({kind:'gacha',title:'魂の契約',note:'ガチャ→アニマ・Lv.1で加入'});
   if (INITIAL_PARTY_IDS.includes(m.id)) entries.push({
     kind:'initial',title:'初期メンバー',note:'ゲーム開始時から仲間'
   });
@@ -116,50 +114,29 @@ function renderMonsterObtainSection(m) {
 function renderUnitDexDetail(id, targetId, numberLabel, detailSection=renderUnitSkillList) {
   const m = by(id); if (!m) return;
   const detail = document.getElementById(targetId); if (!detail) return;
+  const caught = typeof caughtHas==='function' && caughtHas(m.id);
   detail.innerHTML = `<div class="dex-detail ui-dex-detail">
+    <div class="dex-detail-head"><span class="anima-dex-status ${caught?'is-caught':'is-uncaught'}">${caught?'入手済み':'未入手'}</span><button type="button" class="dex-detail-close" onclick="closeDexDetail()" aria-label="詳細を閉じる">閉じる ×</button></div>
     ${vis(m)}<h2>${m.name}</h2>
     <p>${numberLabel(m)} / <span class="rarity">${m.rarity}</span> ${typesHtml(m.types)}</p>
-    <p style="color:#8892b0">${m.desc}</p>${detailSection(m)}
+    <p style="color:#8892b0">${animaDisplayText(m.desc)}</p>${detailSection(m)}
   </div>`;
   detail.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function characterDexSlotNo(m){return m.prologueCharacterNo ?? m.characterNo;}
-function characterDexNumber(m) {
-  if(m.chapter==='第1章')return '第1章・図鑑番号未定';
-  return `C-${String(characterDexSlotNo(m)).padStart(3,'0')}`;
-}
-function characterDexEntries() {
-  const characters=M.filter(unit=>isCharacterUnit(unit) && (unit.chapter||'序章')==='序章');
-  const assigned=new Set(characters.map(unit=>unit.characterNo));
-  return [...characters,...CHARACTER_DEX_RESERVED_SLOTS.filter(slot=>!assigned.has(slot.characterNo))]
-    .sort((a,b)=>characterDexSlotNo(a)-characterDexSlotNo(b));
-}
-function characterDexSlotVisual(slot, lazy=false) {
-  if(slot.imgKey && IMG[slot.imgKey]) return `<img class="character-dex-slot-image" src="${IMG[slot.imgKey]}" alt="${slot.name}"${lazy?' loading="lazy"':''} decoding="async">`;
-  return '<span class="character-dex-placeholder" aria-hidden="true">？</span>';
-}
-function showCharacterDexSlot(slotId) {
-  const slot=CHARACTER_DEX_RESERVED_SLOTS.find(entry=>entry.slotId===slotId);
-  const detail=document.getElementById('characterDexDetail');
-  if(!slot||!detail)return;
-  detail.innerHTML=`<div class="dex-detail ui-dex-detail">
-    ${characterDexSlotVisual(slot)}<h2>${slot.name}</h2>
-    <p>${characterDexNumber(slot)} / <span class="rarity">${slot.rarity}</span> ${typesHtml(slot.types)}</p>
-    <p><b>登場予定</b> · ${slot.chapter}</p>
-    <p>${(slot.baseForm ?? slot.rarity.length===2)?'キャラクターガチャで加入する基本形です。':'育成で解放する進化形です。'}</p>
-    <p>今後の登場に向けて図鑑の枠を用意しています。現在は入手・対戦できません。</p>
-  </div>`;
-  detail.scrollIntoView({behavior:'smooth',block:'start'});
-}
-function monsterDexNumber(m) {
-  return m.dexNo ?? m.no;
+function closeDexDetail() {
+  animaDexSelectedId=null;
+  const detail=document.getElementById('dexDetail');
+  if(detail)detail.innerHTML='';
+  if(typeof window!=='undefined'&&typeof window.scrollTo==='function'&&animaDexScrollY>0){
+    window.scrollTo({top:animaDexScrollY,behavior:'auto'});
+  }
 }
 function showDexDetail(id) {
-  renderUnitDexDetail(id, 'dexDetail', m => `No.${monsterDexNumber(m)}`, m=>renderUnitSkillList(m)+renderMonsterObtainSection(m));
+  if(!animaDexSelectedId&&typeof window!=='undefined')animaDexScrollY=window.scrollY||0;
+  animaDexSelectedId=id;
+  renderUnitDexDetail(id, 'dexDetail', formatAnimaDexNumber, m=>renderUnitSkillList(m)+renderMonsterObtainSection(m));
 }
-function showCharacterDexDetail(id) {
-  renderUnitDexDetail(id, 'characterDexDetail', characterDexNumber, m=>renderUnitSkillList(m)+renderMonsterObtainSection(m));
-}
+function showCharacterDexDetail(id){showDexDetail(id);}
 function mapDexUnlocked(mapId){return typeof save!=='undefined'&&Array.isArray(save.mapDex)&&save.mapDex.includes(mapId);}
 // The encyclopedia describes every possible encounter, including inactive events.
 // Do not use worldMapAvailableDifficulties here: it depends on the current save.
@@ -261,44 +238,82 @@ function showMapDexDetail(mapId){
     <h4>主な生息種</h4><div class="map-dex-ecosystem-species">${ecosystem.species.slice(0,5).map(entry=>`<span>${entry.unit.name}<small>${mapEnemyFrequencyLabel(map,entry.unit.id)}</small></span>`).join('')}</div></section>
     <h3>挑戦できる難易度</h3><div class="map-dex-tags">${mapDexDifficulties(map).map(label=>`<span>${label}</span>`).join('')}</div>
     <h3>特殊イベント</h3><div class="map-dex-tags">${mapDexEvents(map).map(label=>`<span>${label}</span>`).join('')}</div>
-    <h3>出現モンスター</h3><div class="map-dex-enemies">${enemies.map(unit=>`<button onclick="openUnitFromMapDex('${unit.id}')">${vis(unit,'loading="lazy" decoding="async"')}<strong>${unit.name}</strong><small>${mapEnemyFrequencyLabel(map,unit.id)}・${isCharacterUnit(unit)?'キャラクター':'モンスター'} ›</small></button>`).join('')}</div></div>
+    <h3>出現アニマ</h3><div class="map-dex-enemies">${enemies.map(unit=>`<button onclick="openUnitFromMapDex('${unit.id}')">${vis(unit,'loading="lazy" decoding="async"')}<strong>${unit.name}</strong><small>${mapEnemyFrequencyLabel(map,unit.id)} ›</small></button>`).join('')}</div></div>
   </article>`;
   detail.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function openMapFromMonsterDex(mapId){show('mapDex');showMapDexDetail(mapId);}
+let dexReturnTarget=null;
+let animaDexScrollY=0;
+let animaDexSelectedId=null;
+function updateSubDexBackButtons(){
+  const label=dexReturnTarget==='dex'?'‹ アニマ図鑑へ戻る':'‹ 図鑑一覧';
+  for(const id of ['mapDexBackButton','skillDexBackButton']){
+    const btn=document.getElementById(id);
+    if(btn)btn.textContent=label;
+  }
+}
+function returnFromSubDex(fallback='dexHub'){
+  if(dexReturnTarget==='dex'){
+    dexReturnTarget=null;updateSubDexBackButtons();
+    const prevId=animaDexSelectedId, prevScroll=animaDexScrollY;
+    show('dex');
+    if(prevId&&by(prevId))showDexDetail(prevId);
+    else if(typeof window!=='undefined'&&typeof window.scrollTo==='function'&&prevScroll>0)window.scrollTo({top:prevScroll,behavior:'auto'});
+    return;
+  }
+  dexReturnTarget=null;updateSubDexBackButtons();
+  show(fallback);
+}
+function openMapFromMonsterDex(mapId){
+  if(document.getElementById('dex')?.classList.contains('active')){
+    if(typeof window!=='undefined')animaDexScrollY=window.scrollY||0;
+    dexReturnTarget='dex';
+  }else dexReturnTarget=null;
+  updateSubDexBackButtons();
+  show('mapDex');showMapDexDetail(mapId);
+}
 function openUnitFromMapDex(id){
   const unit=by(id);if(!unit)return;
-  if(isCharacterUnit(unit)){show('characterDex');showCharacterDexDetail(id);}
-  else{show('dex');showDexDetail(id);}
+  dexReturnTarget=null;updateSubDexBackButtons();
+  show('dex');showDexDetail(id);
 }
 function renderMapDex(){
   const screen=document.getElementById('mapDex');if(!screen?.classList.contains('active'))return;
+  updateSubDexBackButtons();
   document.getElementById('mapDexDetail').innerHTML='';
   document.getElementById('mapDexList').innerHTML=MAPS.map(map=>{
     const unlocked=mapDexUnlocked(map.id);
     return `<button class="map-dex-card ${unlocked?'':'locked'}" onclick="showMapDexDetail('${map.id}')"><div class="map-dex-visual">${unlocked?`<img src="${mapPortraitImage(map)}" alt="${map.name}" loading="lazy" decoding="async">`:`<span aria-hidden="true">${typeof gameLineIcon==='function'?gameLineIcon('lock'):'未'}</span>`}</div><div><small>${unlocked?`${map.chapter||'章未設定'}・${map.region||'地域未設定'}`:'未発見'}</small><strong>${unlocked?map.name:'？？？'}</strong><span>${unlocked?`${new Set(map.enemyIds||[]).size}種を確認`:'討伐依頼で発見できます'}</span></div></button>`;
   }).join('');
 }
-function renderDex() {
-  const screen = document.getElementById('dex');
-  if(!screen?.classList.contains('active')) return;
-  document.getElementById('dexDetail').innerHTML = '';
-  document.getElementById('dexList').innerHTML =
-    M.filter(m=>!isCharacterUnit(m)).sort((a,b)=>monsterDexNumber(a)-monsterDexNumber(b)).map(m => `
-      <button class="monster-dex-card"${['freigal','aquaron'].includes(m.id)?` data-tutorial-monster="${m.id}"`:''} onclick="showDexDetail('${m.id}')">
-        <span class="monster-dex-no">No.${monsterDexNumber(m)}</span>${vis(m, 'loading="lazy" decoding="async"')}<strong>${m.name}</strong>
-        <span><span class="rarity">${m.rarity}</span> ${typesHtml(m.types)}</span><small>詳細を見る ›</small></button>`).join('');
+let animaDexView=animaFilterValues();
+function setAnimaDexFilter(axis,value){
+  if(axis==='filter')animaDexView=animaFilterValues();
+  else if(axis==='uncaught')animaDexView=animaFilterValues({...animaDexView,uncaught:!animaDexView.uncaught});
+  else animaDexView=animaFilterValues({...animaDexView,[axis]:value});
+  animaDexSelectedId=null;animaDexScrollY=0;
+  renderDex(animaDexView);
 }
-function renderCharacterDex() {
-  const screen = document.getElementById('characterDex');
-  if(!screen?.classList.contains('active')) return;
-  document.getElementById('characterDexDetail').innerHTML = '';
-  document.getElementById('characterDexList').innerHTML =
-    characterDexEntries().map(m => m.planned ? `
-      <button class="monster-dex-card character-dex-card character-dex-planned" onclick="showCharacterDexSlot('${m.slotId}')">
-        <span class="monster-dex-no character-dex-no">${characterDexNumber(m)}</span>${characterDexSlotVisual(m, true)}<strong>${m.name}</strong>
-        <span><span class="rarity">${m.rarity}</span> ${typesHtml(m.types)}</span><small>登場予定 · 詳細を見る ›</small></button>` : `
-      <button class="monster-dex-card character-dex-card"${m.id==='elna_beginner'?` data-tutorial-character="${m.id}"`:''} onclick="showCharacterDexDetail('${m.id}')">
-        <span class="monster-dex-no character-dex-no">${characterDexNumber(m)}</span>${vis(m, 'loading="lazy" decoding="async"')}<strong>${m.name}</strong>
-        <span><span class="rarity">${m.rarity}</span> ${typesHtml(m.types)}</span><small>詳細を見る ›</small></button>`).join('');
+function renderDex(view=animaDexView) {
+  const screen=document.getElementById('dex');
+  if(!screen?.classList.contains('active'))return;
+  animaDexView=animaFilterValues(view);
+  const isCaught=id=>typeof caughtHas==='function'&&caughtHas(id);
+  const units=M.filter(unit=>animaMatches(unit,animaDexView)&&(!animaDexView.uncaught||!isCaught(unit.id)))
+    .sort((a,b)=>animaDexNumber(a)-animaDexNumber(b));
+  const controls=document.getElementById('animaFilters');
+  if(controls)controls.innerHTML=animaFilterControls(animaDexView,'setAnimaDexFilter',false,{units:M})+
+    (animaDexView.tag?'<small class="anima-tag-note">※一部アニマは属性・★で絞り込めます</small>':'');
+  const pill=document.getElementById('dexCountPill');
+  if(pill)pill.textContent=`${units.length} / ${M.length}体`;
+  else if(controls)controls.innerHTML+=`<small role="status">${units.length} / ${M.length}体</small>`;
+  document.getElementById('dexDetail').innerHTML='';
+  document.getElementById('dexList').innerHTML=units.map(m=>{
+    const caught=isCaught(m.id);
+    const guide=m.id==='elna_beginner'?'data-tutorial-character="elna_beginner"':
+      ['freigal','aquaron'].includes(m.id)?`data-tutorial-monster="${m.id}"`:'';
+    return `<button class="monster-dex-card ${caught?'is-caught':'is-uncaught'}" ${guide} onclick="showDexDetail('${m.id}')">
+      <span class="monster-dex-no">${formatAnimaDexNumber(m)}</span><span class="anima-dex-status ${caught?'is-caught':'is-uncaught'}">${caught?'入手済':'未入手'}</span>${vis(m,'loading="lazy" decoding="async"')}<strong>${m.name}</strong>
+      <span><span class="rarity">${m.rarity}</span> ${typesHtml(m.types)}</span><small>詳細を見る ›</small></button>`;
+  }).join('')||'<p class="anima-empty">該当するアニマはいません。「すべて」で絞り込みを解除できます。</p>';
 }

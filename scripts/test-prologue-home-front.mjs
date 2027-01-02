@@ -35,7 +35,7 @@ assert.match(main,/id:'home_dex_open'[^\n]+screenId:'home'[^\n]+target:'\[data-n
 assert.match(main,/id:'menu_dex_open'[^\n]+screenId:'moreMenu'[^\n]+target:'#homeDexButton'[^\n]+advanceOnTarget:true/,'the Dex button must be targeted only after opening the menu');
 assert.match(main,/id:'dex_elna_open'[^\n]+data-tutorial-character="elna_beginner"/);
 assert.match(main,/id:'dex_freigal'[^\n]+data-tutorial-monster="freigal"/);
-assert.ok(main.includes('フレイガルとアクアロンはモンスター図鑑へ記録される'));
+assert.ok(main.includes('No.051はフレイガルだ'));
 assert.match(main,/id:'growth_skill_open'[^\n]+data-tutorial-skill-edit/);
 assert.match(main,/id:'growth_evolution'[^\n]+target:'#growthEvolutionButton'/);
 assert.match(main,/id:'home_requests'[^\n]+persistAs:'home_requests'[^\n]+advanceOnTarget:true/,'Phase 10 must continue from the durable request checkpoint through a real action');
@@ -45,10 +45,10 @@ assert.ok(main.includes('ここを押すと、仲間の育成や技を確認で�
 assert.ok(!main.includes('カナタ'),'Kanata must not appear in the prologue');
 assert.ok(tutorial.includes('function ensureTutorialTargetVisible')&&tutorial.includes("block:'center'"),'off-screen mobile targets must be scrolled into view before placement');
 
-for(const token of ['id="homeDexButton"','id="partySetupSaveButton"','id="characterDexBackButton"','id="growthEvolutionButton"']){
+for(const token of ['id="homeDexButton"','id="partySetupSaveButton"','id="dexBackButton"','id="growthEvolutionButton"']){
   assert.ok(index.includes(token),`missing stable tutorial control: ${token}`);
 }
-assert.ok(dex.includes("id:'dexHubMonsterButton'")&&dex.includes("id:'dexHubCharacterButton'"));
+assert.ok(dex.includes("id:'dexHubAnimaButton'")&&main.includes("target:'#animaFilters button'"));
 assert.ok(dex.includes('data-tutorial-monster=')&&dex.includes("'freigal','aquaron'"));
 assert.ok(dex.includes('data-tutorial-character=')&&dex.includes("m.id==='elna_beginner'"));
 assert.ok(party.includes('data-tutorial-skill-edit'));

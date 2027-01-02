@@ -151,7 +151,8 @@ try{
    if(number===3||number===11)await captureCleanBattle(`battle-${number}`);
    await page.evaluate(()=>{if(multiBattle?.active){multiBattle.enemies.forEach(e=>{e.hp=0;e.alive=false;});winMultiBattle();}else{eHp=0;win();}});
   }
-  assert(await page.locator('#battleOutcome.is-victory').isVisible());assert.equal(await page.locator('#battleOutcomeActions button').count(),1);
+  await page.locator('#battleOutcome.is-victory').getByRole('button',{name:'物語へ進む',exact:true}).waitFor();
+  assert.equal(await page.locator('#battleOutcomeActions button').count(),1);
   await page.locator('#battleOutcomeActions button').click();
   while(await page.evaluate(()=>mapStoryState().resume.nodeId!==null))await nextPage();
   await page.locator('#mapStory button[onclick="completeMapStoryEpisode()"] ').click();
@@ -212,6 +213,7 @@ try{
   if(number===9)await captureCleanBattle('volcano-battle-9');
   if(number===1)await page.evaluate(()=>{eHp=1;return turn(-1);});
   else await page.evaluate(()=>{if(multiBattle?.active){multiBattle.enemies.forEach(e=>{e.hp=0;e.alive=false;});winMultiBattle();}else{eHp=0;win();}});
+  await page.locator('#battleOutcome.is-victory').getByRole('button',{name:'物語へ進む',exact:true}).waitFor();
   assert.equal(await page.locator('#battleOutcomeActions button').count(),1);
   await page.locator('#battleOutcomeActions button').click();
   if(number===1){

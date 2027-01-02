@@ -124,7 +124,7 @@ function returnToMaterialQuestFromParty(){
 
 function materialQuestDepart(id,runs=null){
   if(!materialQuestUnlocked()||!materialQuestTier(id)||autoRun||normalVictoryPending())return false;
-  if(!getPartyInstances().length){showUiNotice('パーティーにモンスターを入れてください。','warning');return false;}
+  if(!getPartyInstances().length){showUiNotice('パーティーにアニマを入れてください。','warning');return false;}
   if(runs!==null){
     if(!materialQuestCleared(id)||!MATERIAL_QUEST_DATA.runCounts.includes(runs))return false;
     autoRun=autoNewRun(MATERIAL_QUEST_RUN_MAP,id,runs,true);

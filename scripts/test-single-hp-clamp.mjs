@@ -17,6 +17,9 @@ const make=patch=>{
  return r;
 };
 const before=make(()=>original),after=make(s=>s);
+// The historical rules call switchPartyMember synchronously; give them the historical
+// automatic switch (the current one is asynchronous because of the faint pick).
+before.run("switchPartyMember=function(){const current=partyBattle[activePartyIdx];if(current){current.hp=0;current.fainted=true;}const next=livingPartySwitchCandidates(partyBattle,activePartyIdx)[0];if(!next){losePartyBattle();return false;}return changeActivePartyMember(next.index,{faintCurrent:true,message:`<b>${next.entry.mon.name}</b>に交代した！`});};");
 // Match attack magnitudes only during the historical clamp comparison.
 after.run('battleStatDamageMultiplier=()=>1;normalRecoilDamage=()=>8;');
 let count=0,detected=0;

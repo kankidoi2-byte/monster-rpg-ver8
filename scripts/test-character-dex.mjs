@@ -84,9 +84,6 @@ const actualMonsterDexOrder = Array.from(
 );
 assert.deepEqual(actualMonsterDexOrder, expectedMonsterDexOrder);
 assert(records.filter(record => record.id.startsWith('stella_') || record.id.startsWith('lumina_') || record.id.startsWith('elysia') || record.id === 'hikari').every(record => record.entityKind === 'character'));
-assert.match(dexSource, /M\.filter\(m=>!isCharacterUnit\(m\)\)/);
-assert.match(dexSource, /isCharacterUnit\(unit\)/);
-assert.match(dexSource, /function monsterDexNumber/);
 assert.match(coreSource, /function isContractableUnit/);
 assert.match(itemsSource, /!isContractableUnit\(enemy\)/);
 assert.match(multiSource, /isContractableUnit\(entry\.mon\)/);
@@ -95,7 +92,7 @@ assert.match(saveSource, /safeStorageGet\(SAVE_KEY\)/);
 assert.match(saveSource, /safeStorageSet\(SAVE_KEY,raw\)/);
 
 // Reserved encyclopedia slots must not become obtainable battle units.
-const elements=Object.fromEntries(['characterDex','characterDexList','characterDexDetail','dexHubGrid'].map(id=>[id,{innerHTML:'',classList:{contains:()=>true},scrollIntoView(){}}]));
+const elements=Object.fromEntries(['dex','dexList','dexDetail','animaFilters','dexHubGrid'].map(id=>[id,{innerHTML:'',classList:{contains:()=>true},scrollIntoView(){}}]));
 Object.assign(context,{
   document:{getElementById:id=>elements[id]},
   isCharacterUnit:unit=>unit.entityKind==='character',
@@ -109,17 +106,31 @@ Object.assign(context,{
 vm.runInContext(coreSource,context);
 vm.runInContext(fs.readFileSync(new URL('../js/skill-dex.js',import.meta.url),'utf8'),context);
 vm.runInContext(dexSource,context);
-const entries=vm.runInContext('characterDexEntries()',context);
-assert.equal(entries.length,50);
-assert.deepEqual(Array.from(entries,e=>e.prologueCharacterNo??e.characterNo),Array.from({length:50},(_,i)=>i+1));
-assert.equal(entries.filter(e=>e.planned).length,0);
+const entries=vm.runInContext('[...M].sort((a,b)=>animaDexNumber(a)-animaDexNumber(b))',context);
+assert.deepEqual(Array.from(entries,context.animaDexNumber),Array.from({length:100},(_,i)=>i+1));
+assert.equal(entries[0].name,'初級剣士エルナ');
 assert.equal(entries[14].name,'接雷の従士ブリジット');
-assert.equal(entries.at(-1).name,'終焉の殲滅姫ヴェーラ');
-vm.runInContext('renderCharacterDex();renderDexHub()',context);
-assert.equal((elements.characterDexList.innerHTML.match(/<button /g)||[]).length,50);
-assert.equal((elements.characterDexList.innerHTML.match(/character-dex-planned/g)||[]).length,0);
-assert.match(elements.dexHubGrid.innerHTML,/1 \/ 50/);
-console.log('Character dex validation passed: 50 prologue display forms, empty chapter-one roster; existing IDs and monster numbers preserved.');
+assert.deepEqual(Array.from(entries.slice(47,50),e=>e.id),['character_vera_3','character_vera_4','character_vera_5']);
+assert.deepEqual(Array.from(entries.slice(50),e=>e.id),expectedMonsterDexOrder);
+vm.runInContext('renderDex();renderDexHub()',context);
+assert.deepEqual(elements.dexList.innerHTML.match(/No\.\d{3}/g),Array.from(entries,context.formatAnimaDexNumber));
+assert.equal((elements.dexHubGrid.innerHTML.match(/<button /g)||[]).length,4);
+assert.match(elements.dexHubGrid.innerHTML,/アニマ図鑑.*1 \/ 100/);
+assert.doesNotMatch(elements.animaFilters.innerHTML,/entity:|element:|モンスター|キャラクター/);
+const tags=[...new Set(entries.flatMap(m=>m.tags))].filter(t=>!/^(entity|element):/.test(t));
+assert.deepEqual([...vm.runInContext('ANIMA_TAGS',context)].sort(),tags.sort());
+for(const [key,values,include] of [
+  ['type',vm.runInContext('ANIMA_TYPES',context),(m,v)=>m.types.includes(v)],
+  ['rarity',['1','2','3','4','5'],(m,v)=>m.rarity.length===Number(v)],
+  ['tag',tags,(m,v)=>m.tags.includes(v)]
+])for(const value of values){
+  context.setAnimaDexFilter('filter','all');
+  context.setAnimaDexFilter(key,value);
+  assert.deepEqual(elements.dexList.innerHTML.match(/No\.\d{3}/g)||[],Array.from(entries.filter(m=>include(m,value)),context.formatAnimaDexNumber));
+}
+context.setAnimaDexFilter('filter','all');
+assert.equal(context.animaMatches({types:[],rarity:'★'},{tag:'species:beast'}),false);
+console.log('PASS unified hub, numbering, all types, rarities and existing tags.');
 
 // Every retired reservation is already represented by the same implemented form.
 const {execFileSync}=await import('node:child_process');
@@ -140,14 +151,6 @@ const expectedUnits=oldUnits.map(unit=>retiredIcons.has(unit.icon)?{...unit,icon
 assert(records.every(unit=>!retiredIcons.has(unit.icon)),'historical unit emoji are no longer shown');
 assert.equal(JSON.stringify(records.map((unit,i)=>legacyUnitProjection(unit,expectedUnits[i]))),JSON.stringify(expectedUnits),'all historical unit data except retired emoji preserved; live110 loadouts tested separately');
 assert(!elements.dexHubGrid.innerHTML.includes('登場予定'),'no stale coming-soon label');
-// Keep genuine future plans visible, read-only and out of the battle roster.
-const future=vm.createContext({...context});
-const futureData=dataSource.replace('const CHARACTER_DEX_RESERVED_SLOTS = Object.freeze([]);',`const CHARACTER_DEX_RESERVED_SLOTS = Object.freeze([{slotId:'test_future',characterNo:999,name:'未来の予約',rarity:'★★',types:['star'],chapter:'序章',planned:true}]);`);
-vm.runInContext(futureData,future);vm.runInContext(coreSource,future);vm.runInContext(fs.readFileSync(new URL('../js/skill-dex.js',import.meta.url),'utf8'),future);vm.runInContext(dexSource,future);
-assert.equal(vm.runInContext('characterDexEntries().length',future),51);
-assert.equal(vm.runInContext('M.some(m=>m.characterNo===999)',future),false);
-vm.runInContext('renderCharacterDex();renderDexHub();showCharacterDexSlot("test_future")',future);
-assert(elements.dexHubGrid.innerHTML.includes('登場予定'));
-assert(elements.characterDexDetail.innerHTML.includes('現在は入手・対戦できません'));
-assert.equal((elements.characterDexList.innerHTML.match(/character-dex-planned/g)||[]).length,1);
-console.log('PASS retired reservations: 36 exact implemented equivalents, unchanged M, preserved future planned-slot rendering');
+// Only implemented forms count toward the playable collection.
+assert.equal(entries.some(e=>e.planned),false);
+console.log('PASS retired reservations: 36 implemented equivalents and unchanged historical units.');

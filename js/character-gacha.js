@@ -19,7 +19,7 @@ function performCharacterGacha(count,randomFn=Math.random){
   if(count!==1 && count!==10) return {ok:false,error:'回数が正しくありません。'};
   const pool=characterGachaPool();
   const cost=count===10?CHARACTER_GACHA_TEN_COST:CHARACTER_GACHA_SINGLE_COST;
-  if(!pool.length) return {ok:false,error:'排出できるキャラクターがありません。'};
+  if(!pool.length) return {ok:false,error:'排出できるアニマがありません。'};
   if((save.coins||0)<cost) return {ok:false,error:`コインが${cost-(save.coins||0)}枚足りません。`};
   const units=Array.from({length:count},()=>pickCharacterGachaUnit(randomFn));
   save.coins-=cost;

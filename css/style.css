@@ -218,6 +218,9 @@ body.title-mode>.menu,body.title-mode>.screen{visibility:hidden;pointer-events:n
   overflow:hidden;background:#02040a;cursor:pointer;touch-action:manipulation;user-select:none;
   -webkit-tap-highlight-color:transparent;
 }
+#titleScreen > *{pointer-events:none}
+#titleScreen[aria-disabled=true]{cursor:progress}
+#titleScreen[aria-disabled=true] .title-touch{visibility:hidden}
 #titleScreen.title-leaving{animation:titleFadeOut .65s ease forwards;pointer-events:none}
 .title-bg{position:absolute;inset:-4%;background-position:center;background-size:cover;filter:brightness(.42) saturate(1.12);animation:titleBgDrift 14s ease-in-out infinite alternate;will-change:transform}
 .title-vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 43%,transparent 0 22%,rgba(0,4,14,.35) 52%,rgba(0,0,0,.9) 100%),linear-gradient(180deg,rgba(0,0,0,.38),transparent 24%,transparent 72%,rgba(0,0,0,.72));}

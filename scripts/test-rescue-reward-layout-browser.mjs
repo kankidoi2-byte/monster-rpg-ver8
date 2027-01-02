@@ -13,6 +13,7 @@ try{
     const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
     await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
     const page=await context.newPage();
+    await page.route('**/js/prologue-v2*',r=>r.fulfill({contentType:'text/javascript',body:''})); // 借りている側の手順（tutorial.js・prologue-part2.js）だけを確かめる
     await page.goto(origin+'/?legacy=1');
     await page.locator('#titleScreen').dblclick();await page.locator('#titleScreen').waitFor({state:'detached'});
     await page.evaluate(()=>{

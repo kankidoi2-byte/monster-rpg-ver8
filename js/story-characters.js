@@ -150,8 +150,9 @@ const STORY_CHARACTERS=Object.freeze({
   },
   "false_dragon_alfa": {
     "name": "偽竜 code:alfa",
-    "portrait": "images/monsters/motion/false_dragon_alfa_v1_static.webp",
-    "artException": {"file": "images/monsters/motion/false_dragon_alfa_v1_static.webp", "reason": "偽竜の透過全身絵"},
+    "portrait": "images/monsters/motion/false_dragon_alfa_v2_static.webp",
+    "artException": {"file": "images/monsters/motion/false_dragon_alfa_v2_static.webp", "reason": "偽竜の透過全身絵"},
+    "monster": true,
     "scale": 1.08,
     "lift": 0
   }

@@ -79,7 +79,7 @@ function autoSheet(map,d,event){
       <div>${[1,5,10,20].map(n=>option('times',n,n+'回')).join('')}</div>
       <b>戦闘後の契約</b><div>${option('contract','skip','契約しない')}${option('contract','pause','止めて契約する')}</div>
       <b>止める条件</b><label><input type="checkbox" checked disabled> 負けたら止める（いつも）</label>
-      ${toggle('stopOnBlessEmpty','G-BLESSがなくなったら')}${toggle('stopOnNewDex','図鑑にいないモンスターに会ったら')}</div>`;
+      ${toggle('stopOnBlessEmpty','G-BLESSがなくなったら')}${toggle('stopOnNewDex','図鑑にいない契約できるアニマに会ったら')}</div>`;
   }
   return `<section class="ab-sheet"><button role="switch" aria-checked="${on}" onclick="autoToggleSheet()" ${p.open?'':'disabled'}>
     オートで周回　${on?'ON':'OFF'}</button>${body}</section>`;
@@ -229,8 +229,8 @@ function autoAct(){
   if(tutorialUiState.active){r.credit=0;r.fast=false;autoLater(r,350,autoAct);return;}
   autoObserveProgress(r,true);
   if(!autoEligible())r.reason='オート対象外の戦闘';
-  const fresh=r.settings.stopOnNewDex&&autoFoes().find(m=>m&&!isCharacterUnit(m)&&!caughtHas(m.id));
-  if(fresh)r.reason=fresh.name+'は図鑑にいないモンスター';
+  const fresh=r.settings.stopOnNewDex&&autoFoes().find(m=>m&&isContractableUnit(m)&&!caughtHas(m.id));
+  if(fresh)r.reason=fresh.name+'は図鑑にいないアニマ';
   if(r.reason){autoSummary(true);return;}
   autoSpendCatchup(r,AUTO_TURN_MS/autoSpeed(),true);
   const target=multiBattle?.active?aliveMultiEnemies().reduce((a,b)=>a.hp<=b.hp?a:b):null;
@@ -442,7 +442,7 @@ function autoSummary(live){
   const rows=Object.entries(r.items).map(([id,n])=>(ITEM_DEX_BY_ID[id]?.name||id)+' ×'+n);
   const early=r.battles.length<r.times?'・途中で終了':'';
   const experience=Object.values(r.exp).map(x=>`<p>${by(x.monId)?.name||'仲間'}　EXP +${x.total}</p>`).join('');
-  const contracts=r.contracts.map(c=>(by(c.monId)?.name||'モンスター')+'：'+c.result).join('、')||'なし';
+  const contracts=r.contracts.map(c=>(by(c.monId)?.name||'アニマ')+'：'+c.result).join('、')||'なし';
   const actions=live?`<button onclick="autoCloseResult('manual')">手動で戦闘を続ける</button>`
     :`<button onclick="autoCloseResult('map')">世界地図へ</button>
       <button onclick="autoCloseResult('repeat')">もう一度 ×${r.times}</button>`;

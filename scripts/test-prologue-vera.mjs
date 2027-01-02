@@ -15,10 +15,10 @@ assert.equal(run('MOVE_CARDS.length'),426);
 assert(!run("MOVE_CARDS.some(c=>c.id.startsWith('skill_character_noam_'))"));
 assert(!run("Object.keys(CHARACTER_SKILL_LEGACY_MOVES).some(id=>id.startsWith('skill_character_noam_'))"));
 run(fs.readFileSync('js/dex.js','utf8'));
-const slots=plain(run('characterDexEntries()'));
+const slots=plain(run('M.filter(isCharacterUnit).sort((a,b)=>animaDexNumber(a)-animaDexNumber(b))'));
 assert.equal(slots.length,50);assert.deepEqual(slots.slice(-3).map(u=>u.id),veraIds);
 assert.deepEqual(slots.slice(-3).map(u=>u.prologueCharacterNo),[48,49,50]);
-for(const [i,id] of veraIds.entries())assert.equal(run(`characterDexNumber(by('${id}'))`),`C-0${48+i}`);
+for(const [i,id] of veraIds.entries())assert.equal(run(`formatAnimaDexNumber(by('${id}'))`),`No.0${48+i}`);
 const rates=plain(run('characterGachaRates()'));
 assert.equal(rates.length,15);assert.equal(rates.find(x=>x.unit.id===veraIds[0]).rate,.02);
 assert.equal(rates.filter(x=>x.unit.id!==veraIds[0]).length,14);
@@ -109,4 +109,4 @@ assert.deepEqual(plain(run("getEvoCandidates({id:'character_noam_2',level:100})"
 // Current game has no implicit Vera/Noam enemy, drop, starter or alchemy-result additions.
 assert(run("MAPS.every(m=>m.enemyIds.every(id=>!id.startsWith('character_vera_')&&!id.startsWith('character_noam_')))"));
 assert(run("M.filter(u=>u.id.startsWith('character_vera_')).every(u=>!isAlchemyResultEligible(u,'success')&&!isAlchemyResultEligible(u,'failure'))"));
-console.log('PASS: Vera C-048–050, weighted 2%/7% draws, 110 shared skills, Lv10/25 chain, legal inheritance, Noam deletion and old-save quarantine, safe party/favorite/expedition cleanup, idempotent reload, no automatic grant.');
+console.log('PASS: Vera No.048–050, weighted 2%/7% draws, 110 shared skills, Lv10/25 chain, legal inheritance, Noam deletion and old-save quarantine, safe party/favorite/expedition cleanup, idempotent reload, no automatic grant.');

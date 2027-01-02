@@ -126,8 +126,8 @@ body[data-nonbattle-theme]:not(.title-mode)>.app-topbar :is(.contractor-rank spa
 /* Details live inside list routes; their background uses the shared detail preset. */
 body[data-nonbattle-theme]:not(.title-mode):has(.screen.active :is(#dexDetail,#characterDexDetail,#mapDexDetail,#itemDexDetail,#skillDexDetail):not(:empty))::before{clip-path:var(--nonbattle-detail-shape);}
 /* Legacy inline colors and the real workbench/map surfaces. */
-.nonbattle-screen :is(button,input,select,textarea):not(#skillGachaPresentation, #skillGachaPresentation *):not(.ui-danger-button){background:#fff!important;color:#17263f!important;}
-.nonbattle-screen :is(button[aria-pressed=true],button.is-selected,button.selected):not(#skillGachaPresentation, #skillGachaPresentation *){background:#f5f0e5!important;border-color:#17263f;}
+.nonbattle-screen :is(button,input,select,textarea):not(#skillGachaPresentation, #skillGachaPresentation *):not(.ui-danger-button):not(.anima-filters, .anima-filters *){background:#fff!important;color:#17263f!important;}
+.nonbattle-screen :is(button[aria-pressed=true],button.is-selected,button.selected):not(#skillGachaPresentation, #skillGachaPresentation *):not(.anima-filters, .anima-filters *){background:#f5f0e5!important;border-color:#17263f;}
 .nonbattle-screen button:disabled:not(#skillGachaPresentation, #skillGachaPresentation *){background:#eee!important;color:#626a77!important;}
 .nonbattle-screen :is(.alchemy-confirm-card,.alchemy-result-card,.alchemy-material-board,.alchemy-material-row,.alchemy-catalyst,.alchemy-coin-compact,.alchemy-forecast,.tutorial-alchemy-recipe,.tutorial-alchemy-lumina,.wm-calm,.wm-events,.wm-intro-guide,.wm-city,.wm-list,.wm-beyond,.wm-detail,.wm-event-notice,.wm-sealed-message,.wm-enemies li,.contractor-title-current,.notice-entry){background:#fff!important;color:#17263f;border-color:#aa8b46!important;box-shadow:none!important;}
 .nonbattle-screen :is(.monster-roster-visual,.alchemy-workbench){background:#fff!important;}

@@ -41,6 +41,8 @@ try{
       save.progress.tutorial=tutorialSaveDefaults({legacy:true});
       for(const k of Object.keys(save.progress.tutorial.guides))save.progress.tutorial.guides[k]=true;
       show('moreMenu');
+      // Showing a screen queues any pending Rank-up again. This check is about the settings screen.
+      clearTimeout(contractorRankUpTimer);
     });
     await page.locator('button[onclick="show(\'audioSettings\')"]').click();
   }

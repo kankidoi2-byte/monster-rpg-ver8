@@ -58,7 +58,7 @@ const screenIds = [
   'home', 'gachaHub', 'growthHub', 'moreMenu', 'contractorRank', 'contractorRankRewards', 'contractorTitles', 'notices', 'diagnosticsScreen', 'expedition', 'evolution', 'partySet', 'battleChoices',
   'battleItemSelect', 'contractConfirm', 'battle', 'fusion', 'alchemy',
   'alchemyConfirm', 'alchemyResult', 'shop', 'party',
-  'skillEdit', 'typeChart', 'dexHub', 'dex', 'characterDex', 'mapDex', 'itemDex'
+  'skillEdit', 'typeChart', 'dexHub', 'dex', 'mapDex', 'itemDex'
 ];
 screenIds.forEach(id => {
   const pattern = new RegExp(`<section\\s+id=["']${id}["'][^>]*class=["'][^"']*screen`);
@@ -116,7 +116,7 @@ expect(read('js/party.js').includes('roster-icon'), 'five-column roster icons ar
 expect(dex.includes('monster-dex-card'), 'monster-first dex cards are missing');
 expect(dex.includes('function monsterObtainEntries'), 'monster dex acquisition-source renderer is missing');
 expect(dex.includes('INITIAL_PARTY_IDS.includes(m.id)'), 'monster dex must derive initial acquisition from the shared initial-party definition');
-expect(dex.includes("renderUnitDexDetail(id, 'dexDetail', m => `No.${monsterDexNumber(m)}`, m=>renderUnitSkillList(m)+renderMonsterObtainSection(m))"), 'monster dex must preserve acquisition sources alongside skill links');
+expect(dex.includes("renderUnitDexDetail(id, 'dexDetail', formatAnimaDexNumber, m=>renderUnitSkillList(m)+renderMonsterObtainSection(m))"), 'monster dex must preserve acquisition sources alongside skill links');
 expect(dex.includes('detailSection=renderUnitSkillList'), 'character dex must retain its skill list');
 expect(index.includes('タップで出現マップと入手方法'), 'monster dex guidance still describes the removed skill list');
 expect(index.includes('onclick="show(\'dexHub\')"') && index.includes('<strong>図鑑</strong>'), 'unified dex hub menu entry is missing');
@@ -124,8 +124,8 @@ expect(index.includes('id="dexHubGrid"') && dex.includes('function renderDexHub'
 expect(index.includes('id="mapDexList"') && dex.includes('function renderMapDex'), 'map dex screen or renderer is missing');
 expect(dex.includes('function openMapFromMonsterDex') && dex.includes('function openUnitFromMapDex'), 'monster/map dex cross-links are missing');
 expect(save.includes('mapDex:[]') && save.includes('function registerMapDex'), 'map discovery save state is missing');
-expect(dex.includes('function renderCharacterDex'), 'character dex renderer is missing');
-expect(dex.includes('M.filter(m=>!isCharacterUnit(m))'), 'characters are not excluded from the monster dex');
+expect(!index.includes('id="characterDex"') && index.includes('id="animaFilters"'), 'unified dex screen is missing');
+expect(dex.includes('formatAnimaDexNumber(m)') && dex.includes('dexRegisteredCount(M)'), 'missing common numbering or registration count');
 expect(read('js/items.js').includes('!isContractableUnit(enemy)'), 'single-battle character contract guard is missing');
 expect(read('js/items.js').includes('function renderSingleBattleContractPanel'), 'single-battle post-victory contract panel is missing');
 expect(read('js/battle-flow.js').includes('renderSingleBattleContractPanel();'), 'single-battle victory must render the contract panel');

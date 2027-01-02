@@ -10,6 +10,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           path: game
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/checkout@v5
         with:
@@ -27,3 +28,14 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/assemble-pwa-preview.mjs ../deployment ../site
           node scripts/test-pwa-browser.mjs ../site
+      - name: Check the first upgrade to the story victory screen
+        if: github.event_name == 'pull_request'
+        working-directory: game
+        run: |
+          set -euo pipefail
+          # Checkout is the PR merge commit. Only the introducing PR spans the two UIs.
+          git rev-parse --verify HEAD^1
+          if git cat-file -e HEAD^1:scripts/test-story-victory-pwa.mjs 2>/dev/null; then exit 0; fi
+          git worktree add --detach ../prior-game HEAD^1
+          (cd ../prior-game && npm ci && node scripts/assemble-pwa-preview.mjs ../deployment ../prior-site)
+          npm run check:story-victory-pwa -- ../prior-site ../site

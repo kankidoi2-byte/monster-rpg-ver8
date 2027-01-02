@@ -41,6 +41,7 @@ function renewalMount(){
   renewalEl('next').insertAdjacentHTML('afterend','<div id="renewalResultButtons" class="br-result-buttons"></div>');
 }
 function renewalReset(){
+  if(typeof cancelBattleOutcomeTimers==='function')cancelBattleOutcomeTimers();
   renewal.epoch++;renewal.targetId=null;renewal.itemId=null;renewal.itemTarget=null;renewal.linkUid=null;renewal.linkPending=false;renewal.linkReady=false;renewal.result=null;renewal.turns=0;
   renewalEl('battle')?.classList.remove('br-auto-between');
   renewalClose();if(typeof battleTempo!=='undefined')battleTempo.reset();renewalEl('renewalLinkFx')?.remove();
@@ -184,7 +185,7 @@ function renewalItems(){if(!renewalCanAct())return;battleUiClear();renewal.itemI
 function renewalItemReason(id,index){return battleItemTargetReason(id,index);}
 function renewalItemSheet(){
   const id=renewal.itemId,item=ITEM_BY_ID[id];
-  renewalOpen('道具',(typeof prologuePart2LoanItemMarkup==='function'?prologuePart2LoanItemMarkup():'')+SHOP_ITEMS.filter(i=>i.usableInBattle||i.contract).map(i=>`<button class="br-item ${id===i.id?'selected':''}" ${!i.usableInBattle||(save.items[i.id]||0)<=0?'disabled':''} data-item="${i.id}" onclick="renewalPickItem(this.dataset.item)">${itemInlineVisual(i)}<span><b>${renewalHtml(i.name)}</b><small>${renewalHtml(i.battleDesc||i.desc)}</small></span><small>${i.contract?'戦闘後':(save.items[i.id]||0)+'個'}</small></button>`).join('')+(item?`<h3>だれに使う？</h3><div class="br-item-targets">${partyBattle.map((p,i)=>`<button data-item-target="${i}" ${renewalItemReason(id,i)?'disabled':''} onclick="renewalPickItemTarget(${i})" class="${renewal.itemTarget===i?'selected':''}">${renewalUnitImageHtml(p.mon)}<b>${renewalHtml(p.mon.name)}</b><small>${renewalItemReason(id,i)||`${i===activePartyIdx?pHp:p.hp}/${instanceMaxHp(p.inst)}`}</small></button>`).join('')}</div><button class="br-go" ${renewal.itemTarget===null?'disabled':''} onclick="renewalUseItem()">${renewalHtml(item.name)}を使う</button>`:''));
+  renewalOpen('道具',(typeof prologuePart2LoanItemMarkup==='function'?prologuePart2LoanItemMarkup():'')+SHOP_ITEMS.filter(i=>i.usableInBattle||i.contract).map(i=>`<button class="br-item ${id===i.id?'selected':''}" ${!i.usableInBattle||(save.items[i.id]||0)<=0?'disabled':''} data-item="${i.id}" onclick="renewalPickItem(this.dataset.item)">${itemInlineVisual(i)}<span><b>${renewalHtml(i.name)}</b><small>${renewalHtml(animaDisplayText(i.battleDesc||i.desc))}</small></span><small>${i.contract?'戦闘後':(save.items[i.id]||0)+'個'}</small></button>`).join('')+(item?`<h3>だれに使う？</h3><div class="br-item-targets">${partyBattle.map((p,i)=>`<button data-item-target="${i}" ${renewalItemReason(id,i)?'disabled':''} onclick="renewalPickItemTarget(${i})" class="${renewal.itemTarget===i?'selected':''}">${renewalUnitImageHtml(p.mon)}<b>${renewalHtml(p.mon.name)}</b><small>${renewalItemReason(id,i)||`${i===activePartyIdx?pHp:p.hp}/${instanceMaxHp(p.inst)}`}</small></button>`).join('')}</div><button class="br-go" ${renewal.itemTarget===null?'disabled':''} onclick="renewalUseItem()">${renewalHtml(item.name)}を使う</button>`:''));
 }
 function renewalPickItem(id){renewal.itemId=id;renewal.itemTarget=null;renewalItemSheet();}
 function renewalPickItemTarget(i){if(renewalItemReason(renewal.itemId,i))return;renewal.itemTarget=i;renewalItemSheet();}
@@ -227,7 +228,7 @@ function renewalOutcome({kind}){
   renewal.result={map:selectedMap?.id,enemy:enemy?.id,request};
   const defeated=multiBattle?.enemies||[{mon:enemy,defeatedByPlayer:kind==='victory'}];
   renewalEl('battleOutcomeEyebrow').prepend(document.createTextNode(kind==='victory'?'VICTORY · ':kind==='defeat'?'DEFEAT · ':''));
-  renewalMarkup('renewalResultMeta',`<p>${renewalHtml(selectedMap?.name||'')} · ${renewalHtml(request?.difficultyLabel||'')} · ${renewal.turns}ターン${defeated.length>1?` · ${defeated.length}体`:''}</p>${kind==='victory'?defeated.map(e=>`<p>${renewalHtml(e.mon.name)} <b>${e.defeatedByPlayer?'討伐済み':'(敵どうしで倒れた)'}</b></p>`).join(''):kind==='retreat'?'<p>撤退・報酬はありません</p>':`<div class="br-defeat-tip"><b>次へのヒント</b><p>相手は${skillTypeLabel(enemy.types)}。${Object.keys(TN).filter(t=>typeEff(t,enemy.types)>1).map(t=>TN[t]).join('・')||'相性のよい'}属性の技を試そう。</p><p>${renewalHtml((enemy.moves||[]).filter(m=>['poison','paralysis','sleep','confusion'].includes(m[3])).map(m=>m[0]+'に注意。').join(''))}</p></div>`}`);
+  renewalMarkup('renewalResultMeta',`<p>${renewalHtml(selectedMap?.name||'')} · ${renewalHtml(request?.difficultyLabel||'')} · ${renewal.turns}ターン${defeated.length>1?` · ${defeated.length}体`:''}</p>${kind==='victory'?defeated.map(e=>`<p>${renewalHtml(e.mon.name)} <b>${e.defeatedByPlayer?'討伐済み':request?.source==='prologue_part2'?'戦闘不能':'(敵どうしで倒れた)'}</b></p>`).join(''):kind==='retreat'?'<p>撤退・報酬はありません</p>':`<div class="br-defeat-tip"><b>次へのヒント</b><p>相手は${skillTypeLabel(enemy.types)}。${Object.keys(TN).filter(t=>typeEff(t,enemy.types)>1).map(t=>TN[t]).join('・')||'相性のよい'}属性の技を試そう。</p><p>${renewalHtml((enemy.moves||[]).filter(m=>['poison','paralysis','sleep','confusion'].includes(m[3])).map(m=>m[0]+'に注意。').join(''))}</p></div>`}`);
   if(kind==='victory'&&normalVictoryReceipt?.committed){
     const before=JSON.parse(normalVictoryReceipt.before);
     renewalMarkup('renewalResultExp',partyBattle.map(p=>{const old=before.instances.find(i=>i.uid===p.inst.uid),now=getInstance(p.inst.uid)||p.inst;return `<div class="br-exp-row"><b>${renewalHtml(p.mon.name)}</b><span>Lv.${old?.level||now.level} → ${now.level} ${old&&now.level>old.level?'<em>LEVEL UP!</em>':''}</span><div class="br-exp ${old&&now.level>old.level?'br-levelup':''}"><i style="--exp-before:${(old?.exp||0)/needExp(old?.level||1)*100}%;width:${isMaxLevel(now.level)?100:(now.exp||0)/needExp(now.level)*100}%"></i></div></div>`;}).join(''));
@@ -287,6 +288,7 @@ function renewalStatusFeedback(statuses,prior,name){
 }
 function renewalScreenChanged(id){
   if(id==='battle')return;
+  if(typeof cancelBattleOutcomeTimers==='function')cancelBattleOutcomeTimers();
   if(typeof battleTempo!=='undefined')battleTempo.reset();
   renewalClose();renewal.itemId=null;renewal.itemTarget=null;renewal.linkUid=null;
   if(renewal.linkPending){renewal.epoch++;renewal.linkPending=false;renewal.linkReady=false;renewalEl('renewalLinkFx')?.remove();}

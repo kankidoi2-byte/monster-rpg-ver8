@@ -47,12 +47,12 @@ renderParty();
 function initTitleScreen(){
   const screen=document.getElementById('titleScreen');
   if(!screen)return;
+  const guide=screen.querySelector('.title-instruction');
   let firstInput=true;
   function activate(event){
     if(firstInput){
       firstInput=false;
       screen.setAttribute('aria-label','ゲームを開始');
-      const guide=screen.querySelector('.title-instruction');
       if(guide)guide.textContent='もう一度タップして開始';
       if(event.isTrusted && typeof GameAudio!=='undefined')GameAudio.unlock();
       return;
@@ -65,6 +65,10 @@ function initTitleScreen(){
     event.preventDefault();
     if(!event.repeat)activate(event);
   });
+  // Advertise both gestures only once input handlers are ready on this page.
+  if(guide)guide.textContent='タップして音を再生・もう一度で開始';
+  screen.setAttribute('aria-label','タイトル曲を再生。もう一度押すとゲームを開始');
+  screen.removeAttribute('aria-disabled');
 }
 function showSkill110MigrationNotice(){
   if(!save.skill110Migration?.noticePending)return;

@@ -12,13 +12,14 @@ function createProloguePart2Enemy(spec){
   return {...structuredClone(mon),level:spec.level,moves:spec.moveIds.map(id=>skillToMove(id)),mapStoryFixedMoves:true};
 }
 function createProloguePart2BattleRequest(episodeId,battle,party){
-  if(!/^pb_(07|09|12|13|14|15|17|18|19|20)$/.test(episodeId)||!battle?.id?.startsWith('p2_'+episodeId.slice(3)+'_'))throw new Error('prologue_battle_id');
+  const v2=battle?.v2===true&&/^v2_\d\d$/.test(episodeId)&&battle.id?.startsWith('v2_e'+episodeId.slice(3)+'-');
+  if(!v2)if(!/^pb_(07|09|12|13|14|15|17|18|19|20)$/.test(episodeId)||!battle?.id?.startsWith('p2_'+episodeId.slice(3)+'_'))throw new Error('prologue_battle_id');
   if(!['single','three_way','invasion'].includes(battle.mode)||battle.enemies?.length!==(battle.mode==='single'?1:2))throw new Error('prologue_battle_mode');
   battle.enemies.forEach(spec=>{createProloguePart2Enemy(spec);if(!Number.isFinite(spec.attackMultiplier)||spec.attackMultiplier<=0||!Number.isFinite(spec.hpMultiplier)||spec.hpMultiplier<=0)throw new Error('prologue_battle_multiplier');});
   const first=battle.enemies[0];
   const maps={pb_12:'forest',pb_13:'forest',pb_14:'ruined_village',pb_15:'ruined_village',pb_17:'highland_ruins',pb_18:'highland_ruins',pb_19:'starry_plain',pb_20:'starsea'};
   return {source:'prologue_part2',episodeId,battleId:battle.id,identity:saveTransactionIdentity(),participantUids:party.map(p=>p.uid),
-    mapId:MAPS.find(m=>m.id===maps[episodeId])?.id||MAPS[0].id,battleBackground:battle.background||null,battleLocation:battle.location||null,enemyId:first.speciesId,difficultyId:'normal',difficultyLabel:'序章後半',enemyLevel:first.level,
+    mapId:MAPS.find(m=>m.id===(v2?battle.mapId:maps[episodeId]))?.id||MAPS[0].id,battleBackground:battle.background||null,battleLocation:battle.location||null,enemyId:first.speciesId,difficultyId:'normal',difficultyLabel:v2?'序章':'序章後半',battleNote:battle.note||'',enemyLevel:first.level,
     enemyHp:Math.max(1,Math.round(maxHp(by(first.speciesId),first.level)*first.hpMultiplier)),attackMultiplier:first.attackMultiplier,
     rewardMultiplier:1,rewardText:'話完了時のみ',conditions:[],battleMode:battle.mode==='invasion'?'invasion_pending':battle.mode,
     secondEnemyId:battle.mode==='three_way'?battle.enemies[1].speciesId:null,invasionEnemyId:battle.mode==='invasion'?battle.enemies[1].speciesId:null,invasionTurn:1,
@@ -26,7 +27,7 @@ function createProloguePart2BattleRequest(episodeId,battle,party){
 }
 function startProloguePart2Battle(episodeId,battle,callbacks={}){
   if((typeof normalVictoryPending==='function'&&normalVictoryPending())||(typeof worldMapBattleSavePending==='function'&&worldMapBattleSavePending())||(prologuePart2BattleSession&&!prologuePart2BattleSession.closed))return false;
-  const party=getPartyInstances().slice(0,3);if(!party.length)return false;
+  const party=callbacks.party||getPartyInstances().slice(0,3);if(!party.length)return false;
   if(typeof callbacks.onOutcome!=='function')throw new Error('prologue_outcome_callback_required');
   const request=createProloguePart2BattleRequest(episodeId,battle,party);
   prologuePart2ContractRecap=null;
@@ -39,7 +40,7 @@ function startProloguePart2Battle(episodeId,battle,callbacks={}){
 function prologuePart2BattleBanner(){
   if(!isProloguePart2Battle())return;
   const request=activeHuntRequest,el=document.getElementById('battleMapBanner');
-  if(el){el.textContent='';const p=document.createElement('p');p.textContent=request.contractAllowed?'この戦闘の勝利後は通常の条件でスライムと契約できます。':'この物語の戦闘では契約できません。通常探索では対象と条件を確認できます。';el.append(p);
+  if(el){el.textContent='';const p=document.createElement('p');p.textContent=request.contractAllowed?'この戦闘の勝利後は通常の条件でスライムと契約できます。':(request.battleNote?request.battleNote+'　':'')+'この物語の戦闘では契約できません。通常探索では対象と条件を確認できます。';el.append(p);
     if(request.episodeId==='pb_09'&&prologuePart2BattleSession?.callbacks.loanHealAvailable?.()){
       const b=document.createElement('button');b.type='button';b.textContent='実習用の回復薬を使う（手持ちは減りません）';b.onclick=useProloguePart2LoanPotion;el.append(b);
     }
@@ -52,7 +53,13 @@ function prologuePart2BattleOutcome(kind){
   if(!prologuePart2SessionValid(request)||session.settling||session.finished)return true;
   if(kind==='victory'&&request.battleMode==='invasion_pending'){
     // An early KO ends the current round, not the encounter. The scripted intruder still arrives.
-    completeBattleTurn();if(pHp<=0&&!switchPartyMember())return true;triggerInvasionIfDue();return true;
+    completeBattleTurn();
+    if(pHp<=0){
+      // Wait for the faint pick, then let the scripted intruder arrive as before.
+      Promise.resolve(switchPartyMember()).then(ok=>{if(ok&&prologuePart2SessionValid(request)&&!session.finished)triggerInvasionIfDue();});
+      return true;
+    }
+    triggerInvasionIfDue();return true;
   }
   if(kind==='victory'&&(multiBattle?.active?aliveMultiEnemies().length:eHp>0))return true;
   if(kind==='victory'&&pHp<=0&&!partyBattle.some(p=>p.uid!==activeInstance?.uid&&!p.fainted&&p.hp>0))kind='defeat';

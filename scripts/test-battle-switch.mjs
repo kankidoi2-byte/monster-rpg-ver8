@@ -67,9 +67,46 @@ assert.equal(context.finished,1,'The switch turn must reach normal end-of-turn h
 assert.equal(vm.runInContext('activePartyIdx',context),1);
 
 vm.runInContext(`activePartyIdx=0;activeInstance=partyBattle[0].inst;player=partyBattle[0].mon;pHp=0;partyBattle[0].hp=0;partyBattle[0].fainted=false;partyBattle[1].hp=37;partyBattle[1].fainted=false;`,context);
-assert.equal(vm.runInContext('switchPartyMember()',context),true,'A fainted active member must switch automatically');
+assert.equal(await vm.runInContext('switchPartyMember()',context),true,'With one living reserve, a fainted active member must switch without asking');
 assert.equal(vm.runInContext('partyBattle[0].fainted',context),true,'The defeated member must be marked fainted');
 assert.equal(vm.runInContext('activePartyIdx',context),1,'Automatic switching must choose a living reserve');
 assert.equal(vm.runInContext('pHp',context),37,'Automatic switching must preserve the reserve HP');
 
 console.log('Battle switch validation passed (candidate filtering, HP preservation, turn consumption, and enemy response).');
+
+// Faint pick: with two or more living reserves the player chooses who comes out next.
+const battleScreen=element('battle');
+battleScreen.classList.contains=name=>name==='active';
+context.sheetModes=[];
+context.showBattleSwitchSheet=mode=>{context.sheetModes.push(mode);return true;};
+context.battleSwitchMode=null;
+vm.runInContext(`
+partyBattle=[
+  {uid:'a',inst:{uid:'a'},mon:{name:'Alpha'},hp:0,fainted:false},
+  {uid:'b',inst:{uid:'b'},mon:{name:'Beta'},hp:30,fainted:false},
+  {uid:'c',inst:{uid:'c'},mon:{name:'Gamma'},hp:44,fainted:false}
+];
+activePartyIdx=0;activeInstance=partyBattle[0].inst;player=partyBattle[0].mon;pHp=0;
+`,context);
+const picking=vm.runInContext('switchPartyMember()',context);
+assert.deepEqual(Array.from(context.sheetModes),['faint'],'A faint with two living reserves must open the faint pick');
+assert.equal(vm.runInContext('activePartyIdx',context),0,'Nobody comes out before the player picks');
+assert.equal(vm.runInContext('!!faintSwitchPending',context),true);
+assert.equal(vm.runInContext('resolveFaintSwitchChoice(2)',context),true);
+assert.equal(vm.runInContext('resolveFaintSwitchChoice(1)',context),false,'A second pick must not switch twice');
+assert.equal(await picking,true);
+assert.equal(vm.runInContext('activePartyIdx',context),2,'The picked reserve must come out');
+assert.equal(vm.runInContext('pHp',context),44);
+assert.equal(vm.runInContext('partyBattle[0].fainted',context),true);
+
+// Auto runs keep switching to the first living reserve without asking.
+context.sheetModes=[];
+vm.runInContext(`
+var autoRun={phase:'fight',manual:false};
+partyBattle[0].hp=40;partyBattle[0].fainted=false;partyBattle[2].hp=0;partyBattle[2].fainted=false;partyBattle[1].hp=30;
+activePartyIdx=2;activeInstance=partyBattle[2].inst;player=partyBattle[2].mon;pHp=0;
+`,context);
+assert.equal(await vm.runInContext('switchPartyMember()',context),true);
+assert.deepEqual(Array.from(context.sheetModes),[],'Auto runs must not open the faint pick');
+assert.equal(vm.runInContext('activePartyIdx',context),0,'Auto runs choose the first living reserve');
+console.log('PASS battle switch: manual switch, automatic single reserve, faint pick and auto run');

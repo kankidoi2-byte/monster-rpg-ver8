@@ -14,6 +14,10 @@ export function harness(slot=1,kind='single',expedition='none',seed=12,difficult
  r.run(`saveGame=realVictorySave;recordWorldMapVictory=realWorldVictory;save=initSave();save.progress.tutorial.status='completed';
  updateItems=()=>{};refreshContractorRankUi=()=>{if(normalVictoryPreparing)throw Error('premature rank display')};renderBattleInputState=()=>{};
  showUiNotice=()=>{};resumeTutorialMainFlowAfterEvent=()=>{guideCount++};var guideCount=0;
+ // This VM has no rendered DOM. Capture the button callback separately from the committed outcome.
+ var advanceStory=null;
+ clearTutorialUi=()=>{};
+ showStoryVictory=(result,resume)=>{showBattleOutcome(result);advanceStory=resume};
  var hero=addInstance('aquaron',1);hero.uid='hero';hero.exp=59;save.party=[hero.uid];var member=addInstance('freigal',1);member.uid='member';
  ensureContractorState().exp=99;prepareBattleParty();selectedMap=MAPS.find(m=>m.id==='grassland');
  enemy={...by('slime'),dropItem:'fire_orb',dropItemName:'火炎玉',dropRate:.5};
@@ -60,7 +64,15 @@ for(const slot of [1,2])for(const kind of ['single','three','invasion','boss','g
  assert.equal(r.run('JSON.parse(actualGet(key)).coins'),r.run('save.coins'));
  if(expedition!=='none')assert.equal(r.run('save.expeditions.active[0].progress'),1);
  if(expedition==='complete')assert(r.run('save.expeditions.active[0].reward'));
- if(kind==='rescue'){assert.equal(r.run('save.progress.tutorial.stepId'),'elna_rescue_complete');if(fault!=='display')assert.equal(r.run('guideCount'),1);}
+ if(kind==='rescue'){
+  assert.equal(r.run('JSON.parse(actualGet(key)).progress.tutorial.stepId'),'elna_rescue_complete');
+  assert.equal(r.run('save.progress.tutorial.stepId'),'elna_rescue_complete');
+  assert.equal(r.run('guideCount'),0,'no dialogue before the victory button');
+  if(fault!=='display'){
+   r.run('advanceStory()');
+   assert.equal(r.run('guideCount'),1);
+  }
+ }
  r.run(`var committed=actualGet(key);retryNormalVictorySave();${kind==='three'||kind==='invasion'?'winMultiBattle()':'win()'};`);
  assert.equal(r.run('actualGet(key)'),r.run('committed'));assert.equal(r.run('writes'),fault==='quota'?2:1);
  cases++;

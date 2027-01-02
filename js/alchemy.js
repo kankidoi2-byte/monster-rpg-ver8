@@ -273,7 +273,7 @@ function rollAlchemyArchetype(monsterId, randomFn=Math.random){
 }
 function createAlchemyResultInstance(candidate, randomFn=Math.random){
   const resultMonster = by(candidate?.monsterId);
-  if(!resultMonster) throw new Error('完成モンスターを決定できませんでした。');
+  if(!resultMonster) throw new Error('完成アニマを決定できませんでした。');
   const archetype = candidate.alchemyInstance ? rollAlchemyArchetype(resultMonster.id, randomFn) : null;
   const config = ALCHEMY_MONSTER_CONFIGS[resultMonster.id];
   const exclusiveSkillIds = (config?.exclusiveMoveIndexes || [])
@@ -348,10 +348,10 @@ function validateAlchemyPlan(plan){
   if(!plan.recipeSelectionValid) errors.push('錬成レシピが正しく選択されていません。再選択してください。');
   if(!plan.modeSelectionValid) errors.push('錬成方法が正しく選択されていません。再選択してください。');
   if(!plan.tutorialLesson){
-    if(!ins) errors.push('触媒契約体を1体選択してください。');
+    if(!ins) errors.push('触媒アニマを1体選択してください。');
     if(ins){
       const reason=instanceConsumeBlockReason(ins);
-      if(reason)errors.push(reason==='最後の所持契約体は変換できません。'?'最後の所持モンスターは投入できません。':
+      if(reason)errors.push(reason==='最後の所持アニマは変換できません。'?'最後の所持アニマは投入できません。':
         ['ロック中です。','遠征中です。'].includes(reason)?`${by(ins.id)?.name || ins.id}は${reason}`:reason);
     }
     if(ins && !isAlchemyCatalystUnit(by(ins.id))) errors.push(`${by(ins.id)?.name || ins.id}は触媒に使用できません。`);
@@ -425,14 +425,14 @@ function alchemyLuminaAdvice(plan, errors=[]){
     short = '賢金から生まれた無垢な錬成力と、神竜の気配が重なっているよ。';
     detail = '魔晶石と金属鉱石が核を形づくり、猛禽の羽と毒虫の甲殻が生命の輪郭を与えています。最高位の無属性竜へ届く可能性があります。';
   }else if(bases.includes('raptor_feather') && bases.includes('venom_carapace')){
-    short = '風と竜の気配を感じるよ。翼を持つモンスターに近づいているかも。';
+    short = '風と竜の気配を感じるよ。翼を持つアニマに近づいているかも。';
     detail = '猛禽の羽と毒虫の甲殻が強く反応しています。素早さや複合的な性質を持つ生命になりやすそうです。';
   }else if(bases.includes('magic_crystal') && bases.includes('metal_ore')){
-    short = '鉱物と錬成核の反応が強いみたい。硬質なモンスターが生まれるかも。';
+    short = '鉱物と錬成核の反応が強いみたい。硬質なアニマが生まれるかも。';
     detail = '魔晶石と金属鉱石が錬成核を安定させています。硬い身体や無属性に近い性質が現れそうです。';
   }
   if(plan.fineCount >= 2) detail += ' 上質素材が多いので、通常より澄んだ反応も出ています。';
-  if(plan.instance) detail += ` ${by(plan.instance.id)?.name || '触媒契約体'}の生命力も結果に影響しています。`;
+  if(plan.instance) detail += ` ${by(plan.instance.id)?.name || '触媒アニマ'}の生命力も結果に影響しています。`;
   if(errors.some(error => error.includes('不足'))) short += ' ただ、今は素材かコインが足りないみたい。';
   return {short, detail};
 }
@@ -481,7 +481,7 @@ function renderAlchemy(){
         <div><span class="ui-eyebrow">ALCHEMY</span><h1>錬成</h1></div>
         <div class="alchemy-resources"><span>コイン <b>${Number(save.coins || 0).toLocaleString('ja-JP')}</b></span></div>
       </header>
-      <p class="alchemy-outcome-note">完成するモンスターは錬成後に判明</p>
+      <p class="alchemy-outcome-note">完成するアニマは錬成後に判明</p>
       <section class="alchemy-material-board">
         <div class="alchemy-section-title"><h2>投入素材</h2><small>種類と個数を選択</small></div>
         <div class="alchemy-workbench-materials">${selectedAlchemyMaterialIds.map((itemId,index) => {
@@ -496,7 +496,7 @@ function renderAlchemy(){
         }).join('')}</div>
       </section>
       <div class="alchemy-input-strip">
-        <label class="alchemy-catalyst"><span>触媒契約体 <small>必須・1体消費</small></span><select id="alchemyMonsterSelect" onchange="selectAlchemyCatalyst(this.value)"><option value="">選択してください</option>${eligible.map(ins => `<option value="${escapeGameHtml(ins.uid)}" ${ins.uid===selectedAlchemyCatalystUid?'selected':''}>${by(ins.id)?.name || ins.id} Lv.${ins.level || 1}</option>`).join('')}</select></label>
+        <label class="alchemy-catalyst"><span>触媒アニマ <small>必須・1体消費</small></span><select id="alchemyMonsterSelect" onchange="selectAlchemyCatalyst(this.value)"><option value="">選択してください</option>${eligible.map(ins => `<option value="${escapeGameHtml(ins.uid)}" ${ins.uid===selectedAlchemyCatalystUid?'selected':''}>${by(ins.id)?.name || ins.id} Lv.${ins.level || 1}</option>`).join('')}</select></label>
         <fieldset class="alchemy-coin-compact"><legend>投入コイン</legend>${recipe.coinOptions.map(option => {
           const failureCount = eligibleAlchemyCandidates(recipe, false, option).length;
           return `<label><input type="radio" name="alchemyCoin" value="${option.id}" onchange="selectAlchemyCoin(this.value)" ${option.id===selectedAlchemyCoinOptionId?'checked':''} ${failureCount?'':'disabled'}><span>コイン ${option.amount}</span></label>`;
@@ -537,7 +537,7 @@ function openAlchemyConfirmation(){
     <p><b>${plan.tutorialLesson?'錬成核':'触媒'}：</b>${plan.tutorialLesson?'ルミナの練習用錬成核（仲間の消費なし）':escapeGameHtml(alchemyInstanceLabel(plan.instance))}</p>
     <p>${plan.selection.materialIds.map((id,index)=>`${ITEM_DEX_BY_ID[id].name} ×${plan.selection.materialCounts[index]}`).join(' / ')}</p>
     <p><b>投入コイン：</b>${plan.coinCost}枚</p><p><b>成功率：</b>${plan.rate}%</p><p><b>錬成傾向：</b>${alchemyTendency(plan)}</p>${plan.tutorialLesson?'<p class="alchemy-guarantee"><b>入門錬成は初回100％成功します。</b></p>':''}
-    <p class="alchemy-warning">この操作を確定すると、素材・コイン${plan.tutorialLesson?'':'・触媒契約体1体'}を消費します。元には戻せません。</p>
+    <p class="alchemy-warning">この操作を確定すると、素材・コイン${plan.tutorialLesson?'':'・触媒アニマ1体'}を消費します。元には戻せません。</p>
     ${plan.tutorialLesson?'<div class="tutorial-alchemy-confirm-actions">':''}
     <button id="alchemyExecuteButton" onclick="executeAlchemyConfirmed()">消費して錬成を実行</button>
     <button onclick="showAlchemy()" class="secondary-button">${plan.tutorialLesson?'消費せずに戻る':'内容を修正する'}</button>
@@ -564,7 +564,7 @@ async function executeAlchemyConfirmed(){
     const owner=save, identity=saveTransactionIdentity(), quote=alchemyLastCharacterQuote(plan);
     alchemyLastCharacterConfirmBusy=true;
     try{
-      if(!await gameConfirm({title:'最後のキャラクターを消費',body:'この形態のキャラクターは最後の1体です。錬成で消費してもよろしいですか？',okLabel:'消費して錬成する',danger:true}))return;
+      if(!await gameConfirm({title:'最後のアニマを消費',body:'この形態のアニマは最後の1体です。錬成で消費してもよろしいですか？',okLabel:'消費して錬成する',danger:true}))return;
       if(save!==owner||saveTransactionIdentity()!==identity)return;
       const current=alchemyPlan();
       if(current.instance!==plan.instance||alchemyLastCharacterQuote(current)!==quote||validateAlchemyPlan(current).length||
@@ -628,7 +628,7 @@ function finalizeAlchemy(originalPlan){
     committed=true;committedAlchemyPlans.add(originalPlan);alchemyTransactionRetry=null;
 
     const content = document.getElementById('alchemyResultContent');
-    const modifierHtml = archetype ? instanceAlchemySummary(resultInstance) : '<p class="small">通常モンスターとして完成しました。</p>';
+    const modifierHtml = archetype ? instanceAlchemySummary(resultInstance) : '<p class="small">通常のアニマとして完成しました。</p>';
     content.innerHTML = `<div ${plan.tutorialLesson?'id="tutorialAlchemyResult" ':''}class="alchemy-result-card ${success?'success':'fallback'}">
       <p class="alchemy-result-label">${success?'錬成成功！':'通常個体が完成'}</p>
       ${vis(resultMonster)}<h1>${resultMonster.name}</h1>

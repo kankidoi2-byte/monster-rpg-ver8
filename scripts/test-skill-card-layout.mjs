@@ -36,8 +36,8 @@ try{
   }));
   function check(rows,label){assert(rows.length,label+' cards exist');for(const row of rows){assert.equal(row.lines,1,label);assert(!row.text.includes('威力0')&&!row.text.includes('属性 /'),label);assert(!row.titleOverflow&&!row.effectOverflow,label+' text overflow');assert(row.title.right<=row.cost.left+1,label+' COST overlap');assert(row.head.right<=width+1&&row.head.left>=-1,label+' viewport overflow');}}
   check(await inspect('#skillEditCurrent .skill-card, #skillCardList .skill-card'),'equipment');
-  // Long name, compound elements, support, exclusive and conditional/recoil cards on both dex paths.
-  for(const [screen,detail,unit] of [['dex','dexDetail','alchemion'],['dex','dexDetail','kimeragna'],['characterDex','characterDexDetail','character_vera_5'],['characterDex','characterDexDetail','character_nico_4']]){
+  // Long name, compound elements, support, exclusive and conditional/recoil cards on the unified dex.
+  for(const [screen,detail,unit] of [['dex','dexDetail','alchemion'],['dex','dexDetail','kimeragna'],['dex','dexDetail','character_vera_5'],['dex','dexDetail','character_nico_4']]){
    await frame.evaluate(({screen,detail,unit})=>{
     const mon=by(unit);if(!mon)throw Error('missing QA unit '+unit);
     show(screen);renderUnitDexDetail(mon.id,detail,()=>'',renderUnitSkillList);

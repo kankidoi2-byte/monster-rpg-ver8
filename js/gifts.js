@@ -63,7 +63,8 @@ function pendingGifts(now=Date.now()){
   let lifeGifts=[];
   try{lifeGifts=lifeQuestGiftEntries();lifeGiftReadFailed=false;}catch(error){lifeGiftReadFailed=true;}
   const updateGifts=typeof UpdateReleases!=='undefined'?UpdateReleases.gifts(save.updateRewards).filter(g=>g.rewards.every(giftRewardValid)):[];
-  return [...developerGiftEntries(now),...updateGifts,...(typeof PersonalGifts!=='undefined'?PersonalGifts.entries():[]),...lifeGifts].sort((a,b)=>{
+  const storyGifts=typeof prologueV2GiftEntries==='function'?prologueV2GiftEntries().filter(g=>g.rewards.every(giftRewardValid)):[];
+  return [...developerGiftEntries(now),...storyGifts,...updateGifts,...(typeof PersonalGifts!=='undefined'?PersonalGifts.entries():[]),...lifeGifts].sort((a,b)=>{
     const deadline=giftDeadline(a)-giftDeadline(b);
     return (Number.isNaN(deadline)?0:deadline)||(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0);
   });
@@ -127,7 +128,7 @@ function commitGiftClaim(keys,identity,owner){
         save.updateRewards.pending=save.updateRewards.pending.filter(version=>version!==g.id);
         continue;
       }
-      const field=g.source==='developer'?'giftClaimedIds':'lifeQuestClaimedIds';
+      const field=g.source==='lifequest'?'lifeQuestClaimedIds':'giftClaimedIds';
       save[field]=[...new Set([...(save[field]||[]),g.id])];
     }
     save.giftHistory=[...selected.map(g=>({...g,receivedAt})),...giftHistoryEntries()].slice(0,200);
@@ -160,13 +161,13 @@ async function claimGifts(keys){
 function giftDateLabel(s){
   const n=Date.parse(s);return Number.isFinite(n)?new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric'}).format(n):'—';
 }
-function giftSource(g){return ['developer','lifequest','update'].includes(g.source)?g.source:'unknown';}
+function giftSource(g){return ['developer','lifequest','update','story'].includes(g.source)?g.source:'unknown';}
 function giftDisplayTitle(g){
   if(g.source!=='update')return g.title;
   const version=g.key.startsWith('update:')?g.key.slice('update:'.length):g.id;
   return (typeof UpdateReleases!=='undefined'&&UpdateReleases.giftTitle?.(version,g.createdAt))||'アップデート報酬';
 }
-function giftSender(g){return {developer:'開発者',lifequest:'Life Quest',update:'アップデート',unknown:'不明'}[giftSource(g)];}
+function giftSender(g){return {developer:'開発者',lifequest:'Life Quest',update:'アップデート',story:'グノーシス',unknown:'不明'}[giftSource(g)];}
 function giftRewardName(r){return r.kind==='bless'?'G-BLESS 予備の加護':r.kind==='coins'?'コイン':r.kind==='item'?ITEM_DEX_BY_ID[r.id]?.name:r.kind==='skill'?SKILL_BY_ID[r.id]?.name:by(r.id)?.name;}
 function giftRewardArt(r){
   if(r.kind==='bless')return '<span aria-hidden="true">加護</span>';

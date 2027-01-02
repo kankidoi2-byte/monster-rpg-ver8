@@ -18,6 +18,7 @@ try {
     page.setDefaultTimeout(10000);
     page.on('pageerror',error=>errors.push(error.message));
     await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
+    await page.route('**/js/prologue-v2*',r=>r.fulfill({contentType:'text/javascript',body:''})); // 借りている側の手順（tutorial.js・prologue-part2.js）だけを確かめる
     const boot=async()=>{
       await page.goto(url);
       await page.locator('#titleScreen').tap();
@@ -105,9 +106,12 @@ try {
     await filter('duplicates').tap();
     assert.equal(await renderedCandidates(),103);
     assert.equal(await candidate(ids.e).count(),0);
-    await filter('character').tap();
+    await filter('all').tap();
+    await page.locator('#partyType').selectOption('normal');
     assert.equal(await renderedCandidates(),1);
     assert.equal(await candidate(ids.e).count(),1);
+    await page.locator('#partyTag').selectOption('class:swordsman');
+    assert.equal(await renderedCandidates(),1);
     await filter('all').tap();
     await page.locator('#partySort').selectOption('level');
     assert.equal(await page.locator('#partySelectList [data-party-uid]').first().getAttribute('data-party-uid'),ids.e);

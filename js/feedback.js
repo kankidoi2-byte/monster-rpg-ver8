@@ -9,7 +9,7 @@
   idea:{nm:'改善要望',ds:'使いにくい・こうしてほしい',ph:'例：世界地図で行きたい場所を探しにくいので、最後に行った場所を覚えておいてほしい。'},
   praise:{nm:'感想',ds:'楽しかった・好きなところ',ph:'例：ナイトレイヴに進化した時の演出が格好よかった。'}
  };
- const SCREENS={home:'ホーム',battle:'バトル',battleChoices:'世界地図(行き先選択)',gachaHub:'ガチャ',contractConfirm:'魂の契約',party:'モンスター一覧',growthHub:'育成・錬成',skillEdit:'技の編集',dexHub:'図鑑',shop:'ショップ',expedition:'遠征',storyMode:'ストーリー',tutorial:'チュートリアル',other:'その他・特定の画面ではない'};
+ const SCREENS={home:'ホーム',battle:'バトル',battleChoices:'世界地図(行き先選択)',gachaHub:'ガチャ',contractConfirm:'魂の契約',party:'アニマ一覧',growthHub:'育成・錬成',skillEdit:'技の編集',dexHub:'図鑑',shop:'ショップ',expedition:'遠征',storyMode:'ストーリー',tutorial:'チュートリアル',other:'その他・特定の画面ではない'};
  const profile=()=>global.MonsterProfiles?.current();
  const key=id=>`mb_feedback_v1_${id}`;
  const day=(at=Date.now())=>new Date(at+9*3600000).toISOString().slice(0,10);
@@ -23,7 +23,7 @@
  function scopedLock(id,fn){return global.navigator?.locks?.request?global.navigator.locks.request(key(id),fn):fn();}
  function classify(id){
   if(Object.hasOwn(SCREENS,id))return id;
-  if(['dex','characterDex','mapDex','itemDex','skillDex','typeChart'].includes(id))return 'dexHub';
+  if(['dex','mapDex','itemDex','skillDex','typeChart'].includes(id))return 'dexHub';
   if(['evolution','fusion','alchemy','alchemyConfirm','alchemyResult','skillSynthesis'].includes(id))return 'growthHub';
   if(['characterGacha','skillGacha','itemGacha'].includes(id))return 'gachaHub';
   if(['mapStory','tutorialRequestReport','tutorialStellaCard'].includes(id))return id==='mapStory'?'storyMode':'tutorial';

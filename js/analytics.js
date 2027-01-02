@@ -84,6 +84,8 @@
     if(enabled()&&wasVisible&&delta>0)event('active_time',{seconds:Math.round(delta/1000)});
   }
   function prologueState(){
+    const v2=save.prologueV2;
+    if(v2&&!v2.completed&&(v2.done.length||v2.line))return 'v2_'+String(v2.ep).padStart(2,'0');
     if(save.prologuePart2?.completed===true)return 'cleared';
     const id=typeof prologuePart2CurrentEpisode==='function'?prologuePart2CurrentEpisode()?.id:null;
     return id||'first';

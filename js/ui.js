@@ -110,7 +110,8 @@ function gameConfirm({title='確認',body='',okLabel='OK',cancelLabel='キャン
   });
 }
 function show(id,{readOnlyStoryReplay=false}={}) {
-  const replayNavigation=readOnlyStoryReplay&&(id==='prologuePart2'||id==='storyMode');
+  if(id==='characterDex')id='dex';
+  const replayNavigation=readOnlyStoryReplay&&(id==='prologuePart2'||id==='prologueV2'||id==='storyMode');
   const feedbackPreviousScreen=prepareScreenChange(id);
   const {screenId,gachaTarget}=resolveScreenRoute(id);
   if(screenId==='expedition'&&feedbackPreviousScreen!=='expedition'){
@@ -133,6 +134,7 @@ function prepareScreenChange(id){
     if(typeof closeItemQuantity==='function')closeItemQuantity();
   }
   if(typeof prologuePart2ScreenChanged==='function')prologuePart2ScreenChanged(id);
+  if(typeof prologueV2ScreenChanged==='function')prologueV2ScreenChanged(id);
   if(typeof renewalScreenChanged==='function')renewalScreenChanged(id);
   if(typeof autoScreenChange==='function')autoScreenChange(id);
   if(typeof closeRoadmapSheet==='function')closeRoadmapSheet();
@@ -190,7 +192,6 @@ function renderScreenContent(id){
   if (id === 'skillSynthesis') renderSkillSynthesis();
   if (id === 'dexHub')   renderDexHub();
   if (id === 'dex')      renderDex();
-  if (id === 'characterDex') renderCharacterDex();
   if (id === 'mapDex')   renderMapDex();
   if (id === 'itemDex')  renderItemDex();
   if (id === 'contractorRank') renderContractorRank();
@@ -200,6 +201,7 @@ function renderScreenContent(id){
   if (id === 'partySet') {
     renderPartySetup();
     if (typeof renderProloguePart2PartyReturn==='function') renderProloguePart2PartyReturn();
+    if (typeof renderPrologueV2PartyReturn==='function') renderPrologueV2PartyReturn();
     if (typeof renderMapStoryPartyReturn==='function') renderMapStoryPartyReturn();
     if (typeof renderWorldMapPartyReturn==='function') renderWorldMapPartyReturn();
   }
@@ -267,7 +269,7 @@ function updateAppResourceBar(){
 }
 const CONTRACTOR_EXP_SOURCE_LABELS=Object.freeze({
   battle_easy:'難易度Ⅰ討伐勝利',battle_normal:'難易度Ⅱ討伐勝利',battle_hard:'難易度Ⅳ討伐勝利',battle_d1:'難易度Ⅰ討伐勝利',battle_d2:'難易度Ⅱ討伐勝利',battle_d3:'難易度Ⅲ討伐勝利',battle_d4:'難易度Ⅳ討伐勝利',battle_d5:'難易度Ⅴ討伐勝利',battle_extreme:'Extreme討伐勝利',multi_battle_bonus:'三つ巴・乱入戦勝利',
-  contract_success:'契約成功',first_species_contract:'初めての種族と契約',dex_registration:'モンスター図鑑登録',item_dex_registration:'アイテム図鑑登録',map_dex_registration:'マップ図鑑登録',dex_milestone:'図鑑登録数達成',
+  contract_success:'契約成功',first_species_contract:'初めての種族と契約',dex_registration:'アニマ図鑑登録',item_dex_registration:'アイテム図鑑登録',map_dex_registration:'マップ図鑑登録',dex_milestone:'図鑑登録数達成',
   evolution:'進化',special_evolution:'特殊進化・合成',alchemy_success:'錬成成功',expedition_short:'短距離遠征',expedition_medium:'中距離遠征',expedition_long:'長距離遠征',boss_first_win:'ボス初回撃破',
   legacy_activity:'これまでの冒険記録',legacy_dex_milestone:'これまでの図鑑達成'
 });
@@ -323,7 +325,7 @@ function renderContractorRank(){
       <button type="button" class="secondary-button" onclick="showContractorRankRewards()">報酬一覧を見る ›</button>
     </section>
     <section class="contractor-rank-card">
-      <div class="contractor-rank-card-heading"><div><span class="ui-eyebrow">NEXT TITLE</span><h2>次の称号</h2></div><b>${unlockedRankTitles.length} / ${CONTRACTOR_TITLE_CATALOG.length}</b></div>
+      <div class="contractor-rank-card-heading"><div><span class="ui-eyebrow">NEXT TITLE</span><h2>次の称号</h2></div><b>${unlockedRankTitles.length} / ${CONTRACTOR_TITLE_CATALOG.filter(title=>title.category==='rank').length}</b></div>
       ${nextTitle?`<div class="contractor-next-title"><span>Rank ${nextTitle.rank}</span><div><strong>${nextTitle.name}</strong><small>${nextTitle.description}</small></div></div>`:`<div class="contractor-next-title is-complete"><span>★</span><div><strong>ランクの称号をすべて獲得</strong><small>星を結ぶ契約者として歩み続けましょう。</small></div></div>`}
     </section>
     <section class="contractor-rank-card">
@@ -416,7 +418,7 @@ function renderContractorTitles(){
   const equipped=equippedContractorTitle();
   const unlocked=new Set(state.unlockedTitleIds);
   const unlockedCount=CONTRACTOR_TITLE_CATALOG.filter(title=>unlocked.has(title.id)).length;
-  const cards=CONTRACTOR_TITLE_CATALOG.map(title=>{
+  const cards=CONTRACTOR_TITLE_CATALOG.filter(title=>title.category!=='mission'||unlocked.has(title.id)).map(title=>{
     const isUnlocked=unlocked.has(title.id);
     const isEquipped=state.equippedTitleId===title.id;
     const action=isUnlocked
@@ -424,7 +426,7 @@ function renderContractorTitles(){
       :`<button type="button" disabled>Rank ${title.rank}で獲得</button>`;
     return `<article class="contractor-title-card${isUnlocked?' is-unlocked':' is-locked'}${isEquipped?' is-equipped':''}">
       <div class="contractor-title-medal" aria-hidden="true">${isUnlocked?gameLineIcon('check'):gameLineIcon('lock')}</div>
-      <div class="contractor-title-copy"><span>RANK ${title.rank}${isEquipped?'・装備中':''}</span><h2>${title.name}</h2><p>${title.description}</p><small>${isUnlocked?'獲得済み':`契約者ランク ${title.rank}で獲得`}</small></div>${action}
+      <div class="contractor-title-copy"><span>${title.category==='mission'?'ミッション':'RANK '+title.rank}${isEquipped?'・装備中':''}</span><h2>${title.name}</h2>${title.description?'<p>'+title.description+'</p>':''}<small>${isUnlocked?'獲得済み':`契約者ランク ${title.rank}で獲得`}</small></div>${action}
     </article>`;
   }).join('');
   content.innerHTML=`<section class="contractor-title-current">
@@ -457,13 +459,13 @@ function setContractorTitle(titleId){
 }
 // A native modal makes the rank overlay behind it impossible to dismiss.
 document.addEventListener('close',event=>{
-  if(event.target?.classList?.contains('gb-dialog'))scheduleContractorRankUpPresentation();
+  if(event.target?.id==='homeMissionsSheet'||event.target?.classList?.contains('gb-dialog'))scheduleContractorRankUpPresentation();
 },true);
 function contractorRankUpCanPresent(){
   if(typeof saveHoldActive==='function'&&saveHoldActive())return false;
   if(document.body?.dataset?.storyPractice)return false;
   if(document.getElementById('driftDialog')?.open)return false;
-  if(['homeFaq','gBlessDialog','gBlessIchorDialog'].some(id=>document.getElementById(id)?.open))return false;
+  if(['homeFaq','homeMissionsSheet','gBlessDialog','gBlessIchorDialog'].some(id=>document.getElementById(id)?.open))return false;
   const active=document.querySelector('.screen.active')?.id;
   return !(typeof monsterStatusUi!=='undefined'&&monsterStatusUi)&&!(typeof tutorialDefersRankUpPresentation==='function'&&tutorialDefersRankUpPresentation())&&!(typeof rosterUi!=='undefined'&&(rosterUi.selecting||rosterUi.detailUid||rosterUi.confirmation))&&!(typeof gachaResultBlocksRank==='function'&&gachaResultBlocksRank())&&!(typeof isCharacterGachaPresenting==='function'&&isCharacterGachaPresenting())&&!document.body.classList.contains('title-mode')&&!['battle','battleItemSelect','contractConfirm'].includes(active||'')&&document.getElementById('contractorRankUpOverlay')?.classList.contains('hidden');
 }
@@ -517,7 +519,7 @@ function appNavigationSection(screenId){
   if(['party','partySet','skillEdit'].includes(screenId)) return 'monsters';
   if(['battleChoices','battleItemSelect','contractConfirm','battle'].includes(screenId)) return 'battle';
   if(['growthHub','fusion','alchemy','alchemyConfirm','alchemyResult','evolution','skillSynthesis'].includes(screenId)) return 'monsters';
-  if(['roadmap','feedbackBox','moreMenu','contractorRank','contractorRankRewards','contractorTitles','notices','diagnosticsScreen','shop','typeChart','dexHub','dex','characterDex','mapDex','itemDex','skillDex'].includes(screenId)) return 'more';
+  if(['roadmap','feedbackBox','moreMenu','contractorRank','contractorRankRewards','contractorTitles','notices','diagnosticsScreen','shop','typeChart','dexHub','dex','mapDex','itemDex','skillDex'].includes(screenId)) return 'more';
   return 'home';
 }
 function updateAppNavigation(screenId){

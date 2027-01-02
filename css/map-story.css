@@ -117,6 +117,11 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
 /* Leave the center speaker clear of Gnosis's wider floating silhouette. */
 .story-authored-stage .story-scene-portrait[data-actor="gnosis"][data-slot="left"]{left:18%}
 .story-authored-stage .story-scene-portrait[data-actor="gnosis"][data-slot="right"]{left:82%}
+/* The colossal false dragon spans the stage behind everyone else. */
+.story-authored-stage:has([data-actor="false_dragon_alfa"]){isolation:isolate}
+.story-authored-stage .story-scene-portrait[data-actor="false_dragon_alfa"][data-slot]{left:0;width:100%;max-width:none;height:auto;max-height:100%;object-position:right bottom;transform:none;z-index:-1}
+/* It breaks through the cracks, so they stay behind it. */
+.prologue-part2-scene[data-effect="fracture"]:has([data-actor="false_dragon_alfa"]) .prologue-part2-effect{z-index:-1}
 
 @media(prefers-reduced-motion:no-preference){
   .story-authored-stage .story-scene-portrait[data-motion="appear"]{animation:story-hatchling-appear .62s ease-out}
@@ -163,3 +168,10 @@ body:has(:is(#mapStory,#prologuePart2).active .map-story-scene)>.app-topbar,body
   .prologue-part2-scene[data-effect="closeRift"] .prologue-part2-effect{transform:scaleX(.09);opacity:.82}
   .prologue-part2-scene[data-effect="arrival"] .prologue-part2-effect{opacity:0}
 }
+
+/* 序章の会話画面：全画面に重ねる。中身の見た目は prologue-v2.css（Shadow DOM の中） */
+body:has(#prologueV2.is-ready.active){overflow:hidden;padding-bottom:0}
+body:has(#prologueV2.is-ready.active)>:is(.app-topbar,.app-bottom-nav){visibility:hidden;pointer-events:none}
+#prologueV2.is-ready.active{position:fixed;inset:0;z-index:70;width:100%;max-width:none;height:100vh;height:100dvh;margin:0;padding:0;overflow:hidden;background:#020308;animation:none!important}
+#prologueV2Host{position:absolute;inset:0;outline:none}
+.story-act-title{margin:14px 0 2px;padding:9px 14px;border:1px solid #d8c48f;border-radius:12px;background:#fffdf6;color:#14243f;font-size:14px;letter-spacing:.06em}

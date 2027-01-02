@@ -44,7 +44,7 @@ assert.match(luminaFlow,/id:'lumina_execute'[^\n]+externalAdvance:true[^\n]+pers
 assert.match(luminaFlow,/id:'lumina_alchemy_result'[^\n]+persistAs:'lumina_alchemy_result'[^\n]+nextStepId:'lumina_farewell'/);
 assert.match(luminaFlow,/id:'lumina_farewell'[^\n]+persistAs:'lumina_farewell'[^\n]+chapterBreak:true[^\n]+nextStepId:'expedition_intro'/);
 assert.ok(luminaFlow.includes('素材4種類を各1個とコイン250枚'),'the fixed resources must be explained by Gnosis');
-assert.ok(!/speaker:'ルミナ'[^\n]+(?:成功率|コイン250|契約体は消費しない)/.test(luminaFlow),'Lumina must not deliver meta rules');
+assert.ok(!/speaker:'ルミナ'[^\n]+(?:成功率|コイン250|アニマは消費しない)/.test(luminaFlow),'Lumina must not deliver meta rules');
 assert.ok(luminaFlow.includes("portrait:'images/tutorial/characters/galdra_story_v1.webp'"),'Galdra must use its transparent story art');
 assert.ok(luminaFlow.includes("storyMotion:'fly'")&&luminaFlow.includes("storyMotion:'bite'"),'Galdra fly and bite motions must both be authored');
 assert.match(read('css/map-story.css'),/@keyframes story-hatchling-fly/);
@@ -67,7 +67,7 @@ assert.match(tutorial,/lumina_materials:'lumina_alchemy',lumina_confirm:'lumina_
 assert.match(luminaFlow,/id:'lumina_start'[^\n]+nextStepId:'lumina_execute'/,'workbench opens final confirmation without a second instructional STEP');
 assert.doesNotMatch(luminaFlow,/id:'lumina_(materials|confirm)'/,'obsolete guide pages are not in the live flow');
 assert.ok(alchemy.includes("消費せずに戻る"),'tutorial confirmation has a clear cancel action');
-assert.ok(alchemy.includes("if(!ins) errors.push('触媒契約体を1体選択してください。')"),'normal alchemy must still require a catalyst');
+assert.ok(alchemy.includes("if(!ins) errors.push('触媒アニマを1体選択してください。')"),'normal alchemy must still require a catalyst');
 assert.match(tutorialCss,/tutorial-story-backdrop\[data-scene="workshop"\]/);
 assert.match(uiCss,/\.tutorial-alchemy-lesson\{/);
 assert.ok(index.includes('js/alchemy.js?v=phase3-prologue-1-elixion-neutral-1-prologue-lumina-alchemy-1'));

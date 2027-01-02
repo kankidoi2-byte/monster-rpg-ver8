@@ -133,7 +133,7 @@ for(const id of requiredActions)assert.ok(ids.includes(id),`essential operation 
 assert.match(main,/id:'battle_enemy'[^\n]+敵・味方・HP[^\n]+1ターン/,'battle overview must retain the merged enemy, ally, HP, and turn explanation');
 assert.match(main,/id:'battle_choose_skill'[^\n]+COST[^\n]+実際に使って/,'skill selection must retain the cost explanation and real operation');
 assert.match(main,/id:'stella_skill_equip'[^\n]+無属性・COST 3[^\n]+剣を使う仲間/,'Stella equip must retain the card details');
-assert.match(main,/id:'lumina_start'[^\n]+4種類[^\n]+250枚[^\n]+必ず成功[^\n]+契約体は消費しない/,'Gnosis must retain all first-alchemy conditions');
+assert.match(main,/id:'lumina_start'[^\n]+4種類[^\n]+250枚[^\n]+必ず成功[^\n]+アニマは消費しない/,'Gnosis must retain all first-alchemy conditions');
 
 const idSet=new Set(ids);
 for(const [,key,target] of main.matchAll(/\b(nextStepId|replayNextStepId|continueAt):'([^']+)'/g)){

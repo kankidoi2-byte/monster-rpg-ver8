@@ -68,7 +68,7 @@ const IMG={
   rikasheef:'images/monsters/rikasheef_20260920.webp',
   morglum:"images/monsters/morgram_20260920.webp",
   ashleia:"images/monsters/ashleia_20260920.webp",
-  false_dragon_alfa:"images/monsters/false_dragon_alfa_20260920.webp",
+  false_dragon_alfa:"images/monsters/false_dragon_alfa_20261225.webp",
   voltax:"images/monsters/voltax_20260921_square.webp",
   spaquinn:"images/monsters/spaquinn_20260920.webp",
   goblin:"images/monsters/goblin_20260920.webp",
@@ -190,7 +190,7 @@ const MAPS = [
     ]
    },
    enemyIds:['slime','grassbeat','volteck','slime_gold','goblin','spaquinn','voltax','rikasheef','seralphia','sylphin','sylphin','zephyray','proto_icegolem']},
-  {id:'volcano', name:'ヴォルガス火山', image:MAPIMG.volcano, chapter:'序章', region:'南部火山帯', desc:'灼熱の溶岩と火山灰に覆われた危険地帯。火に適応したモンスターが多い。', ecosystem:'高熱に耐える火属性種が中心。火山灰の岩場にはゴブリンも入り込み、炎の精霊や獣、火炎鳥と生息域を分け合っている。',
+  {id:'volcano', name:'ヴォルガス火山', image:MAPIMG.volcano, chapter:'序章', region:'南部火山帯', desc:'灼熱の溶岩と火山灰に覆われた危険地帯。火に適応したアニマが多い。', ecosystem:'高熱に耐える火属性種が中心。火山灰の岩場にはゴブリンも入り込み、炎の精霊や獣、火炎鳥と生息域を分け合っている。',
    ecosystemDiagram:{
     heading:'ヴォルガス火山の生態系ピラミッド',
     note:'矢印は火山の熱と地熱魔力が生物へ渡る流れを示す。戦闘での強さ順ではない。',
@@ -203,7 +203,7 @@ const MAPS = [
     cycles:[{role:'外部からの採集者',ids:['goblin'],detail:'火山灰の岩場へ入り、耐熱植物や鉱石を持ち帰る。'}]
    },
    enemyIds:['freigal','freigal','freiwolf','tsubaki','tsubaki','goblin','ignaros','ashleia']},
-  {id:'lake', name:'リュネール湖', image:MAPIMG.lake, chapter:'序章', region:'中央水域', desc:'澄んだ水をたたえる静かな湖。水辺を好むモンスターが集まる。', ecosystem:'アクアロン系など水辺を好む種が主役。冷気を帯びた個体や陸から訪れる種も見られ、水際に生物が集まる。',
+  {id:'lake', name:'リュネール湖', image:MAPIMG.lake, chapter:'序章', region:'中央水域', desc:'澄んだ水をたたえる静かな湖。水辺を好むアニマが集まる。', ecosystem:'アクアロン系など水辺を好む種が主役。冷気を帯びた個体や陸から訪れる種も見られ、水際に生物が集まる。',
    ecosystemDiagram:{
     heading:'リュネール湖の生態系ピラミッド',
     note:'矢印は水草などから水辺の生物へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
@@ -231,7 +231,7 @@ const MAPS = [
     ]
    },
    enemyIds:['aquaron','aquaron','aquaron','aquaron','aquaron','aquaron','aquaron','aquaron','aquaron','aquaron','highaquaron','highaquaron','highaquaron','highaquaron','orcana','orcana','orcana','orcana','shenhairon','tienhairon','orca_stream']},
-  {id:'kaiyu_kaiiki', name:'回遊海域', image:MAPIMG.kaiyu_kaiiki, chapter:'序章', region:'蒼海地方', desc:'巨大な海流が巡る外洋。群れとともに強力な水棲モンスターが回遊する。', ecosystem:'海流に沿ってハイアクアロンとオルカーナ系の群れが回遊する。海竜や大型種も混ざる、水属性に大きく偏った外洋生態系。',
+  {id:'kaiyu_kaiiki', name:'回遊海域', image:MAPIMG.kaiyu_kaiiki, chapter:'序章', region:'蒼海地方', desc:'巨大な海流が巡る外洋。群れとともに強力な水棲アニマが回遊する。', ecosystem:'海流に沿ってハイアクアロンとオルカーナ系の群れが回遊する。海竜や大型種も混ざる、水属性に大きく偏った外洋生態系。',
    ecosystemDiagram:{
     heading:'回遊海域の生態系ピラミッド',
     note:'矢印は海流が運ぶ栄養から大型の回遊種へ渡る主なエネルギーの流れを示す。戦闘での強さ順ではない。',
@@ -288,7 +288,7 @@ const MAPS = [
     ]
    },
    enemyIds:['grassbeat','grassbeat','grassbeat','grassbeat','grassbeat','grassbeat','grassbeat','rikasheef','rikasheef','rikasheef','rikasheef','thornbeat','thornbeat','thornbeat','thornbeat','thornbeat','granbeat','granbeat','seralphia','seralphia','slime','slime','slime','goblin','goblin','nightmare','proto_icegolem','morglum']},
-  {id:'light_plain', name:'ルクシア平原', image:MAPIMG.light_plain, chapter:'序章', region:'光明地方', desc:'柔らかな光が絶えず降り注ぐ平原。光属性のモンスターが力を得る。', ecosystem:'光竜系が光の強い環境を利用し、水辺由来の種や一般種と共に暮らしている。光の女神エリシアは群れで生息する存在ではなく、まれにこの平原へ降臨する。',
+  {id:'light_plain', name:'ルクシア平原', image:MAPIMG.light_plain, chapter:'序章', region:'光明地方', desc:'柔らかな光が絶えず降り注ぐ平原。光属性のアニマが力を得る。', ecosystem:'光竜系が光の強い環境を利用し、水辺由来の種や一般種と共に暮らしている。光の女神エリシアは群れで生息する存在ではなく、まれにこの平原へ降臨する。',
    ecosystemDiagram:{
     heading:'ルクシア平原の生態系ピラミッド',
     note:'矢印は豊かな光と水辺から生物へ渡る力の流れを示す。神格や精霊を含むため、戦闘での強さ順ではない。',
@@ -363,7 +363,7 @@ const MAPS = [
     ]
    },
    enemyIds:['stella_apprentice','stella_apprentice','stella_apprentice','stella_apprentice','stella_wizard','stella_wizard','stella_sorcerer','lumina_apprentice','lumina_apprentice','lumina_apprentice','lumina_wizard','lumina_wizard','lumina_sorcerer']},
-  {id:'ruined_village', name:'ミルカ村跡', image:MAPIMG.ruined_village, chapter:'序章', region:'影森地方', desc:'人の気配が絶えた村の跡。夜になると闇のモンスターが徘徊する。', ecosystem:'ナイトメアと闇竜系が放棄された建物を活動域とし、一般種も廃墟へ入り込む。暗所に適応した闇属性種が優位。',
+  {id:'ruined_village', name:'ミルカ村跡', image:MAPIMG.ruined_village, chapter:'序章', region:'影森地方', desc:'人の気配が絶えた村の跡。夜になると闇のアニマが徘徊する。', ecosystem:'ナイトメアと闇竜系が放棄された建物を活動域とし、一般種も廃墟へ入り込む。暗所に適応した闇属性種が優位。',
    ecosystemDiagram:{
     heading:'ミルカ村跡の生態系ピラミッド',
     note:'矢印は廃墟に残る有機物や魔力から夜行性種へ渡る主な流れを示す。戦闘での強さ順ではない。',
@@ -409,7 +409,7 @@ const MAPS = [
     ]
    },
    enemyIds:['false_dragon_alfa'], bossOnly:true, appearRate:0.08},
-  {id:'kaen_village', name:'華炎の里カグラ', image:MAPIMG.kaen_village, chapter:'序章', region:'南部火山帯', desc:'火の恵みとともに暮らす里。炎を操る戦士とモンスターが集う。', ecosystem:'炎の精霊ツバキが里の周辺に多く、華炎のエルナも現れる。火の力と共存する者だけでまとまった、火属性中心の環境。',
+  {id:'kaen_village', name:'華炎の里カグラ', image:MAPIMG.kaen_village, chapter:'序章', region:'南部火山帯', desc:'火の恵みとともに暮らす里。炎を操る戦士とアニマが集う。', ecosystem:'炎の精霊ツバキが里の周辺に多く、華炎のエルナも現れる。火の力と共存する者だけでまとまった、火属性中心の環境。',
    ecosystemDiagram:{
     heading:'華炎の里カグラの共生構造図',
     note:'自然の食物連鎖ではなく、地熱、炎の精霊、里の守り手が支え合う関係を示す。',
@@ -960,13 +960,14 @@ const SHOP_ITEMS = [
   // No acquisition path or runtime effect until the pending specification is decided.
   {id:'strong_incense', name:'強者の香', icon:'🕯️', price:50, desc:'世界地図からの出発10回のあいだ、格上が出る確率が20ポイント上がる。Extreme・黄金郷・物語・チュートリアルは対象外。', usableInBattle:false, shop:true, usableFromDex:true},
   {id:'gold_dust', name:'砂金', icon:'✨', price:null, sellPrice:100, desc:'黄金郷から流れてきたと言われる金の粒。高く売れる。', usableInBattle:false, shop:false},
+  // Keep the historical contract record intact. Render its descriptions with animaDisplayText.
   {id:'contract_scroll', name:'契約書', icon:'📜', price:20, desc:'討伐後、モンスターとの契約を試みるための書類。', battleDesc:'討伐後に相手モンスターとの契約を試みる。成功すると手持ちに加わる。', usableInBattle:false, contract:true, catchMultiplier:1},
   {id:'silver_contract_scroll', name:'銀の契約書', icon:'📃', price:40, desc:'通常の契約書より契約成功率が高い銀色の書類。討伐後に使用できる。', battleDesc:'討伐後、通常の契約書より高い確率で契約を試みる。', usableInBattle:false, contract:true, catchMultiplier:2},
   {id:'gold_contract_scroll', name:'金の契約書', icon:'📒', price:80, desc:'銀の契約書より契約成功率がさらに高い金色の書類。討伐後に使用できる。', battleDesc:'討伐後、銀の契約書よりさらに高い確率で契約を試みる。', usableInBattle:false, contract:true, catchMultiplier:3},
   {id:'rainbow_contract_scroll', name:'虹の契約書', icon:'🌈', price:160, desc:'金の契約書より契約成功率がさらに高い虹色の書類。討伐後に使用できる。', battleDesc:'討伐後、金の契約書よりさらに高い確率で契約を試みる。', usableInBattle:false, contract:true, catchMultiplier:5},
-  {id:'kilo_data', name:'キロデータ', icon:'💾', price:0, desc:'モンスターに与えるとEXPが20増える経験値アイテム。アイテムガチャで入手できる。', expItem:true, expAmount:20, shop:false},
-  {id:'mega_data', name:'メガデータ', icon:'💿', price:0, desc:'モンスターに与えるとEXPが100増える経験値アイテム。アイテムガチャで入手できる。', expItem:true, expAmount:100, shop:false},
-  {id:'giga_data', name:'ギガデータ', icon:'🧠', price:0, desc:'モンスターに与えるとEXPが500増える経験値アイテム。アイテムガチャで入手できる。', expItem:true, expAmount:500, shop:false},
+  {id:'kilo_data', name:'キロデータ', icon:'💾', price:0, desc:'アニマに与えるとEXPが20増える経験値アイテム。アイテムガチャで入手できる。', expItem:true, expAmount:20, shop:false},
+  {id:'mega_data', name:'メガデータ', icon:'💿', price:0, desc:'アニマに与えるとEXPが100増える経験値アイテム。アイテムガチャで入手できる。', expItem:true, expAmount:100, shop:false},
+  {id:'giga_data', name:'ギガデータ', icon:'🧠', price:0, desc:'アニマに与えるとEXPが500増える経験値アイテム。アイテムガチャで入手できる。', expItem:true, expAmount:500, shop:false},
   {id:'fire_orb', name:'炎玉', icon:'🔥', price:0, desc:'ツバキが落とす炎の力を宿した結晶。将来の合成・特殊進化素材として使用できる。', shop:false},
   {id:'monster_bone', name:'魔物の骨', icon:'🦴', price:25, desc:'魔物から得られる丈夫な骨。錬成素材として使用する。', category:'錬成素材', obtain:'ショップ／バトル勝利報酬', alchemyMaterial:true, quality:'normal'},
   {id:'fine_monster_bone', name:'上質な魔物の骨', icon:'✨🦴', price:60, desc:'傷が少なく魔力の通りが良い上質な魔物の骨。錬成素材として使用する。', category:'錬成素材', obtain:'ショップ／バトル勝利報酬', alchemyMaterial:true, quality:'fine'},
@@ -1231,17 +1232,38 @@ const ITEM_GACHA_POOL = [
   {id:'rainbow_contract_scroll', weight:0.1}
 ];
 
-// 個体レベルに依存しないキャラクター変換報酬。通貨は既存のコイン。
-const CHARACTER_RECYCLE_REWARDS = Object.freeze({
-  1:Object.freeze({itemId:'kilo_data',count:1,coins:5}),
-  2:Object.freeze({itemId:'mega_data',count:1,coins:10}),
-  3:Object.freeze({itemId:'mega_data',count:2,coins:20}),
-  4:Object.freeze({itemId:'giga_data',count:1,coins:40}),
-  5:Object.freeze({itemId:'giga_data',count:2,coins:80})
-});
+// Display numbers are independent of save IDs and historical record numbers.
+function animaDexNumber(unit){
+  return unit.entityKind==='character'
+    ? (unit.prologueCharacterNo ?? unit.characterNo)
+    : 50 + (unit.dexNo ?? unit.no);
+}
+function formatAnimaDexNumber(unit){return 'No.'+String(animaDexNumber(unit)).padStart(3,'0');}
+function animaDisplayText(text){
+  return String(text??'').replace(/キャラクター・モンスター|モンスター・キャラクター|モンスターとキャラクター|キャラクターとモンスター|モンスターやキャラクター|キャラクターやモンスター|モンスター|キャラクター/g,'アニマ');
+}
 
-// Approved monster-only rewards: surplus contracts supplement training data.
-const MONSTER_RECYCLE_REWARDS = Object.freeze({
+const ANIMA_TAG_GROUPS = {
+  species:['種族',{dragon:'竜種',beast:'獣',aquatic:'水棲',avian:'鳥',insect:'虫',spirit:'精霊',slime:'スライム',construct:'機装・ゴーレム',humanoid:'人型'}],
+  class:['職業',{swordsman:'剣士',mage:'魔導'}],
+  origin:['由来',{alchemy:'錬成',divine:'神聖',construct:'人工',spirit:'精霊由来'}],
+  weapon:['武器',{sword:'剣',dagger:'短剣',staff:'杖',club:'こん棒'}],
+  armor:['防具',{heavy:'重装',shell:'甲殻'}],
+  anatomy:['身体',{beak:'くちばし',body:'胴体',claw:'爪',fang:'牙',fin:'ひれ',fist:'拳',horn:'角',leg:'脚',tail:'尾',wing:'翼'}],
+  capability:['能力',{beam:'光線',breath:'ブレス',charge:'突進',magic:'魔法',roar:'咆哮',spore:'胞子'}]
+};
+const ANIMA_TAGS = new Set(Object.entries(ANIMA_TAG_GROUPS).flatMap(([group,[,labels]])=>
+  Object.keys(labels).map(key=>group+':'+key)));
+const ANIMA_TYPES = ['normal','fire','water','grass','thunder','wind','ice','light','dark','star','dragon'];
+function animaFilterValues({type,rarity,tag,uncaught}={}){
+  return {type:ANIMA_TYPES.includes(type)?type:'',rarity:['1','2','3','4','5','3+'].includes(rarity)?rarity:'',tag:ANIMA_TAGS.has(tag)?tag:'',uncaught:Boolean(uncaught)};
+}
+function animaMatches(unit,{type,rarity,tag}){
+  return (!type||unit.types.includes(type)) && (!tag||!!unit.tags?.includes(tag)) &&
+    (!rarity||(rarity==='3+'?unit.rarity.length>=3:unit.rarity.length===Number(rarity)));
+}
+
+const ANIMA_RECYCLE_REWARDS = Object.freeze({
   1:Object.freeze({itemId:'kilo_data',count:1,coins:2}),
   2:Object.freeze({itemId:'kilo_data',count:2,coins:5}),
   3:Object.freeze({itemId:'mega_data',count:1,coins:10}),
@@ -1363,18 +1385,22 @@ const SKILL110_CATALOG = [
   {"id":"s110_110","name":"オーバーリバース","cost":25,"power":0,"type":"normal","types":["normal"],"effect":"tactical","chance":null,"tactical":{"heal":{"flat":60,"perLevel":5},"cleanse":["poison","paralysis","confusion"],"restoreAttack":true,"guard":0.4},"form":"generic","requirements":{"entityKinds":["monster","character"],"requiredAll":[]},"universal":true,"tier":"最強","acquisition":"synthesis","exclusiveMonsterId":null,"sourceUnitId":"skill110","sourceEntityKind":null,"tags":["source:shared","role:support","form:generic","element:normal"],"detailedDesc":"自分の最大HPに応じて回復。次に受ける攻撃技を40%軽減。自分の毒・麻痺・こんらんを解除。攻撃倍率が1未満なら1へ戻す（強化維持）","customDesc":"HPと状態を回復し、態勢を立て直す。","desc":"HPと状態を回復し、態勢を立て直す。"}
 ];
 // Separate from the immutable-in-practice catalog: these rules never grant equipment
-// eligibility or change a card in inventory. Scope-only entries are not active effects.
+// eligibility or change a card in inventory.
 const SKILL_NAMED_BONUSES = Object.freeze({
   s110_103: {scope:{entityKind:'monster',nameIncludes:'エリクシオン'}, effect:{damageMultiplier:1.3},
     text:'『エリクシオン』と名の付くモンスターの場合、攻撃力が上がる。'},
   s110_099: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}, effect:{targetHpBonus:0.3},
     text:'『ネメシオン』と名の付くモンスターの場合、相手のHPが多いほど威力が上がる。'},
   s110_106: {scope:{entityKind:'character',nameIncludes:'ヴェーラ'}, effect:{powerMultiplier:1.5,hits:3},
-    text:'『ヴェーラ』と名の付くキャラクターの場合、3回攻撃になり、威力が上がる。'},
-  s110_092: {scope:{entityKind:'monster',nameIncludes:'オルカ'}},
-  s110_105: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}},
-  s110_104: {scope:{unitIds:['alchemion','kimeragna','kimeragna_apex','galdra','elixion']}},
-  s110_096: {scope:{entityKind:'monster',nameIncludes:'偽竜'}}
+    text:'『ヴェーラ』と名の付くキャラクターの場合、連続攻撃になり、威力が上がる。'},
+  s110_092: {scope:{entityKind:'monster',nameIncludes:'オルカ'}, effect:{drain:0.3},
+    text:'『オルカ』と名の付くモンスターの場合、相手から奪った力で回復する。'},
+  s110_105: {scope:{entityKind:'monster',nameIncludes:'ネメシオン'}, effect:{recoil:0},
+    text:'『ネメシオン』と名の付くモンスターの場合、反動を受けない。'},
+  s110_104: {scope:{unitIds:['alchemion','kimeragna','kimeragna_apex','galdra','elixion']}, effect:{recoil:0.075},
+    text:'錬成で生まれたモンスターの場合、反動が半分になる。'},
+  s110_096: {scope:{entityKind:'monster',nameIncludes:'偽竜'}, effect:{ignoreDefense:true},
+    text:'『偽竜』と名の付くモンスターの場合、相手の守りを無視する。'}
 });
 function matchesNamedSkillScope(skillId,unit){
   const scope=SKILL_NAMED_BONUSES[skillId]?.scope;

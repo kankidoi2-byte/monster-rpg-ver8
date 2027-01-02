@@ -1,3 +1,4 @@
+import {enterTitle} from './prologue-e2e/evidence.mjs';
 // Exercise the real turn, Canvas and input lock. Only the match-up is fixed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,8 +19,7 @@ try{
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await page.goto(origin+'/?legacy=1');
-  await page.locator('#titleScreen').dblclick();
-  await page.locator('#titleScreen').waitFor({state:'detached'});
+  await enterTitle(page);
   const shot=async name=>{if(evidence)await page.screenshot({path:evidence+'/'+name+'.png'});};
   await page.evaluate(()=>{
     clearTutorialUi();save=initSave();completeTutorial();
@@ -143,6 +143,9 @@ try{
   await page.evaluate(()=>{pHp=partyBattle[0].hp=1;update();});
   await tapSkill();
   await page.waitForSelector('#pBattleSlot.br-falling');
+  // Two reserves are alive, so the player picks who comes out next.
+  await page.waitForFunction(()=>!!faintSwitchPending||(!busy&&activePartyIdx===1));
+  await page.evaluate(()=>{if(faintSwitchPending)selectFaintSwitchTarget(1);});
   await page.waitForFunction(()=>!busy&&activePartyIdx===1);
   assert.equal(await page.locator('#pBattleSlot.br-ko,#renewalBanner.win.on').count(),0);
   assert.equal(await page.evaluate(()=>hits.length),1,'reserve does not inherit action');

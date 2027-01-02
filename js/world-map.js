@@ -280,6 +280,7 @@ function showWorldMapLocation(mapId,eventKey=null) {
   if(!eventKey&&!worldMapCanEnter(map))eventKey=worldMapDefaultEvent(map);
   hydrateWorldMapNavigation();
   const keepDifficulty=worldMapSelectedId===mapId&&worldMapSelectedEvent===eventKey?worldMapSelectedDifficulty:null;
+  if(map.goldenLand&&worldMapCanEnter(map,eventKey)&&typeof save!=='undefined'&&save?.homeMissions)save.homeMissions.goldenLandReached=true;
   if(worldMapCanEnter(map,eventKey)&&typeof registerMapDex==='function')registerMapDex(mapId);
   worldMapSelectedId=mapId;worldMapSelectedEvent=eventKey;worldMapSelectedDifficulty=keepDifficulty;worldMapPanelMode=null;worldMapCityOpen=false;
   const list=document.getElementById('battleChoiceList');
@@ -297,7 +298,7 @@ function startWorldMapExploration(mapId,difficultyId,eventKey=null,fromSheet=fal
   if (!worldMapDifficultiesForUI(map,eventKey).some(value=>value.id===difficultyId)) return false;
   const candidates=worldMapCandidatesForUI(map,difficultyId,eventKey);
   if (!candidates.length) return false;
-  if (!getPartyInstances().length) { showUiNotice('パーティーにモンスターを入れてください。','warning');return false; }
+  if (!getPartyInstances().length) { showUiNotice('パーティーにアニマを入れてください。','warning');return false; }
   if(fromSheet&&typeof autoPrepareDeparture==='function')autoPrepareDeparture();
   const random=typeof autoDepartureRandom==='function'?autoDepartureRandom():Math.random;
   const mon=candidates[Math.floor(random()*candidates.length)];

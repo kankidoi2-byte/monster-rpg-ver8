@@ -1,5 +1,5 @@
 /* Roster preferences are device-local; player save schema and IDs are unchanged. */
-var ROSTER_FILTERS = {all:'すべて',monster:'モンスター',character:'キャラクター',star1:'★1',star2:'★2',star3:'★3+',duplicates:'重複'};
+var ROSTER_FILTERS = {all:'すべて',star1:'★1',star2:'★2',star3:'★3+',duplicates:'重複'};
 var ROSTER_SORTS = {newest:'入手が新しい順',oldest:'入手が古い順',rarity:'レアリティ順',level:'Lv順',dex:'図鑑番号順'};
 var rosterUi = {identity:null,filter:'all',sort:'newest',selecting:false,selected:new Set(),detailUid:null,confirmation:null,busy:false,returnFocus:null};
 function rosterEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -11,13 +11,25 @@ function rosterPreferenceKey(){return `mb_roster_view_v1:${rosterIdentity()}`;}
 function ensureRosterState(){
   if(rosterUi.identity===rosterIdentity())return;
   Object.assign(rosterUi,{identity:rosterIdentity(),renderLimit:0,filter:'all',sort:'newest',selecting:false,selected:new Set(),detailUid:null,confirmation:null,busy:false,returnFocus:null});
-  try{const pref=JSON.parse(localStorage.getItem(rosterPreferenceKey())||'null');if(pref&&Object.hasOwn(ROSTER_FILTERS,pref.filter))rosterUi.filter=pref.filter;if(pref&&Object.hasOwn(ROSTER_SORTS,pref.sort))rosterUi.sort=pref.sort;}catch(_error){/* The roster works with storage disabled. */}
+  Object.assign(rosterUi,{type:'',rarity:'',tag:'',uncaught:false});
+  try{
+    const pref=JSON.parse(localStorage.getItem(rosterPreferenceKey())||'null');
+    if(pref&&Object.hasOwn(ROSTER_FILTERS,pref.filter)){
+      const rarity={star1:'1',star2:'2',star3:'3+'}[pref.filter]||pref.rarity;
+      Object.assign(rosterUi,animaFilterValues({...pref,rarity}),{filter:pref.filter==='duplicates'?'duplicates':'all'});
+    }
+    if(pref&&Object.hasOwn(ROSTER_SORTS,pref.sort))rosterUi.sort=pref.sort;
+  }catch(_error){/* The roster works with storage disabled. */}
 }
 function setRosterView(kind,value){
   ensureRosterState();
-  if(kind==='filter'&&Object.hasOwn(ROSTER_FILTERS,value))rosterUi.filter=value;
-  else if(kind==='sort'&&Object.hasOwn(ROSTER_SORTS,value))rosterUi.sort=value;else return;
-  try{localStorage.setItem(rosterPreferenceKey(),JSON.stringify({filter:rosterUi.filter,sort:rosterUi.sort}));}catch(_error){}
+  if(kind==='filter'&&value==='all')Object.assign(rosterUi,animaFilterValues(),{filter:'all'});
+  else if(kind==='filter'&&value==='duplicates')rosterUi.filter=rosterUi.filter==='duplicates'?'all':'duplicates';
+  else if(['type','rarity','tag'].includes(kind))Object.assign(rosterUi,animaFilterValues({...rosterUi,[kind]:value}));
+  else if(kind==='sort'&&Object.hasOwn(ROSTER_SORTS,value))rosterUi.sort=value;
+  else return;
+  const {filter,sort,type,rarity,tag}=rosterUi;
+  try{localStorage.setItem(rosterPreferenceKey(),JSON.stringify({filter,sort,type,rarity,tag}));}catch(_error){}
   rosterUi.renderLimit=0;
   const list=document.getElementById('partyList');if(list)list.scrollTop=0;
   renderParty();
@@ -69,15 +81,14 @@ function rosterSpeciesCounts(){const counts=new Map();for(const ins of save.inst
 function rosterVisibleInstances(view=rosterUi){
   const counts=rosterSpeciesCounts(),order=new Map(save.instances.map((ins,i)=>[ins.uid,i]));
   const stars=ins=>(by(ins.id)?.rarity.match(/★/g)||[]).length;
+  const filtered=view.type||view.rarity||view.tag;
   return save.instances.filter(ins=>{
     const mon=by(ins.id);if(!mon)return false;
-    const f=view.filter;
-    return f==='all'||(f==='type'&&mon.types?.includes(view.type))||(f==='monster'&&!isCharacterUnit(mon))||(f==='character'&&isCharacterUnit(mon))||
-      (f==='star1'&&stars(ins)===1)||(f==='star2'&&stars(ins)===2)||(f==='star3'&&stars(ins)>=3)||(f==='duplicates'&&counts.get(ins.id)>1);
+    return (!filtered||animaMatches(mon,view))&&(view.filter!=='duplicates'||counts.get(ins.id)>1);
   }).sort((a,b)=>{
     const s=view.sort;
     const primary=s==='newest'?order.get(b.uid)-order.get(a.uid):s==='oldest'?order.get(a.uid)-order.get(b.uid):
-      s==='rarity'?stars(b)-stars(a):s==='level'?b.level-a.level:(by(a.id).no??Infinity)-(by(b.id).no??Infinity);
+      s==='rarity'?stars(b)-stars(a):s==='level'?b.level-a.level:animaDexNumber(by(a.id))-animaDexNumber(by(b.id));
     return primary||b.level-a.level||order.get(a.uid)-order.get(b.uid);
   });
 }
@@ -93,7 +104,7 @@ function rosterTutorialProtected(ins){
 }
 function rosterRecycleReward(ins){
   const mon=by(ins?.id);if(!mon)return null;
-  return (isCharacterUnit(mon)?CHARACTER_RECYCLE_REWARDS:MONSTER_RECYCLE_REWARDS)[(mon.rarity.match(/★/g)||[]).length]||null;
+  return ANIMA_RECYCLE_REWARDS[(mon.rarity.match(/★/g)||[]).length]||null;
 }
 function instanceConsumeBlockReason(ins){
   if(!ins||!by(ins.id))return '対象の個体が見つかりません。';
@@ -105,7 +116,7 @@ function instanceConsumeBlockReason(ins){
   const battleActive=typeof battleFeedback!=='undefined'&&typeof enemy!=='undefined'&&enemy&&!battleFeedback.finished&&typeof partyBattle!=='undefined'&&partyBattle.some(e=>e.inst?.uid===ins.uid);
   if(battleActive)return '戦闘中です。';
   if(Object.values(save.mapStories||{}).some(story=>story?.resume?.participantUids?.includes(ins.uid)))return '物語の戦闘で使用中です。';
-  if(save.instances.length<=1)return '最後の所持契約体は変換できません。';
+  if(save.instances.length<=1)return '最後の所持アニマは変換できません。';
   return '';
 }
 function rosterRecycleError(ins){
@@ -135,6 +146,18 @@ function rosterRewardText(plan){
 }
 function rosterRewardForInstance(ins){const r=rosterRecycleReward(ins);return r?`${ITEM_BY_ID[r.itemId].name} × ${r.count} ＋ ${r.coins}コイン`:'';}
 function rosterNotice(message){if(typeof showUiNotice==='function')showUiNotice(message,'warning');}
+function rosterShortBlockLabel(error){
+  if(!error)return '';
+  if(error.includes('ロック'))return 'ロック';
+  if(error.includes('編成'))return '編成中';
+  if(error.includes('遠征'))return '遠征中';
+  if(error.includes('チュートリアル'))return '進行中';
+  if(error.includes('錬成'))return '錬成中';
+  if(error.includes('進化'))return '進化中';
+  if(error.includes('戦闘')||error.includes('物語'))return '戦闘中';
+  if(error.includes('最後'))return '最終1体';
+  return error.replace(/です。$/,'');
+}
 function renderParty(){
   const list=document.getElementById('partyList');if(!list)return;
   ensureRosterState();
@@ -144,13 +167,14 @@ function renderParty(){
   const tutorialContractUid=typeof tutorialContractInstanceUid==='function'?tutorialContractInstanceUid():null;
   const tutorialElnaUid=typeof tutorialElnaContractInstance==='function'?tutorialElnaContractInstance()?.uid:null;
   const controls=document.getElementById('rosterControls');
-  if(controls)controls.innerHTML=`<div class="roster-chips" role="group" aria-label="絞り込み">${Object.entries(ROSTER_FILTERS).map(([id,label])=>`<button type="button" aria-pressed="${rosterUi.filter===id}" onclick="setRosterView('filter','${id}')">${label}</button>`).join('')}</div><label class="roster-sort"><span>並び替え</span><select aria-label="並び替え" onchange="setRosterView('sort',this.value)">${Object.entries(ROSTER_SORTS).map(([id,label])=>`<option value="${id}" ${rosterUi.sort===id?'selected':''}>${label}</option>`).join('')}</select></label>`;
+  const ownedUnits=save.instances.map(i=>by(i.id)).filter(Boolean);
+  if(controls)controls.innerHTML=animaFilterControls(rosterUi,'setRosterView',true,{units:ownedUnits})+`<label class="roster-sort"><span>並び替え</span><select aria-label="並び替え" onchange="setRosterView('sort',this.value)">${Object.entries(ROSTER_SORTS).map(([id,label])=>`<option value="${id}" ${rosterUi.sort===id?'selected':''}>${label}</option>`).join('')}</select></label>`;
   const count=document.getElementById('rosterCount');
   if(count)count.innerHTML=rosterUi.selecting?`<span>${rosterUi.selected.size}体を選択中</span><button type="button" onclick="rosterSelectVisible()">${rosterAllVisibleSelected()?'選択を外す':rosterUi.filter==='duplicates'?'重複分を選ぶ（1体残す）':'表示中をすべて選ぶ'}</button>`:`<span>${visible.length} / ${save.instances.length}体</span>`;
   const rosterTile=ins=>{
     const mon=by(ins.id),error=rosterUi.selecting?rosterRecycleError(ins):'',selected=rosterUi.selected.has(ins.uid);
     const badges=[ins.locked?'ロック':'',(save.party||[]).includes(ins.uid)?'編':'',save.expeditions?.active?.some(e=>e.memberUids?.includes(ins.uid))?'遠':''].filter(Boolean).join(' ');
-    return `<button type="button" class="roster-icon${selected?' is-selected':''}${error?' is-unavailable':''}" data-stars="${Math.min(4,mon.rarity.length)}" data-monster-id="${rosterEscape(ins.id)}" data-instance-uid="${rosterEscape(ins.uid)}"${ins.uid===tutorialElnaUid?' data-tutorial-elna-instance="true"':''}${ins.uid===tutorialContractUid?' data-tutorial-contract-instance="true"':''} aria-label="${rosterEscape(mon.name)} Lv.${ins.level}${badges?' '+badges:''}${error?' '+rosterEscape(error):''}"${rosterUi.selecting?` aria-pressed="${selected}" aria-disabled="${Boolean(error)}"`:''} onclick="rosterTap(this.dataset.instanceUid)">${vis(mon,'loading="lazy" decoding="async"')}<span class="roster-badges">${ins.locked?badges.replace('ロック',rosterLineMark('lock','ロック')):badges}</span><span class="roster-level">Lv.${ins.level}<small>${mon.rarity}</small></span>${selected?`<span class="roster-check" aria-label="選択済み">${rosterLineMark('check','選択済み')}</span>`:''}${error?`<span class="roster-blocked">${rosterEscape(error.replace(/です。$/,''))}</span>`:''}</button>`;
+    return `<button type="button" class="roster-icon${selected?' is-selected':''}${error?' is-unavailable':''}" data-stars="${Math.min(4,mon.rarity.length)}" data-monster-id="${rosterEscape(ins.id)}" data-instance-uid="${rosterEscape(ins.uid)}"${ins.uid===tutorialElnaUid?' data-tutorial-elna-instance="true"':''}${ins.uid===tutorialContractUid?' data-tutorial-contract-instance="true"':''} aria-label="${rosterEscape(mon.name)} Lv.${ins.level}${badges?' '+badges:''}${error?' '+rosterEscape(error):''}"${rosterUi.selecting?` aria-pressed="${selected}" aria-disabled="${Boolean(error)}"`:''} onclick="rosterTap(this.dataset.instanceUid)">${vis(mon,'loading="lazy" decoding="async"')}<span class="roster-badges">${ins.locked?badges.replace('ロック',rosterLineMark('lock','ロック')):badges}</span><span class="roster-level">Lv.${ins.level}<small>${mon.rarity}</small></span>${selected?`<span class="roster-check" aria-label="選択済み">${rosterLineMark('check','選択済み')}</span>`:''}${error?`<span class="roster-blocked">${rosterEscape(rosterShortBlockLabel(error))}</span>`:''}</button>`;
   };
   if(visible.length){
     renderRosterWindow(list,visible,rosterUi.renderLimit,[rosterUi.detailUid,rosterUi.returnFocus?.dataset?.instanceUid,tutorialElnaUid,tutorialContractUid],rosterTile,shown=>{rosterUi.renderLimit=shown;});
@@ -213,7 +237,7 @@ function renderRosterSheet(){
     content=`<h2 id="rosterSheetTitle">${confirmation.uids.length}体を変換しますか？</h2><div class="roster-confirm-icons">${confirmation.uids.slice(0,20).map(uid=>{const i=getInstance(uid);return i?`<div>${vis(by(i.id),'loading="lazy"')}<small>${rosterEscape(by(i.id).name)} Lv.${i.level}</small></div>`:'';}).join('')}${confirmation.uids.length>20?`<p>ほか${confirmation.uids.length-20}体</p>`:''}</div><div class="roster-rewards">${rosterEscape(rosterRewardText(valid?plan:confirmation.plan))}</div>${(plan.warnings||[]).map(w=>`<p class="roster-warning">${rosterEscape(w)}</p>`).join('')}<p>選んだ個体は消費され、元に戻せません。</p>${plan.error?`<p role="alert">${rosterEscape(plan.error)}</p>`:''}<div class="roster-sheet-buttons"><button type="button" data-sheet-focus onclick="backRosterConfirmation()">戻る</button><button type="button" class="roster-danger" onclick="confirmRosterRecycle()" ${!valid||rosterUi.busy?'disabled':''}>変換する</button></div>`;
   }else if(ins){
     const mon=by(ins.id),error=rosterRecycleError(ins),skills=getEquippedSkillIds(ins).map(id=>SKILL_BY_ID[id]).filter(Boolean);
-    content=`<button type="button" class="roster-sheet-close" ${rosterSheetCloseBlocked()?'disabled':''} data-sheet-focus onclick="closeRosterSheet()" aria-label="詳細を閉じる">閉じる ×</button><div class="roster-detail-portrait">${vis(mon,'loading="lazy"')}</div><h2 id="rosterSheetTitle">${rosterEscape(mon.name)}</h2><p>${isCharacterUnit(mon)?'キャラクター':'モンスター'} / ${mon.rarity} / ${typesHtml(mon.types)}</p><p>Lv.${rosterEscape(ins.level)} ・ ${isMaxLevel(ins.level)?'EXP MAX':`EXP ${rosterEscape(ins.exp)}/${needExp(ins.level)}`} ・ 所持 ${save.instances.filter(i=>i.id===ins.id).length}体</p>${statusMiniStats(ins)}${instanceAlchemySummary(ins)}<div ${typeof tutorialElnaContractInstance==='function'&&tutorialElnaContractInstance()?.uid===ins.uid?'data-tutorial-elna-instance="true"':''} class="roster-detail-actions"><p data-tutorial-skill-summary>装備技：${skills.map(sk=>rosterEscape(sk.name)).join(' / ')}<br>コスト ${equippedSkillCost(ins)}/${skillCostLimitFor(mon,ins)}</p><button type="button" class="roster-status-open" data-uid="${rosterEscape(ins.uid)}" onclick="openMonsterStatus(this.dataset.uid)" ${rosterSheetCloseBlocked()?'disabled':''}>ステータス</button><button type="button" data-tutorial-skill-edit data-roster-action="skills" data-uid="${rosterEscape(ins.uid)}" onclick="openSkillEdit(this.dataset.uid)">技変更</button><details class="roster-data-items"><summary>データを使う</summary>${getDataItems().map(it=>`<button type="button" data-roster-action="${it.id}" data-uid="${rosterEscape(ins.uid)}" onclick="openExpItemQuantity(this.dataset.rosterAction,this.dataset.uid)" ${(save.items[it.id]||0)<=0?'disabled':''}>${itemInlineVisual(it)}${it.name} × ${rosterEscape(save.items[it.id]||0)}</button>`).join('')}</details><button type="button" data-roster-action="lock" data-uid="${rosterEscape(ins.uid)}" onclick="toggleInstanceLock(this.dataset.uid)">${ins.locked?'ロック解除':'ロックする'}</button><button type="button" data-roster-action="convert" data-uid="${rosterEscape(ins.uid)}" onclick="openRosterConfirmation([this.dataset.uid])" ${error?'disabled':''}>変換：${rosterEscape(rosterRewardForInstance(ins))}</button>${error?`<p class="roster-warning">${rosterEscape(error)}</p>`:''}</div><p>${rosterEscape(mon.desc)}</p>`;
+    content=`<button type="button" class="roster-sheet-close" ${rosterSheetCloseBlocked()?'disabled':''} data-sheet-focus onclick="closeRosterSheet()" aria-label="詳細を閉じる">閉じる ×</button><div class="roster-detail-portrait">${vis(mon,'loading="lazy"')}</div><h2 id="rosterSheetTitle">${rosterEscape(mon.name)}</h2><p>${formatAnimaDexNumber(mon)} / ${mon.rarity} / ${typesHtml(mon.types)}</p><p>Lv.${rosterEscape(ins.level)} ・ ${isMaxLevel(ins.level)?'EXP MAX':`EXP ${rosterEscape(ins.exp)}/${needExp(ins.level)}`} ・ 所持 ${save.instances.filter(i=>i.id===ins.id).length}体</p>${statusMiniStats(ins)}${instanceAlchemySummary(ins)}<div ${typeof tutorialElnaContractInstance==='function'&&tutorialElnaContractInstance()?.uid===ins.uid?'data-tutorial-elna-instance="true"':''} class="roster-detail-actions"><p data-tutorial-skill-summary>装備技：${skills.map(sk=>rosterEscape(sk.name)).join(' / ')}<br>コスト ${equippedSkillCost(ins)}/${skillCostLimitFor(mon,ins)}</p><button type="button" class="roster-status-open" data-uid="${rosterEscape(ins.uid)}" onclick="openMonsterStatus(this.dataset.uid)" ${rosterSheetCloseBlocked()?'disabled':''}>ステータス</button><button type="button" data-tutorial-skill-edit data-roster-action="skills" data-uid="${rosterEscape(ins.uid)}" onclick="openSkillEdit(this.dataset.uid)">技変更</button><details class="roster-data-items"><summary>データを使う</summary>${getDataItems().map(it=>`<button type="button" data-roster-action="${it.id}" data-uid="${rosterEscape(ins.uid)}" onclick="openExpItemQuantity(this.dataset.rosterAction,this.dataset.uid)" ${(save.items[it.id]||0)<=0?'disabled':''}>${itemInlineVisual(it)}${it.name} × ${rosterEscape(save.items[it.id]||0)}</button>`).join('')}</details><button type="button" data-roster-action="lock" data-uid="${rosterEscape(ins.uid)}" onclick="toggleInstanceLock(this.dataset.uid)">${ins.locked?'ロック解除':'ロックする'}</button><button type="button" data-roster-action="convert" data-uid="${rosterEscape(ins.uid)}" onclick="openRosterConfirmation([this.dataset.uid])" ${error?'disabled':''}>変換：${rosterEscape(rosterRewardForInstance(ins))}</button>${error?`<p class="roster-warning">${rosterEscape(error)}</p>`:''}</div><p>${rosterEscape(animaDisplayText(mon.desc))}</p>`;
   }else rosterUi.detailUid=null;
   const dataOpen=host.querySelector?.('.roster-data-items')?.open;
   host.innerHTML=content?`<div class="roster-sheet-backdrop" onclick="if(event.target===this){if(rosterUi.confirmation)backRosterConfirmation();else closeRosterSheet();}"><section class="roster-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterSheetTitle" onkeydown="rosterSheetKeydown(event)">${content}</section></div>`:'';
@@ -281,7 +305,7 @@ function toggleInstanceLock(uidValue){
   return true;
 }
 // The screen has three visual slots, but authoritative order is always a compact UID list.
-const partySetupUi={identity:null,slot:null,preset:0,filter:'all',type:'',sort:'newest',confirmation:null};
+const partySetupUi={identity:null,slot:null,preset:0,filter:'all',type:'',rarity:'',tag:'',sort:'newest',confirmation:null};
 const samePartyOrder=(a,b)=>a.length===b.length&&a.every((uid,index)=>uid===b[index]);
 function partyPresetAvailable(){
   const tutorial=save.progress?.tutorial;
@@ -291,29 +315,35 @@ function partySetupPreferenceKey(){return `mb_party_view_v1:${rosterIdentity()}`
 function validPartyType(type){return typeof TN!=='undefined'&&typeof type==='string'&&Object.hasOwn(TN,type);}
 function ensurePartySetupState(){
   const identity=rosterIdentity();if(partySetupUi.identity===identity)return;
-  Object.assign(partySetupUi,{identity,renderLimit:0,slot:null,preset:0,filter:'all',type:'',sort:'newest',confirmation:null});
+  Object.assign(partySetupUi,{identity,renderLimit:0,slot:null,preset:0,filter:'all',sort:'newest',confirmation:null},animaFilterValues());
   try{
     const v=JSON.parse(localStorage.getItem(partySetupPreferenceKey())||'null');
-    if(Object.hasOwn(ROSTER_FILTERS,v?.filter)||(v?.filter==='type'&&validPartyType(v.type)))partySetupUi.filter=v.filter;
-    if(validPartyType(v?.type))partySetupUi.type=v.type;
-    if(Object.hasOwn(ROSTER_SORTS,v?.sort))partySetupUi.sort=v.sort;
+    if(v){
+      const rarity={star1:'1',star2:'2',star3:'3+'}[v.filter]||v.rarity;
+      const type=validPartyType(v.type)?v.type:'';
+      Object.assign(partySetupUi,animaFilterValues({...v,type,rarity}),{filter:v.filter==='duplicates'?'duplicates':'all'});
+      if(Object.hasOwn(ROSTER_SORTS,v.sort))partySetupUi.sort=v.sort;
+    }
   }catch(_error){}
 }
 function setPartySetupView(kind,value){
   ensurePartySetupState();
-  if(kind==='filter'&&Object.hasOwn(ROSTER_FILTERS,value))partySetupUi.filter=value;
-  else if(kind==='type'&&validPartyType(value)){partySetupUi.type=value;partySetupUi.filter='type';}
-  else if(kind==='type'&&value===''){
-    partySetupUi.type='';
-    if(partySetupUi.filter==='type')partySetupUi.filter='all';
-  }
+  if(kind==='filter'&&value==='all')Object.assign(partySetupUi,animaFilterValues(),{filter:'all'});
+  else if(kind==='filter'&&value==='duplicates')partySetupUi.filter=partySetupUi.filter==='duplicates'?'all':'duplicates';
+  else if(['type','rarity','tag'].includes(kind))Object.assign(partySetupUi,animaFilterValues({...partySetupUi,[kind]:value}));
   else if(kind==='sort'&&Object.hasOwn(ROSTER_SORTS,value))partySetupUi.sort=value;
   else return;
-  try{const {filter,type,sort}=partySetupUi;localStorage.setItem(partySetupPreferenceKey(),JSON.stringify({filter,type,sort}));}catch(_error){}
+  // Keep the original device preference format when only an element is selected.
+  const {filter,type,rarity,tag,sort}=partySetupUi;
+  const prefs={filter:filter==='duplicates'?filter:type?'type':'all',type,sort};
+  if(rarity)prefs.rarity=rarity;
+  if(tag)prefs.tag=tag;
+  try{localStorage.setItem(partySetupPreferenceKey(),JSON.stringify(prefs));}catch(_error){}
   partySetupUi.renderLimit=0;
   const list=document.getElementById('partySelectList');if(list)list.scrollTop=0;
   renderPartySetup();
-  document.getElementById(kind==='type'?'partyType':kind==='sort'?'partySort':'partyFilter-'+value)?.focus();
+  const focusId={type:'partyType',rarity:'partyRarity',tag:'partyTag',sort:'partySort'}[kind]||('partyFilter-'+value);
+  document.getElementById(focusId)?.focus();
 }
 function partySetupNotice(message){if(typeof showUiNotice==='function')showUiNotice(message,'warning');}
 function partyInstanceOnExpedition(uid){
@@ -442,12 +472,11 @@ function renderPartySetup() {
   const prefs=document.getElementById('partyViewControls');
   if(prefs){
     prefs.hidden=!partyPresetAvailable();
-    const filter=partySetupUi.filter;
-    const types=typeof TN==='undefined'?[]:Object.keys(TN);
-    prefs.innerHTML=`<div class="roster-chips" role="group" aria-label="候補を絞り込む">${Object.entries(ROSTER_FILTERS).map(([id,label])=>`<button type="button" id="partyFilter-${id}" data-party-filter="${id}" aria-pressed="${filter===id}" onclick="setPartySetupView('filter',this.dataset.partyFilter)">${label}</button>`).join('')}<label><span>属性</span><select id="partyType" aria-label="属性" onchange="setPartySetupView('type',this.value)"><option value="">属性指定なし</option>${types.map(type=>`<option value="${rosterEscape(type)}" ${filter==='type'&&partySetupUi.type===type?'selected':''}>${rosterEscape(TN[type])}</option>`).join('')}</select></label></div><label class="roster-sort"><span>並び替え</span><select id="partySort" aria-label="並び替え" onchange="setPartySetupView('sort',this.value)">${Object.entries(ROSTER_SORTS).map(([id,label])=>`<option value="${id}" ${partySetupUi.sort===id?'selected':''}>${label}</option>`).join('')}</select></label>`;
+    const ownedUnits=save.instances.map(i=>by(i.id)).filter(Boolean);
+    prefs.innerHTML=animaFilterControls(partySetupUi,'setPartySetupView',true,{units:ownedUnits,partySetup:true})+`<label class="roster-sort"><span>並び替え</span><select id="partySort" aria-label="並び替え" onchange="setPartySetupView('sort',this.value)">${Object.entries(ROSTER_SORTS).map(([id,label])=>`<option value="${id}" ${partySetupUi.sort===id?'selected':''}>${label}</option>`).join('')}</select></label>`;
   }
   const tutorialContractUid=typeof tutorialContractInstanceUid==='function'?tutorialContractInstanceUid():null;
-  const visible=rosterVisibleInstances(partyPresetAvailable()?partySetupUi:{filter:'all',sort:partySetupUi.sort}),scroll=list.scrollTop||0;
+  const visible=rosterVisibleInstances(partyPresetAvailable()?partySetupUi:{...animaFilterValues(),filter:'all',sort:partySetupUi.sort}),scroll=list.scrollTop||0;
   const partyTile=ins=>{
     const m=by(ins.id),index=(save.party||[]).indexOf(ins.uid),away=partyInstanceOnExpedition(ins.uid);
     const badges=[index===0?'L':index>0?index+1:'',away?'遠':'',ins.locked?rosterLineMark('lock','ロック'):''].filter(Boolean).join(' ');
@@ -474,6 +503,7 @@ function savePartySetup(){
   renderPartySetup();
   if(typeof handleTutorialPartySaved==='function'&&handleTutorialPartySaved())return true;
   if(typeof handleProloguePart2PartySaved==='function'&&handleProloguePart2PartySaved())return true;
+  if(typeof handlePrologueV2PartySaved==='function'&&handlePrologueV2PartySaved())return true;
   if(typeof returnToMaterialQuestFromParty==='function'&&returnToMaterialQuestFromParty())return true;
   if(typeof returnToWorldMapFromParty==='function'&&returnToWorldMapFromParty())return true;
   show('home');
@@ -482,8 +512,8 @@ function savePartySetup(){
 
 // Legacy callers share the new transaction; the UI uses a single confirmation sheet.
 function isLastCharacterInstance(ins){return isCharacterUnit(by(ins?.id))&&save.instances.filter(i=>i.id===ins.id).length===1;}
-function characterRecycleReward(ins){return CHARACTER_RECYCLE_REWARDS[(by(ins?.id)?.rarity.match(/★/g)||[]).length];}
+function characterRecycleReward(ins){return rosterRecycleReward(ins);}
 function characterRecycleRewardText(ins){return rosterRewardForInstance(ins);}
-function characterRecycleError(ins){return !ins||!isCharacterUnit(by(ins.id))?'キャラクターを選択してください。':rosterRecycleError(ins);}
+function characterRecycleError(ins){return !ins||!isCharacterUnit(by(ins.id))?'アニマを選択してください。':rosterRecycleError(ins);}
 function performCharacterRecycle(uidValue){const error=characterRecycleError(getInstance(uidValue));if(error)return {ok:false,error};return performRosterRecycle([uidValue]);}
 function recycleCharacter(uidValue){return openRosterConfirmation([uidValue]);}
